@@ -8849,7 +8849,7 @@ function renderHomeDayWidgets(){
                         state === 'active'   ? `出中〜${new Date(activeEv.endScheduled).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}` :
                         state === 'overdue'  ? `未帰社` : '帰社済';
           const user  = activeEv ? activeEv.applicant : '';
-          const clickAttr = isBusy ? '' : `onclick="switchTab('car',document.querySelector('[data-tab=car]'))"`;
+          const clickAttr = isBusy ? '' : `onclick="switchTab('cars',document.querySelector('[data-tab=cars]'))"`;
           return `<div style="padding:8px 10px;border-radius:8px;background:${bg};cursor:${isBusy?'default':'pointer'}" ${clickAttr}>
             <div style="font-size:0.78em;font-weight:700;color:${color};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${icon} ${car.name}</div>
             <div style="font-size:0.7em;color:var(--text2);margin-top:3px">${sub}</div>
