@@ -10361,6 +10361,9 @@ async function doSaveEvent(){
       if(result.repeatSkipped>0) savedMsg+=t('ev.repeat.skip',{n:result.repeatSkipped});
     }
     showToast(savedMsg);
+    // 休み・外出・出張が掃除当番の日（火〜金の3人）にかかるとき（2026-11-30。保存はできている）
+    if(result.cleaningDuty&&result.cleaningDuty.length) showCleaningDutyNotice(result.cleaningDuty);
+    if(CLN_AWAY_TYPES.includes(ev.type)) loadCleaning();
     if(evCar!==undefined){
       carDataLastFetched=0;
       if(result.carError) showToast(t('evcar.save.fail',{msg:result.carError}));
@@ -10371,6 +10374,24 @@ async function doSaveEvent(){
   } catch(err){ showToast(t('common.error.toast',{msg:err.message})) }
 }
 
+// 掃除当番の日にかかる予定（2026-11-30）。Worker の cleaning.js の AWAY_TYPES と同じ
+const CLN_AWAY_TYPES = ['休暇','休み','外出','出張'];
+function showCleaningDutyNotice(list){
+  const md = (a) => { const p = String(a.date).split('-').map(Number); return `${p[1]}/${p[2]}（${esc(a.wd)}）`; };
+  const mine = list.filter(a => a.self), others = list.filter(a => !a.self);
+  const lines = [];
+  if (mine.length) lines.push(`<div style="padding:4px 0">${mine.map(md).join('、')}は掃除当番です。代わりを頼んでください。</div>`);
+  others.forEach(a => lines.push(`<div style="padding:4px 0">${esc(a.disp)}さんは ${md(a)}の掃除当番です。代わりを頼むよう伝えてください。</div>`));
+  openDrModal(`
+    <div style="font-size:1.05em;font-weight:700;margin-bottom:8px">掃除当番の日です</div>
+    <div style="font-size:0.92em;line-height:1.6">${lines.join('')}</div>
+    <div style="font-size:0.8em;color:var(--text2);margin-top:6px">予定は保存しました。代わりの人と話して決めたら、当番表の「代わりを登録」で登録してください。</div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button onclick="closeDrModal()" style="flex:1;padding:12px;border-radius:10px;border:1.5px solid var(--border);background:white;font-weight:700;cursor:pointer">閉じる</button>
+      ${mine.length ? `<button onclick="closeDrModal();openDutyView()" style="flex:2;padding:12px;border-radius:10px;border:none;background:var(--primary);color:white;font-weight:700;cursor:pointer">当番表を開く</button>` : ''}
+    </div>`);
+}
+
 async function doDeleteEvent(){
   if(!editingId)return;
   if(!GAS_URL){
@@ -10379,11 +10400,13 @@ async function doDeleteEvent(){
     renderAll();renderRoomTimeline();renderTeam();return;
   }
   try {
+    const delType = (events.find(e=>e.id===editingId)||{}).type;
     await api('deleteEvent', {eventId:editingId}, t('common.deleting'));
     _evDraftDone();closeModal('add-modal-backdrop');
     carDataLastFetched=0;  // 紐づく車の予約も取消になるため
     await loadEvents({ force: true });
     showToast(t('ev.deleted'));
+    if(CLN_AWAY_TYPES.includes(delType)) loadCleaning();   // マイページの掃除当番の知らせを描き直す（2026-11-30）
   } catch(err){ showToast(t('common.error.toast',{msg:err.message})) }
 }
 
@@ -11710,7 +11733,7 @@ async function _loadTrashBody() {
       <details style="margin-top:10px"><summary style="cursor:pointer;font-size:0.85em;color:var(--primary)">6週の順番を見る</summary>${rows}</details>
     </div>`;
 }
-async function loadCleaning() { try { await _loadCleaningBody(); } finally { renderDutyHome(); renderHomeTodo(); } }   // 当番のデータはホームを描いたあとに届くので、「あなたのやること」も描き直す（2026-11-18）
+async function loadCleaning() { try { await _loadCleaningBody(); } finally { renderDutyHome(); renderHomeTodo(); if (_currentTab === 'mypage') renderMyPage(); } }   // 当番のデータはホームを描いたあとに届くので、「あなたのやること」も描き直す（2026-11-18）。マイページの掃除当番の知らせも（2026-11-30）
 async function _loadCleaningBody() {
   const area = document.getElementById('cleaning-area');
   if (!area) return;
@@ -11870,7 +11893,10 @@ function renderCleaning() {
         const mine = !!mineMap[n];
         // 名前は中央。「チェック」「あなた」の札は、名前の下に並べる（スマホの狭い列で、名前と重ならないように）
         const badge = (txt, bg) => `<span style="display:inline-block;padding:1px 6px;border-radius:10px;background:${bg};color:white;font-weight:700;font-size:0.66em;white-space:nowrap;line-height:1.5">${txt}</span>`;
-        const badges = (r.checker === n ? badge('チェック', '#1e88e5') : '') + (mine ? badge('あなた', '#e65100') : '');
+        // 「休み・外出・出張」＝掃除の時間（13:30〜）にかかる予定がある人、「代わり」＝代わりで入った人（2026-11-30）
+        const awayLb = (r.away || {})[n];
+        const badges = (r.checker === n ? badge('チェック', '#1e88e5') : '') + (mine ? badge('あなた', '#e65100') : '')
+          + ((r.subs || []).includes(n) ? badge('代わり', '#6d4c41') : '') + (awayLb ? badge(esc(awayLb), '#9e9e9e') : '');
         const nm = dispMap[n] || n;
         inner = `<div style="font-size:${String(nm).length > 5 ? '0.74em' : '0.95em'};font-weight:700;overflow-wrap:break-word;line-height:1.3">${esc(nm)}</div>${badges ? `<div style="margin-top:3px;display:flex;justify-content:center;gap:3px;flex-wrap:wrap">${badges}</div>` : ''}`;
         if (mine) st = 'background:#fff3e0;';
@@ -11905,11 +11931,107 @@ function renderCleaning() {
       <div><strong>月曜</strong>　後半組の全員で、全部の場所を掃除</div>
       <div><strong>火〜金</strong>　曜日ごとの当番3名。1名がチェック係、2名が掃除</div>
       <div><span style="padding:1px 7px;border-radius:10px;background:#1e88e5;color:white;font-weight:700;font-size:0.8em">チェック</span>　チェック係。掃除はせず、指示・確認・完了を行う</div>
+      <div><span style="padding:1px 7px;border-radius:10px;background:#9e9e9e;color:white;font-weight:700;font-size:0.8em">休み</span>　13:30 に休み・外出・出張の予定がある人　<span style="padding:1px 7px;border-radius:10px;background:#6d4c41;color:white;font-weight:700;font-size:0.8em">代わり</span>　代わりで入った人</div>
     </div>
+    ${clnSubListHtml(c, sel, mineMap, dispMap)}
     ${sel.start !== c.thisMon && weeks.some(w => w.start === c.thisMon) ? `<div style="text-align:center;margin-top:8px"><button onclick="clnWeek(0)" style="padding:6px 16px;border-radius:8px;border:none;background:var(--primary-light);color:var(--primary);font-weight:700;font-size:0.85em;cursor:pointer">今週にもどる</button></div>` : ''}
   </div>`;
 
   area.innerHTML = box(`${lunchBlock}${todayBox}${nextLine}${weekBlock}${btn}`);
+}
+
+// ===== 当番の代わり（2026-11-30）=====
+// 火〜金の3人の当番だけ。承認は無し（本人どうしで決めて、登録だけする）。Worker: setCleaningSub / takeCleaningDuty（cleaning.js）
+//   自分の当番の日 →「代わりを登録」（相手を選ぶ。当番表が「相手（代）」に変わり、相手に通知）
+//   休み・外出・出張で代わりが決まっていない人がいる日 →「代わりに入る」（自分の名前に変わり、休む本人に通知）
+// 今日の分は 13:30（_clnData.subUntil）まで
+const _clnNowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function _clnSubOpen(c, r) {
+  if (!r || r.kind !== '毎日' || r.date < c.today) return false;
+  return !(r.date === c.today && _clnNowHM() >= (c.subUntil || '13:30'));
+}
+function clnSubListHtml(c, sel, mineMap, dispMap) {
+  if (!sel) return '';
+  const rows = [];
+  const btnCss = 'flex-shrink:0;padding:6px 12px;border-radius:8px;font-weight:700;font-size:0.85em;cursor:pointer;white-space:nowrap';
+  for (const r of sel.days) {
+    if (!_clnSubOpen(c, r)) continue;
+    const day = `<b>${_clnMD(r.date)}（${esc(r.wd)}）</b>`;
+    const myName = (r.names || []).find(n => mineMap[n]);
+    if (myName) {
+      const lb = (r.away || {})[myName];
+      rows.push(`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border,#eee);font-size:0.88em">
+        <span style="flex:1;min-width:0">${day}　あなたの当番${lb ? `<span style="display:block;font-size:0.85em;color:#c62828">${esc(lb)}の予定があります。代わりを頼んでください</span>` : ''}</span>
+        <button type="button" onclick="clnOpenSub('${r.date}')" style="${btnCss};border:${lb ? 'none' : '1.5px solid var(--primary)'};background:${lb ? 'var(--primary)' : 'white'};color:${lb ? 'white' : 'var(--primary)'}">代わりを登録</button>
+      </div>`);
+      continue;
+    }
+    for (const n of (r.names || [])) {
+      const lb = (r.away || {})[n];
+      if (!lb) continue;
+      rows.push(`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border,#eee);font-size:0.88em">
+        <span style="flex:1;min-width:0">${day}　${esc(dispMap[n] || n)}さん（${esc(lb)}）<span style="display:block;font-size:0.85em;color:var(--text2)">代わりが決まっていません</span></span>
+        <button type="button" onclick="clnTake('${r.date}', ${esc(JSON.stringify(n))})" style="${btnCss};border:1.5px solid var(--primary);background:white;color:var(--primary)">代わりに入る</button>
+      </div>`);
+    }
+  }
+  if (!rows.length) return '';
+  return `<div style="margin-top:10px"><div style="font-size:0.75em;color:var(--text2);margin-bottom:2px">代わり（火〜金の当番。相手とは先に話して決めておいてください）</div>${rows.join('')}</div>`;
+}
+function _clnDayOf(date) {
+  const c = _clnData;
+  for (const w of ((c && c.weeks) || [])) { const r = (w.days || []).find(x => x.date === date); if (r) return { w, r }; }
+  return null;
+}
+// 代わりの人を選ぶ。候補は昼休みグループ（A・B）と当番表に出てくる人。その日の当番の人は除く。その日いない人は選べない
+function clnOpenSub(date) {
+  const c = _clnData, hit = _clnDayOf(date);
+  if (!c || !hit) return;
+  const { w, r } = hit;
+  const mineMap = {}; (w.people || []).forEach(p => { mineMap[p.name] = !!p.mine; });
+  const myName = (r.names || []).find(n => mineMap[n]);
+  if (!myName) { showToast('この日は、あなたの当番ではありません'); return; }
+  const seen = new Set(r.names || []), cands = [];
+  const add = (p) => { if (!p || !p.name || p.mine || seen.has(p.name)) return; seen.add(p.name); cands.push(p); };
+  [...((c.groups || {}).A || []), ...((c.groups || {}).B || [])].forEach(add);
+  (c.weeks || []).forEach(x => (x.people || []).forEach(add));
+  const away = r.away || {};
+  cands.sort((a, b) => (away[a.name] ? 1 : 0) - (away[b.name] ? 1 : 0));
+  const list = cands.map(p => {
+    const lb = away[p.name];
+    return `<label style="display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--border,#eee);font-size:1em;${lb ? 'color:var(--text3);' : 'cursor:pointer;'}">
+      <input type="radio" name="cln-sub-to" value="${esc(p.name)}" ${lb ? 'disabled' : ''} style="width:20px;height:20px"> <span>${esc(p.disp || p.name)}${lb ? `<span style="font-size:0.8em">（${esc(lb)}）</span>` : ''}</span></label>`;
+  }).join('');
+  openDrModal(`
+    <div style="font-size:1.05em;font-weight:700;margin-bottom:4px">代わりを登録</div>
+    <div style="font-size:0.82em;color:var(--text2);margin-bottom:10px">${_clnMD(date)}（${esc(r.wd)}）の掃除当番（13:30〜）。相手とは先に話して決めておいてください。登録すると当番表の名前が「相手（代）」に変わり、相手に通知が届きます。${r.checker === myName ? 'あなたはチェック係なので、相手がチェック係を引き継ぎます。' : ''}</div>
+    <div id="cln-sub-list" data-date="${date}" data-from="${esc(myName)}" style="max-height:50vh;overflow:auto">${list || '<div style="font-size:0.88em;color:var(--text2);padding:10px 0">選べる人がいません</div>'}</div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button onclick="closeDrModal()" style="flex:1;padding:12px;border-radius:10px;border:1.5px solid var(--border);background:white;font-weight:700;cursor:pointer">キャンセル</button>
+      <button onclick="clnSubSave()" style="flex:2;padding:12px;border-radius:10px;border:none;background:var(--primary);color:white;font-weight:700;cursor:pointer">登録する</button>
+    </div>`);
+}
+async function clnSubSave() {
+  const box = document.getElementById('cln-sub-list'); if (!box) return;
+  const pick = box.querySelector('input[name="cln-sub-to"]:checked');
+  if (!pick) { showToast('代わりの人を選んでください'); return; }
+  const date = box.dataset.date, from = box.dataset.from, to = pick.value;
+  try {
+    await api('setCleaningSub', { date, from, to }, '登録しています...');
+    closeDrModal();
+    showToast('代わりを登録しました');
+  } catch (e) { showToast('登録できませんでした：' + ((e && e.message) || e)); return; }
+  loadCleaning();
+}
+async function clnTake(date, from) {
+  const hit = _clnDayOf(date); if (!hit) return;
+  const p = (hit.w.people || []).find(x => x.name === from);
+  if (!confirm(`${_clnMD(date)}（${hit.r.wd}）の掃除当番（13:30〜）に、${(p && p.disp) || from}さんの代わりに入りますか？\n当番表の名前があなたに変わり、${(p && p.disp) || from}さんに通知が届きます。`)) return;
+  try {
+    await api('takeCleaningDuty', { date, from }, '登録しています...');
+    showToast('代わりに入りました');
+  } catch (e) { showToast('登録できませんでした：' + ((e && e.message) || e)); }
+  loadCleaning();
 }
 
 const CLN_SAMPLE_DAILY = ['食堂のゴミ捨て（袋を替え、新棟裏のゴミ置き場へ）', 'ポットの水補給', '食堂のテーブル・椅子の拭き掃除', 'スリッパの消毒・消臭', '飲み物の在庫確認', '紙コップ・お箸の補充確認'];
@@ -12979,8 +13101,10 @@ function renderMyPage() {
   updateNotifBadge(approvalNotifs.length + pendingApprovals.length + applyRequests.length + overdueRentals.length + todokeNotifs.length);
 
   // 2026-11-12 新デザイン 3a：お知らせ（通知カード）があるときだけ見出しを出す
+  // 掃除当番の日（火〜金の3人）に、休み・外出・出張の予定がある日（2026-11-30。_clnData＝getCleaningHome の myAlerts。代わりを登録すると消える）
+  const clnAlerts = (typeof _clnData !== 'undefined' && _clnData && _clnData.myAlerts) || [];
   const _hasMyNotice = overdueRentals.length || todokeNotifs.length || applyRequests.length || pendingApprovals.length
-    || approvalNotifs.some(n=>n.type==='approved'||n.type==='rejected') || pendingNotifs.length;
+    || approvalNotifs.some(n=>n.type==='approved'||n.type==='rejected') || pendingNotifs.length || clnAlerts.length;
   document.getElementById('mypage-content').innerHTML = `
     <!-- 自分のカード（新デザイン 3a：一番上に。iPhone の設定の Apple ID のカードの形） -->
     <div class="ios-group ios-me-wrap" style="margin-bottom:12px">
@@ -12994,6 +13118,16 @@ function renderMyPage() {
       </div>
     </div>
     ${_hasMyNotice ? `<div class="ios-head">${t('my.sec.notice')}</div>` : ''}
+
+    <!-- 掃除当番の日の休み・外出・出張（2026-11-30） -->
+    ${clnAlerts.length ? `
+    <div class="notif-item" style="background:#fff8e1;border-color:#ffcc80;margin-bottom:12px;cursor:pointer" onclick="openDutyView()">
+      <div class="notif-item-title" style="color:#e65100;margin-bottom:6px">掃除当番の代わりを頼んでください</div>
+      <div class="notif-item-detail">
+        ${clnAlerts.map(a => { const p = String(a.date).split('-').map(Number); return `<div style="padding:3px 0">${p[1]}月${p[2]}日（${esc(a.wd)}）の${esc(a.label)}は、掃除当番の日です。代わりを頼んでください。</div>`; }).join('')}
+        <div style="margin-top:8px;color:var(--primary);font-weight:700">当番表で「代わりを登録」 ›</div>
+      </div>
+    </div>` : ''}
 
     <!-- 返却期限超過の通知 -->
     ${overdueRentals.length ? `
