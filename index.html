@@ -2415,6 +2415,7 @@ ja:{
 'map.heading':'◆ なかまたちの せかい','map.help':'＊ キャラクターを えらぶと なかまの じょうほうが みられます。いどうは とびら・ろうか・かいだんを とおります。','map.quest':'なかまたちは それぞれの ばしょで かつやくしている。',
 'map.z.shuccho':'出張中','map.z.rest':'休暇/休み/早退',
 'map.cmd.ask':'いま どこにいる？　{name} の いばしょを えらぶ','map.cmd.other':'そのほか','map.pick':'行き先を選ぶ','map.now.short':'現在地',
+'map.reminder.text':'今日の現在地がまだ設定されていません。','map.reminder.choose':'場所を選ぶ','map.reminder.dismiss':'今日は閉じる',
 'map.moved':'あなたは {place} に いどうした！','map.moving':'あなたは {place} へ いどうちゅう。','map.look.fail':'着せ替えを保存できませんでした。もう一度お試しください。','map.busy':'いまは よていの「{status}」が ひょうじされている。',
 'team.present':'{n}/{total}名在席','team.schedule':'予定なし','team.allday':'終日',
 'team.other':'その他','team.dept.header':'{month}月{day}日（{dow}）の予定',
@@ -2820,6 +2821,7 @@ vi:{
 'map.heading':'◆ Thế giới của mọi người','map.help':'＊ Chọn nhân vật để xem thông tin. Khi di chuyển sẽ đi qua cửa, hành lang và cầu thang.','map.quest':'Mọi người đang làm việc ở nơi của mình.',
 'map.z.shuccho':'Đang công tác','map.z.rest':'Nghỉ phép/Nghỉ/Về sớm',
 'map.cmd.ask':'Bây giờ bạn ở đâu? Chọn vị trí của {name}','map.cmd.other':'Khác','map.pick':'Chọn nơi đến','map.now.short':'Vị trí',
+'map.reminder.text':'Bạn chưa chọn vị trí hiện tại cho hôm nay.','map.reminder.choose':'Chọn vị trí','map.reminder.dismiss':'Đóng hôm nay',
 'map.moved':'Bạn đã đến {place}!','map.moving':'Bạn đang đi đến {place}.','map.look.fail':'Không lưu được trang phục. Vui lòng thử lại.','map.busy':'Hiện đang hiển thị lịch "{status}".',
 'team.present':'{n}/{total} có mặt','team.schedule':'Không có lịch','team.allday':'Cả ngày',
 'team.other':'Khác','team.dept.header':'Lịch ngày {day}/{month} ({dow})',
@@ -3213,6 +3215,7 @@ ne:{
 'map.heading':'◆ साथीहरूको संसार','map.help':'＊ पात्र छान्दा जानकारी हेर्न सकिन्छ। सर्दा ढोका, करिडोर र भर्याङ हुँदै जान्छ।','map.quest':'सबै आ-आफ्नो ठाउँमा काम गर्दैछन्।',
 'map.z.shuccho':'व्यापारिक यात्रामा','map.z.rest':'बिदा/आराम/चाँडै घर',
 'map.cmd.ask':'अहिले कहाँ हुनुहुन्छ? {name} को स्थान छान्नुहोस्','map.cmd.other':'अन्य','map.pick':'जाने ठाउँ छान्नुहोस्','map.now.short':'हालको स्थान',
+'map.reminder.text':'आजको लागि हालको स्थान छानिएको छैन।','map.reminder.choose':'स्थान छान्नुहोस्','map.reminder.dismiss':'आजका लागि बन्द गर्नुहोस्',
 'map.moved':'तपाईं {place} पुग्नुभयो!','map.moving':'तपाईं {place} तर्फ जाँदै हुनुहुन्छ।','map.look.fail':'पोशाक सेभ गर्न सकिएन। फेरि प्रयास गर्नुहोस्।','map.busy':'अहिले तालिकाको "{status}" देखाइएको छ।',
 'team.present':'{n}/{total} उपस्थित','team.schedule':'तालिका छैन','team.allday':'दिनभर',
 'team.other':'अन्य','team.dept.header':'{month}/{day} ({dow}) को तालिका',
@@ -7974,6 +7977,9 @@ const PLACES = [
 ];
 const PLACE_GRP_NAME = {honsha:'本社', shinto:'新棟'};
 let placeToday = {}, placeHome = {}, _placesAt = 0, _placeSel = '';
+// 読んだ場所が何日の分か（Worker が日本時間で決めた日付）。日付が変わったら30秒以内でも読み直す（2026-12-01 Codex の現在地未設定の案内と一緒に）
+let _placeReadDay = '';
+function _placeJstDay(){ return new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10); }
 // placeAt … { 社員番号: 今日、手で場所を選んだ時刻（ミリ秒） }（Worker の placedo.js の at。2026-11-27）。会議を途中で抜けたかの判断に使う
 let placeAt = {};
 // 手で場所を選んだ時刻（その日の分。日本時間）。無ければ -1
@@ -7994,10 +8000,10 @@ function placeOf(empId){
 // 在席ボードを開くたびと自動の読み直しで呼ぶので、全画面の「処理中」は出さない。30秒以内なら読み直さない
 async function loadPlaces(force){
   if(!GAS_URL || !currentUser) return;
-  if(!force && Date.now()-_placesAt < 30000) return;
+  if(!force && _placeReadDay===_placeJstDay() && Date.now()-_placesAt < 30000) return;
   try {
     const d=await api('getPlaces', {}, '', { quiet:true });
-    if(d){ placeToday=d.today||{}; placeHome=d.home||{}; placeAt=d.at||{}; _placesAt=Date.now(); }
+    if(d){ placeToday=d.today||{}; placeHome=d.home||{}; placeAt=d.at||{}; _placesAt=Date.now(); _placeReadDay=d.date||''; }
   } catch(e) { /* 表示は前の値のまま */ }
 }
 
@@ -8212,7 +8218,7 @@ async function savePlace(id, setHome, target){
   const before=placeOf(currentUser.id);
   try {
     const res=await api('setPlace', other ? {place:id,setHome:false,target:String(other.id)} : {place:id,setHome:!!setHome});
-    placeToday=res.today||{}; placeHome=res.home||{}; placeAt=res.at||{}; _placesAt=Date.now();
+    placeToday=res.today||{}; placeHome=res.home||{}; placeAt=res.at||{}; _placesAt=Date.now(); _placeReadDay=res.date||'';
     if(!other && id==='out' && before && before!=='out'){
       try { localStorage.setItem('halo_place_prev',JSON.stringify({date:fmtDate(new Date()),id:before})); } catch(e) {}
     }
@@ -8427,7 +8433,7 @@ function renderTeamMap(members){
     frame=document.createElement('iframe');
     frame.id='team-map-frame';
     frame.title=t('team.map.title');
-    frame.src='zaiseki-map.html?v=16'; // 2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
+    frame.src='zaiseki-map.html?v=17'; // 2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
     frame.style.cssText='display:block;width:100%;height:900px;border:0;border-radius:var(--radius);background:#141c2c';
     wrap.appendChild(frame);
   }
@@ -8463,12 +8469,17 @@ function renderTeamMap(members){
   const busy = me && me.baseStatus!=='在席' ? t('map.busy',{status:tType(me.baseStatus)}) : '';
   _zmapPayload={
     me: currentUser.id, myPlace, members: list, busy,
+    placeDay: _placeReadDay,
+    // 自分の今日の場所が決まっていないか（マップの上に「今日の現在地がまだ設定されていません」を1日1回出す。2026-12-01）。null＝今日の場所をまだ読めていない
+    placeUnset: me && _placeReadDay===_placeJstDay() ? me.placeUnset===true && !_zmapZone(me) : null,
     extraRows: [...Object.keys(otherRooms).map(k=>({label:k, names:otherRooms[k]})), {label:t('map.unset'), names:unset}],
     labels: {
       roster:t('map.roster'), nobody:t('map.nobody'), now:t('map.now'), you:t('map.you'), otherDept:t('team.other'),
       heading:t('map.heading'), help:t('map.help'), quest:t('map.quest'),
       cmdAsk:t('map.cmd.ask',{name:mapName(me)||currentUser.name}), cmdOther:t('map.cmd.other'), pick:t('map.pick'), nowShort:t('map.now.short'),
       moved:t('map.moved'), moving:t('map.moving'),
+      placeReminder:t('map.reminder.text'), reminderChoose:t('map.reminder.choose'),
+      reminderDismiss:t('map.reminder.dismiss'), reminderCancel:t('common.back'),
       summary:{all:t('map.sum.all'), away:t('map.sum.away'), rest:t('map.sum.rest'), people:t('map.people')},
       zones:{shuccho:t('map.z.shuccho'), gaishutsu:t('place.out'), zaitaku:tType('在宅'), rest:t('map.z.rest'), kyukei:tType('休憩中')},
     },

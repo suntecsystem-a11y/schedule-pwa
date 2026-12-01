@@ -366,6 +366,31 @@ body{background:#141c2c;color:#eee5cd;background-image:none}
 </style><style>
 .mobile-picker{display:none}
 #roster[hidden]{display:none}
+.place-reminder[hidden]{display:none}
+.place-reminder{
+  display:flex;align-items:center;justify-content:space-between;gap:8px 16px;
+  margin:0 0 10px;padding:8px 10px;border:1px solid #c8b888;
+  background:#080810;color:#eee5cd;font-size:14px;line-height:1.5;
+}
+.place-reminder p{margin:0}
+.place-reminder-actions{display:flex;flex-wrap:wrap;gap:6px}
+.place-reminder button,.place-reminder-dialog button{
+  min-height:44px;padding:6px 10px;border:1px solid #a1a7b0;
+  background:#272438;color:#eee5cd;font:inherit;cursor:pointer;
+}
+.place-reminder button[data-reminder-choose]{border-color:#e6c578;color:#e6c578}
+.place-reminder-dialog{
+  width:min(420px,calc(100% - 24px));max-height:min(560px,calc(var(--zmap-vh, 100dvh) - 24px));
+  overflow:auto;padding:12px;border:2px solid #eee5cd;background:#080810;color:#eee5cd;
+}
+.place-reminder-dialog::backdrop{background:#080810c9}
+.place-reminder-dialog h2{margin:0 0 8px;font-size:16px}
+.place-reminder-options{display:grid;gap:4px;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));margin-bottom:8px}
+.place-reminder-options button{text-align:left;font-size:13px}
+@media(max-width:700px) and (orientation:portrait){
+  .game>.place-reminder{order:-7;display:grid;gap:6px;margin-bottom:6px;font-size:13px}
+  .game>.place-reminder[hidden]{display:none}
+}
 @media (max-width:700px) and (orientation:portrait){
   .mobile-picker{display:block;position:sticky;top:0;z-index:20;background:#080810;padding:5px 0;margin-bottom:6px}
   .mobile-picker select{width:100%;min-height:44px;font:inherit;font-size:16px;padding:6px 12px;color:#eee5cd;background:#272438;border:2px solid #c8b888;border-radius:4px}
@@ -675,6 +700,18 @@ body{margin:0}
 
   <!-- ゲーム -->
   <div class="game">
+    <aside class="place-reminder" aria-labelledby="place-reminder-message" hidden>
+      <p id="place-reminder-message">今日の現在地がまだ設定されていません。</p>
+      <div class="place-reminder-actions">
+        <button type="button" data-reminder-choose aria-haspopup="dialog">場所を選ぶ</button>
+        <button type="button" data-reminder-dismiss>今日は閉じる</button>
+      </div>
+    </aside>
+    <dialog class="place-reminder-dialog" aria-labelledby="place-reminder-title">
+      <h2 id="place-reminder-title">行き先を選ぶ</h2>
+      <div class="place-reminder-options"></div>
+      <button type="button" data-reminder-cancel>戻る</button>
+    </dialog>
     <div class="roster-box">
       <div class="roster-ttl">■ いま どこに だれが いる</div>
       <div id="roster" class="roster"></div>
@@ -1408,7 +1445,10 @@ function createTravelGraph(layout) {
     var g=document.getElementById(l.grp); if(!g)return;
     var btn=document.createElement('button');
     btn.className='locbtn'; btn.type='button'; btn.dataset.loc=l.id; btn.textContent=l.short;
-    btn.addEventListener('click',function(){moveTo(l.id,true);});
+    btn.addEventListener('click',function(){
+      hidePlaceReminder();
+      moveTo(l.id,true);
+    });
     g.appendChild(btn);
   });
 
@@ -1528,6 +1568,66 @@ function createTravelGraph(layout) {
   mobileCurrent.appendChild(mobileCurrentLabel);
   mobilePicker.append(mobileCurrent,destination);
   document.querySelector('.game').prepend(mobilePicker);
+
+  var placeReminder=document.querySelector('.place-reminder');
+  var reminderDialog=document.querySelector('.place-reminder-dialog');
+  var reminderChoose=placeReminder.querySelector('[data-reminder-choose]');
+  var reminderDismiss=placeReminder.querySelector('[data-reminder-dismiss]');
+  var reminderCancel=reminderDialog.querySelector('[data-reminder-cancel]');
+  var reminderSeen=new Map(), reminderAccount=null, reminderDay=null;
+
+  function hidePlaceReminder(){
+    if(reminderDialog.open)reminderDialog.close();
+    placeReminder.hidden=true;
+  }
+  function updatePlaceReminder(data){
+    var account=data.me==null||data.me==='' ? null : String(data.me);
+    var day=new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10);
+    var sameVisit=account===reminderAccount&&day===reminderDay;
+    if(!sameVisit)hidePlaceReminder();
+    if(account===null||typeof data.placeUnset!=='boolean'||(data.placeDay&&data.placeDay!==day))return;
+
+    var labels=data.labels||{};
+    setText('#place-reminder-message',labels.placeReminder);
+    setText('#place-reminder-title',labels.pick);
+    if(labels.reminderChoose)reminderChoose.textContent=labels.reminderChoose;
+    if(labels.reminderDismiss)reminderDismiss.textContent=labels.reminderDismiss;
+    if(labels.reminderCancel)reminderCancel.textContent=labels.reminderCancel;
+
+    if(sameVisit){
+      if(!data.placeUnset)hidePlaceReminder();
+      return;
+    }
+    reminderAccount=account;
+    reminderDay=day;
+    var seen=reminderSeen.get(account)===day;
+    reminderSeen.set(account,day);
+    try{
+      var storageKey='halo_map_place_reminder:'+account;
+      seen=seen||localStorage.getItem(storageKey)===day;
+      localStorage.setItem(storageKey,day);
+    }catch(e){ /* The sandboxed confirmation page uses in-memory state. */ }
+    placeReminder.hidden=seen||!data.placeUnset;
+  }
+
+  reminderChoose.addEventListener('click',function(){
+    var options=reminderDialog.querySelector('.place-reminder-options');
+    options.replaceChildren();
+    Array.from(destination.options).slice(1).forEach(function(option){
+      var button=document.createElement('button');
+      button.type='button';
+      button.textContent=option.text;
+      button.addEventListener('click',function(){
+        destination.value=option.value;
+        destination.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      options.appendChild(button);
+    });
+    reminderDialog.showModal();
+  });
+  reminderDismiss.addEventListener('click',hidePlaceReminder);
+  reminderCancel.addEventListener('click',function(){reminderDialog.close();});
+
   function isAvatarLook(look){
     return !!look && typeof look.hat==='string' && typeof look.outfit==='string'
       && Object.hasOwn(avatarHats,look.hat) && Object.hasOwn(avatarOutfits,look.outfit)
@@ -1744,6 +1844,7 @@ function createTravelGraph(layout) {
     prevZone=nextZone;
     document.querySelectorAll('[data-zone] .chars').forEach(function(c){if(!c.children.length){var e=document.createElement('span');e.className='empty';e.textContent=L.nobody||'だれもいない…';c.appendChild(e);}});
     setText('#now-label',data.myPlace||'');setText('#mobile-now-label',data.myPlace||'');
+    updatePlaceReminder(data);
     renderRoster();drawTravelRoads();
     if(movers.length>15)movers.forEach(function(mv){mv.el.classList.add('arrive');});
     else if(movers.length)requestAnimationFrame(function(){walkMovers(movers);});
@@ -1847,7 +1948,7 @@ document.querySelectorAll('.btns').forEach(function(group){group.addEventListene
   window.addEventListener('load',sendHeight);
   if(standalone){
     // 単体で開いたときの確認用（架空の人）
-    window.__zmapPlacePeople({me:'D1',myPlace:'本社 2階南',members:[
+    window.__zmapPlacePeople({me:'D1',myPlace:'本社 2階南',placeUnset:false,members:[
       {id:'D1',name:'田中',dept:'営業部',zone:'honsha-2f-s'},{id:'D2',name:'斎藤',dept:'営業部',zone:'gaishutsu'},
       {id:'D3',name:'高橋',dept:'営業部',zone:'shuccho'},{id:'D4',name:'渡辺',dept:'製造部',zone:'shinto-senmu'},
       {id:'D5',name:'伊藤',dept:'製造部',zone:'ibaraki'},{id:'D6',name:'清水',dept:'製造部',zone:'shinto-3f-mtg1'},
