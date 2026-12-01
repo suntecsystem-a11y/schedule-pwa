@@ -307,11 +307,11 @@
   }
 
   // ===== ビフォー／アフター比較（ポップアップ） =====
-  const CMENU = [['ホーム', 'home', 'home', ''], ['カレンダー', 'calendar', 'calendar', ''], ['在席・当番', 'team', 'team', ''], ['チャット', null, 'chat', '追加'], ['申請', 'apply', 'apply', ''], ['マイページ', 'mypage', 'mypage', ''], ['設備予約', 'rooms', 'rooms', ''], ['問い合わせ', 'inquiry', 'inquiry', ''], ['タスク', 'tasks', 'tasks', ''], ['eラーニング → 学ぶ・読む', 'elearning', 'learn', '名称変更'], ['設定', 'settings', 'settings', ''], ['管理', 'admin', 'admin', ''], ['経営（役員報告｜経営管理）', 'keiei', 'keiei', '']];
-  const AREAMENU = { '在席': 2, '管理': 11, 'チャット': 3, '経営': 12, '設備予約': 6, '申請': 4, '全体': 0, '弁当': 5, '問い合わせ': 7, '勤怠': 0, '通知': 10, 'マイページ': 5, 'タスク': 8 };
+  const CMENU = [['ホーム', 'home', 'home', ''], ['カレンダー', 'calendar', 'calendar', ''], ['在席・当番', 'team', 'team', ''], ['チャット', null, 'chat', '追加'], ['申請', 'apply', 'apply', ''], ['マイページ', 'mypage', 'mypage', ''], ['設備予約', 'rooms', 'rooms', ''], ['問い合わせ', 'inquiry', 'inquiry', ''], ['タスク', 'tasks', 'tasks', ''], ['eラーニング → 学ぶ・読む', 'elearning', 'learn', '名称変更'], ['設定', 'settings', 'settings', ''], ['管理', 'admin', 'admin', ''], ['経営（役員報告｜経営管理）', 'keiei', 'keiei', ''], ['HALO Lite（個人スマホ）', 'lite', 'lite', '']];
+  const AREAMENU = { '在席': 2, '管理': 11, 'チャット': 3, '経営': 12, '設備予約': 6, '申請': 4, '全体': 0, '弁当': 5, '問い合わせ': 7, '勤怠': 0, '通知': 10, 'マイページ': 5, 'タスク': 8, 'HALO Lite': 13 };
   const ROLE_LABEL = { user: '一般の社員', lead: '役職者', admin: '管理者', exec: '役員' };
-  const NAV_B = ['home', 'calendar', 'team', 'apply', 'mypage', 'rooms', 'inquiry', 'tasks', 'elearning', 'settings', 'admin', 'keiei'];
-  const NAV_A = ['home', 'calendar', 'team', 'chat', 'apply', 'mypage', 'rooms', 'inquiry', 'tasks', 'learn', 'settings', 'admin', 'keiei'];
+  const NAV_B = ['home', 'calendar', 'team', 'apply', 'mypage', 'rooms', 'inquiry', 'tasks', 'elearning', 'settings', 'admin', 'keiei', 'lite'];
+  const NAV_A = ['home', 'calendar', 'team', 'chat', 'apply', 'mypage', 'rooms', 'inquiry', 'tasks', 'learn', 'settings', 'admin', 'keiei', 'lite'];
   const navVis = (after, role) => (after ? NAV_A : NAV_B).filter((k) => (k !== 'elearning' || role !== 'user') && ((k !== 'admin' && k !== 'tasks') || role === 'admin' || role === 'exec') && (k !== 'keiei' || role === 'exec'));
   const MNOTE = { elearning: 'eラーニング', learn: '学ぶ・読む（規程・アンケートも）', inquiry: '準備中' };
   const WHO_E = { 12: ['admin', 'exec'], 14: ['exec'] };
@@ -335,7 +335,7 @@
     const b = document.getElementById('dm-body'); if (!b) return;
     if (cmp.mode === 'table') { b.innerHTML = table(); return; }
     b.innerHTML = '<div id="dm-bar" class="dm-chips"></div><div class="dm-cmp"><div class="dm-mn" id="dm-menu"><div class="dm-lb">メニュー</div>' + CMENU.map((m, i) => '<button class="dm-mi" onclick="DevManage.go(' + i + ')">' + esc(m[0]) + (m[3] ? '<i>' + m[3] + '</i>' : '') + '</button>').join('') + '</div>'
-      + '<div class="dm-cp"><div class="dm-cl" style="--c:#6b7280">ビフォー：現状（本番の今）</div><iframe id="dm-fb"></iframe><div class="dm-ovn" id="dm-ovb"></div></div><div class="dm-cp"><div class="dm-cl" style="--c:#2f6fed">アフター：新しい形（チャット入り）</div><iframe id="dm-fa"></iframe></div></div><div class="dm-lb" id="dm-msg" style="min-height:18px;margin-top:6px"></div>';
+      + '<div class="dm-cp"><div class="dm-cl" id="dm-clb" style="--c:#6b7280">ビフォー：現状（本番の今）</div><iframe id="dm-fb"></iframe><div class="dm-ovn" id="dm-ovb"></div></div><div class="dm-cp"><div class="dm-cl" id="dm-cla" style="--c:#2f6fed">アフター：新しい形（チャット入り）</div><iframe id="dm-fa"></iframe></div></div><div class="dm-lb" id="dm-msg" style="min-height:18px;margin-top:6px"></div>';
     bar();
     const go = (html) => {
       cmp.loaded = 0;
@@ -365,6 +365,10 @@
     const b = cw('dm-fb'), a = cw('dm-fa'); if (!b || !a) return;
     const cur = (w) => { try { const x = w.document.querySelector('#side button.on'); return x ? x.dataset.v : null; } catch (e) { return null; } };
     const kb = cur(b), ka = cur(a);
+    // HALO Lite だけは、ビフォー＝12/01 の変更前・アフター＝今の本番を並べている（設計図の決まりの例外。2026-12-01）
+    const lite = ka === 'lite', lb = document.getElementById('dm-clb'), la = document.getElementById('dm-cla');
+    if (lb) lb.textContent = lite ? 'ビフォー：12/01 の変更前（HALO Lite）' : 'ビフォー：現状（本番の今）';
+    if (la) la.textContent = lite ? 'アフター：今の本番（HALO Lite・12/01 から）' : 'アフター：新しい形（チャット入り）';
     const ov = document.getElementById('dm-ovb');
     if (ov) { const m = CMENU.find((x) => x[2] === ka && !x[1]); ov.classList.toggle('on', !!m); ov.innerHTML = m ? '<div>ビフォーには<b>「' + esc(m[0]) + '」</b>がありません<br><span style="font-size:.85em">（アフターで追加）</span></div>' : ''; }
     document.querySelectorAll('#dm-menu .dm-mi').forEach((el, i) => { const m = CMENU[i]; el.classList.toggle('on', m[2] === ka || (!m[2] && m[1] === kb)); });
