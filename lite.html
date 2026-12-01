@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="HALO Lite">
 <!--
   HALO Lite（個人スマホ用の簡易版、2026-11-10）
-  使えるのは「予定（自分の予定の確認・登録）とお弁当（同じタブ。カレンダーは1つ）」「在籍ボード（件名なし）・自分の場所と休み」「安否確認」「お知らせ」「通知」だけ。
+  使えるのは「予定（自分の予定の確認・登録）とお弁当（同じタブ。カレンダーは1つ）」「在籍ボード（状態だけ。件名・場所なし）・自分の休み・早退」「休みの連絡（一般以外の人への個人チャット。2026-12-01）」「安否確認」「お知らせ」「通知」だけ。
   安否確認の一覧・発信・再通知・終了は役職者だけ（Worker の safety.js が役職を確かめる）。
   守りは Worker 側（schedule-dev/worker/src/lite.js）。ここで機能を足しても、Worker の LITE_ACTIONS に無い処理は断られる。
   ログイン情報は通常版（index.html の sch_sess）と別の halo_lite_sess に保存する。
@@ -70,8 +70,9 @@ nav button{flex:1;border:none;background:none;padding:9px 0 8px;font-size:.72em;
 nav button .ic{font-size:1.45em;line-height:1.1}
 nav button .ti{font-size:1.6em;line-height:1.1}
 nav button.on{color:var(--primary);font-weight:700}
-#nav-chat{position:relative}
-#chat-count{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e53935;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
+/* 休みの連絡（2026-12-01）。ボタンを押すと、その下に送り先と文章の欄が開く */
+.absence{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.absence .field{margin-bottom:8px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(70,95,85,.06)}
 .card h2{margin:0 0 10px;font-size:.95em;font-weight:600}
 /* カレンダー */
@@ -169,7 +170,6 @@ nav button.on{color:var(--primary);font-weight:700}
   <nav>
     <button id="nav-cal" class="on" onclick="switchTab('cal')"><i class="ti ti-calendar"></i><span class="ic emo">📅</span><span id="nav-cal-label">予定・弁当</span></button>
     <button id="nav-board" onclick="switchTab('board')"><i class="ti ti-users"></i><span class="ic emo">🏢</span>在籍</button>
-    <button id="nav-chat" class="hidden" onclick="location.href='chat.html?lite=1'"><i class="ti ti-message-circle"></i><span class="ic emo">💬</span>チャット<span id="chat-count" class="hidden"></span></button>
     <button id="nav-more" onclick="switchTab('more')"><i class="ti ti-dots"></i><span class="ic emo">☰</span>その他</button>
   </nav>
 </div>
@@ -217,17 +217,7 @@ const RENTAL_TYPES = ['外出','出張','在宅','その他'];
 const APPROVAL_DEPT_ALIAS = {'事務':'製造','設計':'製造','検査':'製造'};
 const COLOR = {'会議室':'#5C7FB0','外出':'#C08A55','出張':'#6F9A7E','休暇':'#BC7C90','休み':'#C9937F','在宅':'#5E9A9E','打ち合わせ':'#8C80B0','来社':'#8A8440','その他':'#9A9F98','作業':'#7B7368'}; // 本体と同じ色（11/17）
 const WD = ['日','月','火','水','木','金','土'];
-// 今いる場所（index.html の PLACES と同じ。id は Worker の places.js の PLACE_CODES と同じ。足すときは3か所）
-const PLACES = [
-  {id:'honsha-1f',grp:'honsha',short:'1階'},{id:'honsha-2f-s',grp:'honsha',short:'2階南'},{id:'honsha-2f-n',grp:'honsha',short:'2階北'},
-  {id:'honsha-3f-s',grp:'honsha',short:'3階南'},{id:'honsha-3f-n',grp:'honsha',short:'3階北'},
-  {id:'shinto-1f',grp:'shinto',short:'1階'},{id:'shinto-2f',grp:'shinto',short:'2階'},
-  {id:'shinto-2f-mtg',grp:'shinto',short:'2階 会議室'},{id:'shinto-3f-mtg1',grp:'shinto',short:'3階 第1会議室（東）'},
-  {id:'shinto-3f-mtg2',grp:'shinto',short:'3階 第2会議室（中央）'},{id:'shinto-senmu',grp:'shinto',short:'3階 専務室'},
-  {id:'ibaraki',grp:'other',short:'茨城工場'},{id:'daikoku',grp:'other',short:'大黒'},
-];
-const PLACE_GRP_NAME = {honsha:'本社', shinto:'新棟'};
-const placeLabel = id => { if(id==='out') return '外出中'; const p=PLACES.find(x=>x.id===id); if(!p) return ''; return PLACE_GRP_NAME[p.grp] ? PLACE_GRP_NAME[p.grp]+' '+p.short : p.short; };
+// 今いる場所（PLACES）は Lite では出さない（2026-12-01 ユーザー決定「在席は状態だけ」）。場所を足す・消すときに Lite は直さなくてよい
 const STATUS_ORDER = ['在席','会議中','打ち合わせ','来社','外出','出張','在宅','休暇','休み','早退']; // 早退は 2026-11-20
 const STATUS_COLOR = Object.assign({}, COLOR, {'在席':'#B8BDB6','会議中':'#5C7FB0','早退':'#90A4AE'});
 const isManager = () => !!(me && me.role && me.role!=='一般');
@@ -299,15 +289,6 @@ function logout(){
   clearSess(); location.reload();
 }
 
-// HALO チャットの入口と未読の数（通知を切ったチャンネルは数えない。2026-11-18）。開いたとき・戻ってきたときに取り直す
-function loadChatCount(){
-  api('chatAccess',{}, {silent:true}).then(r=>{
-    const on=!!(r&&r.allowed), n=on?(r.unread||0):0;
-    $('nav-chat').classList.toggle('hidden', !on);
-    $('chat-count').textContent = n>99?'99+':String(n);
-    $('chat-count').classList.toggle('hidden', !n);
-  }).catch(()=>{});
-}
 async function startApp(){
   const s = loadSess(); if(!s){ showLogin(); return; }
   me = s.user;
@@ -325,8 +306,8 @@ async function startApp(){
   // お弁当の🍱をカレンダーに出すため、一度読む
   loadBento();
   setTimeout(()=>initPush(false), 1200);
-  // HALO チャット（2026-11-17）。使える人（今はソフト設計の人）にだけ下のメニューに出す。守りは Worker 側
-  loadChatCount();
+  // 休みの連絡（2026-12-01）。送れる人と送り先は Worker が決める（今は HALO チャットを使える人だけ）
+  loadAbsence();
 }
 async function reloadAll(){
   _loadedRange=''; await loadEvents(true); renderCal(); loadSafety();
@@ -768,34 +749,18 @@ function renderBoard(){
   const d=new Date((_board.date||fmt(new Date()))+'T00:00:00');
   $('tab-board').innerHTML = `
     ${mine?`<div class="card"><h2>あなた（${d.getMonth()+1}/${d.getDate()}）</h2>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">${stBadge(mine.status)}<span class="note">${esc(mine.placeId?placeLabel(mine.placeId):'場所：未設定')}</span>${mine.early?`<span class="note">${esc(mine.early)} ${mine.status==='早退'?'早退':'早退予定'}</span>`:''}</div>
-      <div class="row2"><button class="btn btn-ghost" style="padding:9px" onclick="openPlaceSheet()">📍 今いる場所</button>
-        <button class="btn ${mine.rest?'btn-danger':'btn-ghost'}" style="padding:9px" onclick="toggleRest(${mine.rest?'false':'true'})">${mine.rest?'🛌 休みを解除':'🛌 今日は休み'}</button></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">${stBadge(mine.status)}${mine.early?`<span class="note">${esc(mine.early)} ${mine.status==='早退'?'早退':'早退予定'}</span>`:''}</div>
+      <button class="btn ${mine.rest?'btn-danger':'btn-ghost'}" style="padding:9px;width:100%" onclick="toggleRest(${mine.rest?'false':'true'})">${mine.rest?'🛌 休みを解除':'🛌 今日は休み'}</button>
       ${mine.rest?'':(mine.early
         ? `<button class="btn btn-ghost" style="padding:9px;width:100%;margin-top:8px" onclick="setEarly('')">早退を取り消す（${esc(mine.early)}）</button>`
         : `<div style="display:flex;gap:8px;margin-top:8px"><input type="time" id="early-time" value="${nowHM()}" aria-label="早退の時刻" style="flex:0 0 120px;padding:8px;border-radius:10px;border:1px solid var(--line,#ccc);font-size:16px"><button class="btn btn-ghost" style="padding:9px;flex:1" onclick="setEarly($('early-time').value)">早退にする</button></div>`)}
-      <div class="note" style="margin-top:6px">状態は予定から自動で決まります。予定のない時間は「在席」です。</div></div>`:''}
+      <div class="note" style="margin-top:6px">状態は予定から自動で決まります。予定のない時間は「在席」です。</div>
+      <div id="absence-area">${absenceHtml()}</div></div>`:`<div class="card ${absenceHtml()?'':'hidden'}"><div id="absence-area">${absenceHtml()}</div></div>`}
     <div class="card"><h2>みんなの状態（今）</h2>
       <div class="bchips"><span class="chip ${!_boardFilter?'on':''}" onclick="_boardFilter='';renderBoard()">すべて ${mem.length}</span>
         ${STATUS_ORDER.filter(s=>counts[s]).map(s=>`<span class="chip ${_boardFilter===s?'on':''}" onclick="_boardFilter='${s}';renderBoard()">${esc(s)} ${counts[s]}</span>`).join('')}</div>
-      ${depts.map(dp=>`<div class="dept-h">${esc(dp)}</div>`+shown.filter(m=>(m.dept||'その他')===dp).map(m=>`<div class="member"><span class="nm">${esc(m.name)}</span>${m.placeId?`<span class="pl">📍${esc(placeLabel(m.placeId))}</span>`:''}${stBadge(m.status)}</div>`).join('')).join('') || '<div class="empty">該当する人はいません</div>'}
-      <div class="note" style="margin-top:8px">※ 簡易版では予定の件名（会議名・外出先など）は表示しません。</div></div>`;
-}
-function openPlaceSheet(){
-  const grp = g => PLACES.filter(p=>p.grp===g).map(p=>`<span class="chip" onclick="setMyPlace('${p.id}')">${esc(placeLabel(p.id))}</span>`).join('');
-  openSheet(`
-    <div class="sheet-head"><b>📍 今いる場所</b><button class="x" onclick="closeSheet()">×</button></div>
-    <label class="note" style="display:block;margin-bottom:8px"><input type="checkbox" id="pl-home"> いつもの場所にする（明日以降も、選び直すまでこの場所）</label>
-    <div class="dept-h">本社</div><div class="chips">${grp('honsha')}</div>
-    <div class="dept-h">新棟</div><div class="chips">${grp('shinto')}</div>
-    <div class="dept-h">そのほか</div><div class="chips">${grp('other')}<span class="chip" onclick="setMyPlace('out')">外出中</span></div>
-    <div class="row2" style="margin-top:14px"><button class="btn btn-ghost" onclick="setMyPlace('')">今日は場所なし</button></div>
-  `);
-}
-async function setMyPlace(id){
-  const home=!!($('pl-home')&&$('pl-home').checked);
-  try{ await api('setPlace',{ place:id, setHome:home }); closeSheet(); toast('場所を変えました'); await loadBoard(); }
-  catch(e){ toast('変えられませんでした：'+e.message); }
+      ${depts.map(dp=>`<div class="dept-h">${esc(dp)}</div>`+shown.filter(m=>(m.dept||'その他')===dp).map(m=>`<div class="member"><span class="nm">${esc(m.name)}</span>${stBadge(m.status)}</div>`).join('')).join('') || '<div class="empty">該当する人はいません</div>'}
+      <div class="note" style="margin-top:8px">※ 簡易版では予定の件名（会議名・外出先など）と、いる場所は表示しません。</div></div>`;
 }
 // 早退（2026-11-20）：時刻を入れて付ける。その時刻を過ぎたら在籍ボードに「早退」と出る（今日だけ）
 function nowHM(){ const n=new Date(); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
@@ -810,6 +775,42 @@ async function toggleRest(isRest){
   if(isRest && !confirm('今日を「休み」にしますか？（在籍ボードに休みと表示されます。今日だけ）')) return;
   try{ await api('setDailyRest',{ empId:String(me.id), isRest, date:fmt(new Date()) }); toast(isRest?'今日は休みにしました':'休みを解除しました'); await loadBoard(); }
   catch(e){ toast('切り替えられませんでした：'+e.message); }
+}
+
+// ============================================================ 休みの連絡（2026-12-01）
+// ボタンを押すと、送り先（一般以外の人）と文章の欄が開く。送ると、その人への個人チャットに届く。
+// 送った履歴は残さない・見せない（書きかけも端末には保存しない。この画面を開いている間だけ覚える）
+let _absence = null;           // { allowed, targets:[{id,name,dept,role}] }（Worker の liteAbsenceInfo）
+let _absOpen = false, _absTo = '', _absText = '', _absSending = false;
+function loadAbsence(){
+  api('liteAbsenceInfo',{}, {silent:true}).then(r=>{ _absence=r||null; renderAbsence(); }).catch(()=>{ _absence=null; renderAbsence(); });
+}
+function renderAbsence(){ const a=$('absence-area'); if(!a) return; a.innerHTML=absenceHtml(); const c=a.closest('.card'); if(c && c.children.length===1) c.classList.toggle('hidden', !a.innerHTML); }
+function absenceHtml(){
+  if(!_absence || !_absence.allowed) return '';
+  if(!_absOpen) return `<button class="btn btn-ghost" style="padding:9px;width:100%;margin-top:10px" onclick="absenceToggle(true)">休みの連絡を送る</button>`;
+  const ts=_absence.targets||[];
+  const depts=[...new Set(ts.map(t=>t.dept||'その他'))];
+  const opts=depts.map(d=>`<optgroup label="${esc(d)}">${ts.filter(t=>(t.dept||'その他')===d).map(t=>`<option value="${esc(t.id)}" ${String(t.id)===String(_absTo)?'selected':''}>${esc(t.name)}${t.role?'（'+esc(t.role)+'）':''}</option>`).join('')}</optgroup>`).join('');
+  return `<div class="absence">
+    <div class="field"><label>送信あて先</label><select id="abs-to" onchange="_absTo=this.value"><option value="">選んでください</option>${opts}</select></div>
+    <div class="field"><label>連絡の文章</label><textarea id="abs-text" rows="3" maxlength="500" placeholder="例：体調不良のため本日休みます" oninput="_absText=this.value">${esc(_absText)}</textarea></div>
+    <div class="row2"><button class="btn btn-ghost" style="padding:9px" onclick="absenceToggle(false)">閉じる</button>
+      <button class="btn btn-primary" style="padding:9px" id="abs-send" ${_absSending?'disabled':''} onclick="absenceSend()">${_absSending?'送信中…':'送信'}</button></div>
+    <div class="note" style="margin-top:6px">選んだ人への個人チャットとして届きます（この画面には送った記録は残りません）。</div></div>`;
+}
+function absenceToggle(on){ _absOpen=on; if(!on){ _absTo=''; _absText=''; } renderAbsence(); }
+async function absenceSend(){
+  if(_absSending) return;
+  const to=$('abs-to').value, text=$('abs-text').value.trim();
+  if(!to){ toast('送信あて先を選んでください'); return; }
+  if(!text){ toast('文章を入れてください'); return; }
+  _absTo=to; _absText=text; _absSending=true; renderAbsence();
+  try{
+    await api('liteAbsenceSend',{ to, text });
+    _absSending=false; _absOpen=false; _absTo=''; _absText=''; renderAbsence();
+    toast('休みの連絡を送りました');
+  }catch(e){ _absSending=false; renderAbsence(); toast('送れませんでした：'+e.message); }
 }
 
 // ============================================================ 安否確認
@@ -949,7 +950,7 @@ function closeSheet(){ const o=$('ov'); if(o) o.remove(); }
   const s=loadSess();
   if(s && s.token && s.token.indexOf('l1.')===0){ startApp(); } else { clearSess(); showLogin(); }
   // 開いたまま日付をまたいだら今日に合わせる
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && me){ loadSafety(); loadChatCount(); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && me){ loadSafety(); } });
 })();
 </script>
 </body>
