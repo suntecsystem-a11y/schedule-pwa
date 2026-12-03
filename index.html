@@ -4336,7 +4336,17 @@ window.addEventListener('message',e=>{
   if(d.haloChat==='unread') _updateChatBadge(Number(d.n)||0);
   else if(d.haloChat==='ready'){ f.dataset.ready='1'; _tellChatActive(); if(_chatPendingDm){ const ids=_chatPendingDm; _chatPendingDm=null; f.contentWindow.postMessage({haloChat:'openDm',empIds:ids},location.origin); } }
   else if(d.haloChat==='newEvent') _chatNewEvent(d);
+  else if(d.haloChat==='openTask') _chatOpenTask(d.id);
 });
+// チャットの「タスクの担当になりました」などの知らせの「タスクを開く」（2026-12-03）。タスクのタブを開いて、そのタスクの詳細を出す
+async function _chatOpenTask(id){
+  id=String(id||'');
+  if(!/^\d{1,10}$/.test(id)) return;
+  if(!tkAllowed()){showToast('タスク管理を使う権限がありません');return;}
+  if(!_tk.loaded) await tkLoad();
+  switchTab('tasks');
+  tkfOpenEdit(id);
+}
 // チャットのメッセージの「予定にする」（2026-11-19）。予定を入れる窓を、件名・メモ・参加者を入れた状態で開く
 function _chatNewEvent(d){
   openAddModal();

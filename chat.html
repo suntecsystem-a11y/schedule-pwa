@@ -1027,7 +1027,7 @@ const I18N = {
     '保存を外しました': "Đã bỏ lưu",
     'このチャンネルのピン留め': "Tin đã ghim của kênh",
     'このチャンネルのファイル': "Tệp của kênh",
-    'メッセージへ': "Đến tin nhắn",
+    'メッセージへ': "Đến tin nhắn", 'タスクを開く': "Mở công việc",
     'ファイルはありません': "Chưa có tệp",
     'ピン留めはありません': "Chưa có tin ghim",
     '保存したものはありません（メッセージの「保存」で足せます）': "Chưa có mục đã lưu (thêm bằng \"Lưu\" ở tin nhắn)",
@@ -1407,7 +1407,7 @@ const I18N = {
     '保存を外しました': "सुरक्षित हटाइयो",
     'このチャンネルのピン留め': "यो च्यानलका पिनहरू",
     'このチャンネルのファイル': "यो च्यानलका फाइलहरू",
-    'メッセージへ': "सन्देशमा जानुहोस्",
+    'メッセージへ': "सन्देशमा जानुहोस्", 'タスクを開く': "कार्य खोल्नुहोस्",
     'ファイルはありません': "फाइल छैन",
     'ピン留めはありません': "पिन गरिएको छैन",
     '保存したものはありません（メッセージの「保存」で足せます）': "सुरक्षित गरिएको छैन (सन्देशको \"सुरक्षित\" बाट थप्न सकिन्छ)",
@@ -1618,11 +1618,14 @@ function haloButtons(m) {
       + (done ? `<span class="h-result">${esc(tr(done))}</span>` : '');
   }
   if (meta.type === 'chat_remind' && meta.channelId) return `<span class="h-btns">${btn('goto', tr('メッセージへ'), true)}</span>`; // あとで知らせる（2026-11-19）
+  // タスクの担当が変わった知らせ（2026-12-03）。HALO 本体のタブの中だけ（本体のタスクタブで開く。Lite にはタスクが無い）
+  if (meta.type === 'task_assign' && /^\d+$/.test(meta.taskId || '') && EMBED && !LITE) return `<span class="h-btns">${btn('task', tr('タスクを開く'), true)}</span>`;
   return '';
 }
 
 async function pressHalo(m, a) {
   if (a === 'goto') { const x = m.meta || {}; jumpTo(x.channelId, Number(x.seq), Number(x.parentSeq) || 0); return; }
+  if (a === 'task') { try { window.parent.postMessage({ haloChat: 'openTask', id: String((m.meta || {}).taskId || '') }, location.origin); } catch {} return; }
   let note = '';
   if (a === 'approve' && !confirm('この予定を承認しますか？')) return;
   if (a === 'reject') { const r = prompt('却下の理由（空でもかまいません）'); if (r === null) return; note = r; }
