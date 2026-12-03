@@ -1618,8 +1618,8 @@ function haloButtons(m) {
       + (done ? `<span class="h-result">${esc(tr(done))}</span>` : '');
   }
   if (meta.type === 'chat_remind' && meta.channelId) return `<span class="h-btns">${btn('goto', tr('メッセージへ'), true)}</span>`; // あとで知らせる（2026-11-19）
-  // タスクの担当が変わった知らせ（2026-12-03）。HALO 本体のタブの中だけ（本体のタスクタブで開く。Lite にはタスクが無い）
-  if (meta.type === 'task_assign' && /^\d+$/.test(meta.taskId || '') && EMBED && !LITE) return `<span class="h-btns">${btn('task', tr('タスクを開く'), true)}</span>`;
+  // タスクの担当が変わった知らせ・施策の担当者への期限と状態の知らせ（2026-12-03）。HALO 本体のタブの中だけ（本体のタスクタブで開く。Lite にはタスクが無い）
+  if ((meta.type === 'task_assign' || meta.type === 'task_change') && /^\d+$/.test(meta.taskId || '') && EMBED && !LITE) return `<span class="h-btns">${btn('task', tr('タスクを開く'), true)}</span>`;
   return '';
 }
 
