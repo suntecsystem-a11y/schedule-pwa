@@ -5347,7 +5347,7 @@ function tkKanbanHtml(){
     return '<div class="tk-col'+(c.main?' main':'')+'"'+(c.sch?' style="border-top:3px solid #43a047"':(c.main?' style="border-top:3px solid #f9a825"':''))+'><h3'+(c.fold?' style="cursor:pointer" onclick="tkKbFold()" title="クリックで折りたたむ"':'')+'><span>'+(c.fold?'▼ ':'')+c.label+'</span><em>'+items.length+'</em></h3><div class="tk-cards">'+items.map(x=>{
       const late=tkIsLate(x);
       return '<div class="tk-card" data-id="'+x.id+'"'+tkkDragAttr(x)+' style="border-left-color:'+tkBarColor(x)+'"><div class="p">'+tkEsc(tkPath(x))+'</div><div class="t">'+(x.st==='進行中'?'<span class="tk-prg">進行中</span>':'')+tkEsc(x.title)+'</div>'
-        +'<div class="tk-pbar"><i style="width:'+x.p+'%"></i></div><div class="f'+(late?' late':'')+'"><span>'+tkAv(x.who)+tkkBadge(x)+'</span><span>'+(late?'<b>期限超過</b> ':'')+(x.ed?'期限 '+tkFmt(x.ed):'')+'</span></div></div>';
+        +'<div class="tk-pbar"><i style="width:'+x.p+'%"></i></div><div class="f'+(late?' late':'')+'"><span>'+tkAv(x.who)+tkkBadge(x)+'</span><span>'+(late?'<b>期限超過</b> ':'')+(x.start&&x.sd&&x.ed&&+x.sd!==+x.ed?'開始 '+tkFmt(x.sd)+' → ':'')+(x.ed?'期限 '+tkFmt(x.ed):'')+'</span></div></div>';
     }).join('')+'</div></div>';
   }).join('')+'</div>';
 }
