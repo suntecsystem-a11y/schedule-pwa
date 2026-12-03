@@ -1633,6 +1633,8 @@ async function pressHalo(m, a) {
   try {
     const r = await api('chatButton', { channelId: S.cur, seq: m.seq, act: a, note });
     if (r.msg && r.msg.meta && r.msg.meta.result) applyUpdate(S.cur, r.msg);
+    // 予定の承認・却下をしたら、HALO 本体に予定を読み直してもらう（マイページの「承認待ち」とカレンダーを直す。2026-12-04）
+    if ((a === 'approve' || a === 'reject') && EMBED) { try { window.parent.postMessage({ haloChat: 'eventsChanged' }, location.origin); } catch {} }
     else { S.answered[m.seq] = r.text; renderMsgs('keep'); }
   } catch (e) { toast(e.message); }
 }
@@ -3995,7 +3997,13 @@ function connect() {
     if (e.data === 'pong') return;
     let p; try { p = JSON.parse(e.data); } catch { return; }
     if (p.type === 'msg') addMsg(p.channelId, p.msg);
-    else if (p.type === 'update') applyUpdate(p.channelId, p.msg);
+    else if (p.type === 'update') {
+      applyUpdate(p.channelId, p.msg);
+      // ほかの承認者が承認・却下して、自分の承認依頼のボタンが結果に替わった（2026-12-04）。HALO 本体の「承認待ち」も直す。
+      // 自分で押したときは、押したところ（チャットは pressHalo、マイページは approveEventAction）で読み直すので送らない
+      const mm = (p.msg && p.msg.meta) || {};
+      if (EMBED && mm.type === 'approval_request' && mm.result && mm.result.by !== S.me) { try { window.parent.postMessage({ haloChat: 'eventsChanged' }, location.origin); } catch {} }
+    }
     else if (p.type === 'channel') reloadChannels(true);
     else if (p.type === 'unread') { applyUnread(p.channelId, p.readSeq); if (p.channelId === S.cur) S.holdRead = S.cur; } // 自分のほかの端末で未読に戻した
     else if (p.type === 'read' && p.channelId === S.cur) { clearTimeout(S.readCntTimer); S.readCntTimer = setTimeout(() => loadReadCounts(S.cur), 800); }

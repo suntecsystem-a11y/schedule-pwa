@@ -4337,6 +4337,8 @@ window.addEventListener('message',e=>{
   else if(d.haloChat==='ready'){ f.dataset.ready='1'; _tellChatActive(); if(_chatPendingDm){ const ids=_chatPendingDm; _chatPendingDm=null; f.contentWindow.postMessage({haloChat:'openDm',empIds:ids},location.origin); } }
   else if(d.haloChat==='newEvent') _chatNewEvent(d);
   else if(d.haloChat==='openTask') _chatOpenTask(d.id);
+  // チャットで予定を承認・却下した（2026-12-04）。予定を読み直して、マイページの「承認待ち」とカレンダーを直す
+  else if(d.haloChat==='eventsChanged') loadEvents({force:true,quiet:true}).then(()=>{ if(typeof renderMyPage==='function') renderMyPage(); }).catch(()=>{});
 });
 // チャットの「タスクの担当になりました」などの知らせの「タスクを開く」（2026-12-03）。タスクのタブを開いて、そのタスクの詳細を出す
 async function _chatOpenTask(id){
