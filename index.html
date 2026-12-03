@@ -11255,7 +11255,7 @@ function _fbTable(title, colKeys, rows, open) {
 
 // 「週次フィードバック」の見出し：主任・所長は「部下の分」、役員は「全員の分」を足す（一般は自分の分だけ）。
 //   部下・全員の分は、公開済みだけが返る（確認前の下書きは永野・日野だけ。GAS getTeamFeedback）
-function _fbCanSeeTeam() { const r = currentUser?.role; return !!(r && r !== '一般'); }
+function _fbCanSeeTeam() { const r = currentUser?.role; return !!(r && r !== '一般') || String(currentUser?.id) === '1002'; }   // 1002＝江波さん（外部の方。公開済みの全員分を見るだけ）
 function _fbTabs(active) {
   if (!_fbCanSeeTeam()) return '';
   const r = currentUser.role;
