@@ -10399,7 +10399,7 @@ async function doSaveEvent(){
 }
 
 // 掃除当番の日にかかる予定（2026-11-30）。Worker の cleaning.js の AWAY_TYPES と同じ
-const CLN_AWAY_TYPES = ['休暇','休み','外出','出張'];
+const CLN_AWAY_TYPES = ['休暇','休み','外出','出張','在宅'];   // 在宅は 2026-12-03 から
 function showCleaningDutyNotice(list){
   const md = (a) => { const p = String(a.date).split('-').map(Number); return `${p[1]}/${p[2]}（${esc(a.wd)}）`; };
   const mine = list.filter(a => a.self), others = list.filter(a => !a.self);
@@ -11963,7 +11963,7 @@ function renderCleaning() {
       <div><strong>月曜</strong>　後半組の全員で、全部の場所を掃除</div>
       <div><strong>火〜金</strong>　曜日ごとの当番3名。1名がチェック係、2名が掃除</div>
       <div><span style="padding:1px 7px;border-radius:10px;background:#1e88e5;color:white;font-weight:700;font-size:0.8em">チェック</span>　チェック係。掃除はせず、指示・確認・完了を行う</div>
-      <div><span style="padding:1px 7px;border-radius:10px;background:#9e9e9e;color:white;font-weight:700;font-size:0.8em">休み</span>　13:30 に休み・外出・出張の予定がある人　<span style="padding:1px 7px;border-radius:10px;background:#6d4c41;color:white;font-weight:700;font-size:0.8em">代わり</span>　代わりで入った人</div>
+      <div><span style="padding:1px 7px;border-radius:10px;background:#9e9e9e;color:white;font-weight:700;font-size:0.8em">休み</span>　13:30 に休み・外出・出張・在宅の予定がある人と、退職した人　<span style="padding:1px 7px;border-radius:10px;background:#6d4c41;color:white;font-weight:700;font-size:0.8em">代わり</span>　代わりで入った人</div>
     </div>
     ${sel.start !== c.thisMon && weeks.some(w => w.start === c.thisMon) ? `<div style="text-align:center;margin-top:8px"><button onclick="clnWeek(0)" style="padding:6px 16px;border-radius:8px;border:none;background:var(--primary-light);color:var(--primary);font-weight:700;font-size:0.85em;cursor:pointer">今週にもどる</button></div>` : ''}
   </div>`;
