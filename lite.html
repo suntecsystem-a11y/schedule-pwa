@@ -85,7 +85,11 @@ nav button.on{color:var(--primary);font-weight:700}
 .cal .d>div:first-child{width:24px;height:24px;line-height:24px;border-radius:50%;text-align:center;font-weight:500}
 .cal .d.out{opacity:.35}
 .cal .d.sun,.cal .d.hol{color:var(--red)}
+/* 会社の休日は背景もつける（本体の月カレンダーと同じ色。国民の祝日だけの日は背景は白のまま数字を赤く。2026-12-04） */
+.cal .d.comphol{background:#F6E6E1}
+.cal .d .hname{font-size:.55em;line-height:1.1;color:var(--red);white-space:nowrap;overflow:hidden;max-width:100%}
 .cal .d.sat{color:var(--blue)}
+.cal .d.sat.hol{color:var(--red)}
 .cal .d.today>div:first-child{box-shadow:inset 0 0 0 1.5px var(--primary);color:var(--primary);font-weight:700}
 .cal .d.sel{background:color-mix(in srgb,var(--tint) 30%,#fff)}
 .cal .d.sel>div:first-child{background:var(--primary);color:#fff;box-shadow:none}
@@ -180,6 +184,7 @@ nav button.on{color:var(--primary);font-weight:700}
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script>
 <script src="approval-rule.js?v=1"></script>
+<script src="jp-holidays.js?v=1"></script>
 <script>
 'use strict';
 // 線のアイコン（Tabler）が読み込めたときだけ絵文字と入れ替える（本体の hn-ic-ok と同じ考え）
@@ -253,6 +258,14 @@ const inc = (e,ds) => ds>=(e.startDate||e.date) && ds<=(e.endDate||e.date);
 const isMine = e => !e.busy;
 const userName = id => { const u=USERS.find(x=>String(x.id)===String(id)); return u ? (u.dispName||u.name) : String(id); };
 const isHoliday = ds => { const d=new Date(ds+'T00:00:00'); return d.getDay()===0||d.getDay()===6||holidays.some(h=>h.date===ds); };
+// カレンダー用：会社の休日（comp＝背景も色付け）と、出す名前（会社の休日名→なければ国民の祝日名）
+const _natCache = {};
+const holidayOf = ds => {
+  const y = Number(ds.slice(0,4));
+  const nat = (_natCache[y] || (_natCache[y] = jpNationalHolidays(y))).get(ds) || '';
+  const c = holidays.find(h=>h.date===ds);
+  return { comp: !!c, name: (c && c.name) || nat || (c ? '休日' : '') };
+};
 
 // ============================================================ API
 async function api(action, data={}, opt={}){
@@ -347,17 +360,19 @@ function renderCal(){
     const d=addDays(start,i), ds=fmt(d);
     if(i>=35 && d.getMonth()!==m) break;
     const evs=mine.filter(e=>inc(e,ds));
-    const hol=holidays.some(h=>h.date===ds);
-    const cls=['d', d.getMonth()!==m?'out':'', d.getDay()===0?'sun':'', d.getDay()===6?'sat':'', hol?'hol':'', ds===today?'today':'', ds===selDate?'sel':''].join(' ');
+    // 会社の休日（背景＋赤）と国民の祝日（赤だけ）。本体の月カレンダーと同じ出し方（2026-12-04）
+    const { comp, name: holName } = holidayOf(ds);
+    const cls=['d', d.getMonth()!==m?'out':'', d.getDay()===0?'sun':'', d.getDay()===6?'sat':'', holName||comp?'hol':'', comp?'comphol':'', ds===today?'today':'', ds===selDate?'sel':''].join(' ');
     const bLive = bentoList.filter(b=>b.date===ds && b.status!=='キャンセル');
     const bReq = bLive.length && bLive.every(b=>b.status==='キャンセル依頼');
-    cells += `<div class="${cls}" onclick="pickDate('${ds}')"><div>${d.getDate()}</div>
+    cells += `<div class="${cls}" onclick="pickDate('${ds}')"><div>${d.getDate()}</div>${holName?`<div class="hname">${esc(shortHolName(holName))}</div>`:''}
       <div class="dots">${evs.slice(0,4).map(e=>`<span class="dot" style="background:${COLOR[e.type]||'#90a4ae'}"></span>`).join('')}${evs.length>4?'<span style="font-size:.7em">+</span>':''}</div>
       ${bLive.length?`<div class="bento" style="${bReq?'opacity:.35':''}">🍱${bLive.length>1?'<span style="font-size:.75em">'+bLive.length+'</span>':''}</div>`:''}</div>`;
   }
   const dayEvs = mine.filter(e=>inc(e,selDate)).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
   const sd=new Date(selDate+'T00:00:00');
-  const hol=holidays.find(h=>h.date===selDate);
+  const selHol=holidayOf(selDate);
+  const hol=selHol.name||selHol.comp ? { name: selHol.name } : null;
   $('tab-cal').innerHTML = `
     <div class="card">
       <div class="cal-head"><button onclick="moveMonth(-1)">‹</button><div class="cal-title">${y}年${m+1}月</div><button onclick="moveMonth(1)">›</button></div>

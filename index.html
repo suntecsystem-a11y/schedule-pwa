@@ -2100,6 +2100,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
 <div class="toast" id="toast" role="alert" aria-live="polite"></div>
 
 <script src="approval-rule.js?v=1"></script>
+<script src="jp-holidays.js?v=1"></script>
 <script>
 // ============================================================
 // ▼ GASデプロイ後にURLを入力してください
@@ -3827,22 +3828,7 @@ function userName(id){ return USERS.find(u=>u.id===id)?.name || id }
 const TYPE_ICON = {会議室:'🏢',外出:'🚶',出張:'✈️',休暇:'🌴',在宅:'🏠',打ち合わせ:'💬',来社:'🤝',その他:'📱',作業:'🛠️'};
 function typeIcon(t){ return TYPE_ICON[t]||'📌' }
 function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200) }
-function jpNationalHolidays(y){
-  const nM=(m,n)=>{return 1+(8-new Date(y,m-1,1).getDay())%7+(n-1)*7};
-  const se=Math.floor(20.8431+.242194*(y-1980))-Math.floor((y-1980)/4);
-  const ae=Math.floor(23.2488+.242194*(y-1980))-Math.floor((y-1980)/4);
-  const entries=[
-    [`${y}-01-01`,'元日'],[`${y}-01-${pad(nM(1,2))}`,'成人の日'],[`${y}-02-11`,'建国記念の日'],[`${y}-02-23`,'天皇誕生日'],
-    [`${y}-03-${pad(se)}`,'春分の日'],[`${y}-04-29`,'昭和の日'],[`${y}-05-03`,'憲法記念日'],[`${y}-05-04`,'みどりの日'],
-    [`${y}-05-05`,'こどもの日'],[`${y}-07-${pad(nM(7,3))}`,'海の日'],[`${y}-08-11`,'山の日'],[`${y}-09-${pad(nM(9,3))}`,'敬老の日'],
-    [`${y}-09-${pad(ae)}`,'秋分の日'],[`${y}-10-${pad(nM(10,2))}`,'スポーツの日'],[`${y}-11-03`,'文化の日'],[`${y}-11-23`,'勤労感謝の日']
-  ];
-  const m=new Map(entries);
-  entries.forEach(([d])=>{if(new Date(d+'T00:00:00').getDay()===0){let n=new Date(d+'T00:00:00');do{n.setDate(n.getDate()+1)}while(m.has(fmtDate(n)));m.set(fmtDate(n),'振替休日')}});
-  const sorted=[...m.keys()].sort();for(let i=0;i<sorted.length-1;i++){const a=new Date(sorted[i]+'T00:00:00'),b=new Date(sorted[i+1]+'T00:00:00');if((b-a)/864e5===2){const mid=new Date(a);mid.setDate(a.getDate()+1);m.set(fmtDate(mid),'国民の休日')}}
-  return m;
-}
-function shortHolName(n){return n.replace(/記念の日$|感謝の日$|誕生日$|記念日$|の休日$|休日$|の日$/,'')}
+// 国民の祝日 jpNationalHolidays(年)・短い祝日名 shortHolName は jp-holidays.js（HALO Lite と共通。2026-12-04）
 
 // ===== オフライン検知 =====
 (function initOfflineDetection() {
