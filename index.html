@@ -1442,16 +1442,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
   <div class="content" id="tab-cars" style="display:none"></div>
 
   <!-- 問い合わせ -->
-  <!-- お知らせ掲示板（ホームタブ内に移動） -->
-  <div id="tab-notice" style="display:none">
-    <div style="max-width:680px;margin:0 auto;padding:16px 12px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <h2 id="notice-header" style="font-size:1em;font-weight:700;margin:0">📢 お知らせ</h2>
-        <button id="notice-tab-add-btn" onclick="openNoticeModal()" style="display:none;padding:7px 16px;border-radius:10px;border:none;background:var(--primary);color:white;font-weight:700;font-size:0.85em;cursor:pointer">＋ 投稿</button>
-      </div>
-      <div id="notice-list"></div>
-    </div>
-  </div>
+  <!-- お知らせ掲示板はホームタブ内（#notice-home-list）。前のお知らせタブ（#tab-notice）は開く入口が無いので 2026-12-04 に消した -->
 
   <!-- 投稿モーダル -->
   <div id="notice-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center">
@@ -3629,7 +3620,6 @@ function applyLanguage(lang){
   // 承認者select先頭option
   const _eap=document.getElementById('ev-approver');if(_eap&&_eap.options[0])_eap.options[0].textContent=t('ev.approver.select');
   // お知らせ
-  const _nh=document.getElementById('notice-header');if(_nh)_nh.textContent=t('notice.title');
   const _nab=document.getElementById('notice-add-btn');if(_nab)_nab.textContent=t('notice.add.btn');
   const _nmt=document.getElementById('notice-modal-title');if(_nmt)_nmt.textContent=t('notice.post');
   const _nil=document.getElementById('notice-importance-label');if(_nil)_nil.textContent=t('notice.importance');
@@ -3900,6 +3890,15 @@ function getPendingApprovals() {
   });
 }
 
+// 端末の貸出・車の予約で「返却・延長・出発できるか」「期限を過ぎたか」の判定（2026-12-04）。
+// マイページ・設備予約・車の詳細で同じものを使う（前は4か所に同じ式を書き写していた。直すときはここだけ）
+function rentalCanReturn(e) { return e.rentalStatus === '貸出中'; }
+function rentalCanExtend(e) { return e.rentalStatus === '貸出中' || e.rentalStatus === '予約中'; }
+function rentalIsOverdue(e, today) { return rentalCanReturn(e) && !!e.rentalEnd && e.rentalEnd < (today || fmtDate(new Date())); }
+function carCanDepart(c) { return !c.endAt && (c.status === '申請中' || c.status === '予約中'); }
+function carCanReturn(c) { return !c.endAt && (c.status === '使用中' || !c.status); }
+function carIsOverdue(c, nowMs) { return carCanReturn(c) && !!c.endScheduled && new Date(c.endScheduled).getTime() < (nowMs || Date.now()); }
+
 // 返却期限を過ぎている自分の端末貸出を返す（[{ev, days}] / days=超過日数）
 function getOverdueRentals() {
   if (!currentUser) return [];
@@ -3909,8 +3908,7 @@ function getOverdueRentals() {
       e.approvalStatus !== '否認' &&
       e.userId === currentUser.id &&
       (e.rentals || []).length > 0 &&
-      e.rentalStatus === '貸出中' &&
-      e.rentalEnd && e.rentalEnd < today
+      rentalIsOverdue(e, today)
     )
     .sort((a, b) => a.rentalEnd.localeCompare(b.rentalEnd))
     .map(e => ({
@@ -7461,14 +7459,14 @@ function renderFacMine() {
   });
   devs.forEach(e => {
     const names = (e.rentals || []).map(r => typeof r === 'string' ? r : r.label).join('、');
-    const lent = e.rentalStatus === '貸出中';
+    const lent = rentalCanReturn(e);
     let left = '';
     if (lent && e.rentalEnd) {
       const diff = Math.round((new Date(e.rentalEnd + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
       left = diff > 0 ? t('fac.left', {n: diff}) : diff === 0 ? t('fac.today') : t('fac.over', {n: -diff});
     }
-    const over = lent && e.rentalEnd && e.rentalEnd < today;
-    const canExtend = lent || e.rentalStatus === '予約中';
+    const over = rentalIsOverdue(e, today);
+    const canExtend = rentalCanExtend(e);
     rows.push(`<div class="fac-row fac-dev${over ? ' over' : ''}">
       <span class="fac-ic">📱</span>
       <span class="fac-main"><span class="fac-l1">${esc(names)} <span class="fac-st">${esc(e.rentalStatus)}</span></span>
@@ -7483,9 +7481,9 @@ function renderFacMine() {
     const nowMs = Date.now(), day0 = new Date(today + 'T00:00:00').getTime();
     carEvents.filter(c => _isMyCar(c) && !c.endAt && _carHolds(c) && (c.status === '使用中' || new Date(c.endScheduled || c.startAt).getTime() >= day0))
       .sort((a, b) => a.startAt.localeCompare(b.startAt)).slice(0, 5).forEach(c => {
-        const canDepart = c.status === '申請中' || c.status === '予約中';
-        const canReturn = c.status === '使用中' || !c.status;
-        const over = canReturn && c.endScheduled && new Date(c.endScheduled).getTime() < nowMs;
+        const canDepart = carCanDepart(c);
+        const canReturn = carCanReturn(c);
+        const over = carIsOverdue(c, nowMs);
         rows.push(`<div class="fac-row fac-dev${over ? ' over' : ''}">
           <span class="fac-ic">🚗</span>
           <span class="fac-main" style="cursor:pointer" onclick="openCarDetail('${esc(String(c.id))}')"><span class="fac-l1">${esc(c.carName)} → ${esc(c.destination || '')} <span class="fac-st">${esc(carStatusText(c.status) || t('car.st.inuse'))}</span></span>
@@ -12174,8 +12172,14 @@ function clnRender(force) {
   const sm = document.getElementById('cln-sum'); if (sm) sm.innerHTML = clnSummaryHtml();
   const st = document.getElementById('cln-status'); if (st) st.innerHTML = clnStatusHtml();
   const cf = document.getElementById('cln-confirm');
+  // 「完了にする」は、すべての場所が確認OKになってから押せる（2026-12-04。サーバーも同じ）
+  const allOk = r.items.every(it => r.results[it.id]);
+  const nvOk = r.items.filter(it => r.results[it.id]).length;
   if (cf) cf.innerHTML = (!r.future && r.canConfirm && r.byName && !r.confName)
-    ? `<button onclick="doConfirmCleaning()" style="flex:1;padding:11px;border-radius:10px;border:none;background:#43a047;color:white;font-weight:700;cursor:pointer;width:100%">✅ 完了にする</button>` : '';
+    ? (allOk
+      ? `<button onclick="doConfirmCleaning()" style="flex:1;padding:11px;border-radius:10px;border:none;background:#43a047;color:white;font-weight:700;cursor:pointer;width:100%">✅ 完了にする</button>`
+      : `<div style="width:100%"><button disabled style="width:100%;padding:11px;border-radius:10px;border:none;background:#c8e6c9;color:white;font-weight:700;cursor:default">✅ 完了にする</button><div style="margin-top:4px;font-size:0.78em;color:var(--text2);text-align:center">すべての場所が確認OKになると押せます（${nvOk}/${r.items.length}）</div></div>`)
+    : '';
 }
 
 // サーバーから返った最新の内容を取り込む（メモは、入力中なら書き換えない）
@@ -12360,7 +12364,7 @@ function clnCloseManual() {
 async function doConfirmCleaning() {
   const r = _clnCur; if (!r) return;
   const nv = r.items.filter(it => r.results[it.id]).length;
-  if (nv < r.items.length && !confirm('確認していない場所があります（' + nv + '/' + r.items.length + '）。このまま完了にしますか？')) return;
+  if (nv < r.items.length) { showToast('確認OKがまだの場所があります（' + nv + '/' + r.items.length + '）'); return; }
   try {
     await _clnQueue; // 送信中の保存が終わってから
     await api('confirmCleaningCheck', { date: r.date }, '完了にしています...');
@@ -13070,14 +13074,6 @@ function renderMyPage() {
 
   const initials = currentUser.name ? currentUser.name.slice(0,1) : '?';
 
-  const pendingNotifs = getPendingNotifs();
-  // 表示した時点で車通知を既読にする
-  if (pendingNotifs.length) {
-    const seen = loadNotifSeen();
-    pendingNotifs.forEach(e => seen.add(String(e.id)));
-    saveNotifSeen(seen);
-  }
-
   // 承認結果通知（request タイプは承認依頼なので結果通知から除外）
   const approvalNotifs = getApprovalPendingNotifs().filter(n=>n.type==='approved'||n.type==='rejected');
 
@@ -13100,7 +13096,7 @@ function renderMyPage() {
   // 掃除当番の日（火〜金の3人）に、休み・外出・出張の予定がある日（2026-11-30。_clnData＝getCleaningHome の myAlerts。代わりを登録すると消える）
   const clnAlerts = (typeof _clnData !== 'undefined' && _clnData && _clnData.myAlerts) || [];
   const _hasMyNotice = overdueRentals.length || todokeNotifs.length || applyRequests.length || pendingApprovals.length
-    || approvalNotifs.some(n=>n.type==='approved'||n.type==='rejected') || pendingNotifs.length || clnAlerts.length;
+    || approvalNotifs.some(n=>n.type==='approved'||n.type==='rejected') || clnAlerts.length;
   document.getElementById('mypage-content').innerHTML = `
     <!-- 自分のカード（新デザイン 3a：一番上に。iPhone の設定の Apple ID のカードの形） -->
     <div class="ios-group ios-me-wrap" style="margin-bottom:12px">
@@ -13243,31 +13239,6 @@ function renderMyPage() {
       }).join('')}
     </div>`:'';})()}
 
-    <!-- 車予約確認通知（従来通り） -->
-    ${pendingNotifs.length ? `
-    <div style="background:white;border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:0.72em;color:#2e7d32;font-weight:700;letter-spacing:.05em">${t('my.notices',{n:pendingNotifs.length})}</div>
-        ${pendingNotifs.length > 1 ? `<button class="notif-dismiss" onclick="dismissAllNotifs()" style="margin-top:0">${t('my.read.all')}</button>` : ''}
-      </div>
-      ${pendingNotifs.map(e => {
-        const start = e.startAt ? new Date(e.startAt) : null;
-        const end   = e.endScheduled ? new Date(e.endScheduled) : null;
-        const fmt = d => d ? `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}` : '—';
-        return `<div class="notif-item">
-          <div class="notif-item-header">
-            <span style="font-size:1.3em">✅</span>
-            <div class="notif-item-title">${t('my.car.confirmed')}</div>
-          </div>
-          <div class="notif-item-detail">
-            🚗 ${esc(e.carName || '—')}　📍 ${esc(e.destination || '—')}<br>
-            ${t('my.car.depart')} ${fmt(start)}　${t('my.car.return')} ${fmt(end)}
-          </div>
-          <button class="notif-dismiss" onclick="dismissNotif('${e.id}')">${t('my.dismiss')}</button>
-        </div>`;
-      }).join('')}
-    </div>` : ''}
-
     <div class="ios-head">${t('my.sec.schedule')}</div>
 
     <!-- 2026-11-16 並べ替えできるかたまり（data-blk。順番と表示は applyMyPageLayout が決める） -->
@@ -13375,10 +13346,9 @@ function renderMyPage() {
           const stMap={'申請中':['#fb8c00','#fff3e0'],'予約中':['#1565c0','#e3f2fd'],'貸出中':['#e53935','#ffebee']};
           const [sc,bg]=stMap[e.rentalStatus]||['#78909c','#eceff1'];
           const devNames=(e.rentals||[]).map(r=>typeof r==='string'?r:r.label).join('、');
-          const canReturn=e.rentalStatus==='貸出中';
-          const canExtend=e.rentalStatus==='貸出中'||e.rentalStatus==='予約中';
-          const today2=fmtDate(new Date());
-          const isOverdue=canReturn&&e.rentalEnd&&e.rentalEnd<today2;
+          const canReturn=rentalCanReturn(e);
+          const canExtend=rentalCanExtend(e);
+          const isOverdue=rentalIsOverdue(e);
           const extendBtn=canExtend?`<button class="btn-outline" style="flex:1;margin-top:0;padding:8px;font-size:0.82em;${isOverdue?'border-color:#e53935;color:#e53935;font-weight:700':''}" onclick="openExtendModal('${e.id}','${e.rentalEnd||''}')">${isOverdue?'⚠️ ':''}${t('my.rental.extend')}</button>`:'';
           const returnBtn=canReturn?`<button class="btn-primary" style="flex:1;margin-top:0;padding:8px;font-size:0.82em;background:${isOverdue?'#e53935':'#1565c0'}" onclick="returnDevice('${e.id}')">${t('my.rental.return')}</button>`:'';
           return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
@@ -13405,9 +13375,9 @@ function renderMyPage() {
     <div style="background:white;border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)">
       <div style="font-size:0.72em;color:var(--text2);font-weight:700;letter-spacing:.05em;margin-bottom:10px">${t('my.car.recent')}</div>
       ${myCars.length ? myCars.map(e => {
-        const canDepart = !e.endAt && (e.status === '申請中' || e.status === '予約中');
-        const canReturn = !e.endAt && (e.status === '使用中' || !e.status);
-        const overdue = canReturn && e.endScheduled && new Date(e.endScheduled) < new Date();
+        const canDepart = carCanDepart(e);
+        const canReturn = carCanReturn(e);
+        const overdue = carIsOverdue(e);
         const stText = e.status ? carStatusText(e.status) : (e.endAt ? t('my.car.returned') : t('my.car.out'));
         const stColor = e.status === '申請中' ? '#e65100' : (e.endAt || e.status === '帰社済') ? 'var(--green)' : 'var(--orange)';
         return `
@@ -13926,20 +13896,17 @@ function applyFontSize(size){
 }
 
 // ===== 通知システム =====
-// localStorageキー: sch_notif_seen_{userId} → 確認済みとして既読にしたcar event IDのSet
-function notifSeenKey() { return 'sch_notif_seen_' + (currentUser?.id || ''); }
-function loadNotifSeen() { try { return new Set(JSON.parse(localStorage.getItem(notifSeenKey())||'[]')); } catch{ return new Set(); } }
-function saveNotifSeen(seen) { localStorage.setItem(notifSeenKey(), JSON.stringify([...seen])); }
-
-// 自分の車予約が新たに確認済みになっていないかチェック
 // 「車予約が確認されました」通知は廃止（2026-10-29）
 // 確認欄は申請者が自分でチェックできるため、承認されていなくても通知が出ていた。
 // 承認結果は連動スケジュールの「申請が承認されました」（getApprovalNotifs）で届く。
-// 端末に残っている過去の通知もここで消す。
+// 2026-12-04：何も出なくなっていたマイページの「車予約確認」カードと、その既読の処理を消した。
+// 端末に残っている前の保存（sch_notif_pending_・sch_notif_seen_）は、ここで消す。
 function checkCarConfirmNotifs() {
   if (!currentUser) return;
-  const pendingKey = 'sch_notif_pending_' + (currentUser?.id || '');
-  localStorage.setItem(pendingKey, '[]');
+  try {
+    localStorage.removeItem('sch_notif_pending_' + currentUser.id);
+    localStorage.removeItem('sch_notif_seen_' + currentUser.id);
+  } catch (e) {}
   updateNotifBadge();
 }
 
@@ -13948,8 +13915,7 @@ function checkCarConfirmNotifs() {
 // 最後にどこを開いたかで数字が変わっていた。マイページの通知カードに出るものと同じものを数える。
 function countNotifBadge() {
   const notifs = getApprovalPendingNotifs();
-  return getPendingNotifs().length                                                       // 車予約の確認（今は廃止で常に0）
-    + notifs.filter(n => n.type === 'approved' || n.type === 'rejected').length          // 承認結果
+  return notifs.filter(n => n.type === 'approved' || n.type === 'rejected').length       // 承認結果
     + notifs.filter(n => n.type === 'request').length                                    // 申請アプリからの承認依頼
     + _groupTodokeNotifs(notifs).length                                                  // 届出（同じ届出は1件）
     + getPendingApprovals().length                                                       // 承認待ちの予定
@@ -14048,33 +14014,6 @@ function dismissTodokeNotifLocal(recordId) {
 function openTodokeFromMyPage(recordId) {
   dismissTodokeNotifLocal(recordId);
   location.href = './apply-pwa/?todoke=' + encodeURIComponent(recordId);
-}
-
-function getPendingNotifs() {
-  const pendingKey = 'sch_notif_pending_' + (currentUser?.id || '');
-  try { return JSON.parse(localStorage.getItem(pendingKey) || '[]'); } catch { return []; }
-}
-
-function dismissNotif(carEventId) {
-  const seen = loadNotifSeen();
-  seen.add(String(carEventId));
-  saveNotifSeen(seen);
-  // pendingから削除
-  const pendingKey = 'sch_notif_pending_' + (currentUser?.id || '');
-  const pending = getPendingNotifs().filter(e => String(e.id) !== String(carEventId));
-  localStorage.setItem(pendingKey, JSON.stringify(pending));
-  updateNotifBadge();
-  renderMyPage();
-}
-
-function dismissAllNotifs() {
-  const seen = loadNotifSeen();
-  getPendingNotifs().forEach(e => seen.add(String(e.id)));
-  saveNotifSeen(seen);
-  const pendingKey = 'sch_notif_pending_' + (currentUser?.id || '');
-  localStorage.setItem(pendingKey, '[]');
-  updateNotifBadge();
-  renderMyPage();
 }
 
 // ----- データ読み込み -----
@@ -14737,8 +14676,8 @@ function openCarDetail(id) {
       </div>` : ''}
   `;
   // 出発は予定から作った予約（申請中・予約中）。帰社は使用中、または状態のない旧方式の予約
-  const canDepart = isOwner && !ev.endAt && (ev.status === '申請中' || ev.status === '予約中');
-  const canReturn = isOwner && !ev.endAt && (ev.status === '使用中' || !ev.status);
+  const canDepart = isOwner && carCanDepart(ev);
+  const canReturn = isOwner && carCanReturn(ev);
   const linkedEv = ev.scheduleId ? events.find(x => String(x.id) === String(ev.scheduleId)) : null;
   document.getElementById('car-detail-actions').innerHTML = isOwner
     ? `<div class="btn-row">
@@ -14876,11 +14815,14 @@ window.addEventListener('pageshow', (e) => {
 
 // ============================================================
 
+// 2026-12-04：" と ' も置き換える（前は textContent→innerHTML で、" ' がそのまま残り、src="…" や onclick の中で区切りを抜けられた）
 function _esc(s) {
   if (!s) return '';
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+// onclick="…" の中に JS の文字列として入れるとき（属性の中の &#39; は JS に渡る前に ' に戻るので、_esc だけでは足りない）
+function _jsArg(s) {
+  return _esc(JSON.stringify(String(s || '')));
 }
 // ===== eラーニングタブ =====
 // ============================================================
@@ -15057,7 +14999,7 @@ async function _resolveElImage(uid, shareUrl, maxHeight) {
     el.innerHTML = `<div style="background:#fff3e0;border-radius:var(--radius);padding:16px;text-align:center;border:1px solid #ffcc02">
       <div style="font-size:1.5em;margin-bottom:4px">⚠️</div>
       <div style="font-size:0.82em;color:#e65100">${t('el.image.fail')}</div>
-      <button onclick="window.open('${_esc(shareUrl)}','_blank')" style="margin-top:8px;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:var(--radius);padding:6px 16px;cursor:pointer;font-size:0.82em">${t('el.video.open')}</button>
+      <button onclick="window.open(${_jsArg(shareUrl)},'_blank')" style="margin-top:8px;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:var(--radius);padding:6px 16px;cursor:pointer;font-size:0.82em">${t('el.video.open')}</button>
     </div>`;
   }
 }
@@ -15072,7 +15014,7 @@ async function _resolveElVideo(uid, shareUrl, maxHeight) {
     el.innerHTML = `<div style="background:#fff3e0;border-radius:var(--radius);padding:16px;text-align:center;border:1px solid #ffcc02">
       <div style="font-size:1.5em;margin-bottom:4px">⚠️</div>
       <div style="font-size:0.82em;color:#e65100">${t('el.video.fail')}</div>
-      <button onclick="window.open('${_esc(shareUrl)}','_blank')" style="margin-top:8px;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:var(--radius);padding:6px 16px;cursor:pointer;font-size:0.82em">${t('el.video.open')}</button>
+      <button onclick="window.open(${_jsArg(shareUrl)},'_blank')" style="margin-top:8px;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:var(--radius);padding:6px 16px;cursor:pointer;font-size:0.82em">${t('el.video.open')}</button>
     </div>`;
   }
 }
