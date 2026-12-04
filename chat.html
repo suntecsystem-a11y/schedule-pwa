@@ -1623,6 +1623,9 @@ function haloButtons(m) {
   return '';
 }
 
+/** HALO 本体（このチャットを中に入れている画面）に知らせる。本体の中でなければ何もしない（2026-12-04） */
+function tellHalo(what) { if (!EMBED) return; try { window.parent.postMessage({ haloChat: what }, location.origin); } catch {} }
+
 async function pressHalo(m, a) {
   if (a === 'goto') { const x = m.meta || {}; jumpTo(x.channelId, Number(x.seq), Number(x.parentSeq) || 0); return; }
   if (a === 'task') { try { window.parent.postMessage({ haloChat: 'openTask', id: String((m.meta || {}).taskId || '') }, location.origin); } catch {} return; }
@@ -1634,7 +1637,7 @@ async function pressHalo(m, a) {
     const r = await api('chatButton', { channelId: S.cur, seq: m.seq, act: a, note });
     if (r.msg && r.msg.meta && r.msg.meta.result) applyUpdate(S.cur, r.msg);
     // 予定の承認・却下をしたら、HALO 本体に予定を読み直してもらう（マイページの「承認待ち」とカレンダーを直す。2026-12-04）
-    if ((a === 'approve' || a === 'reject') && EMBED) { try { window.parent.postMessage({ haloChat: 'eventsChanged' }, location.origin); } catch {} }
+    if (a === 'approve' || a === 'reject') tellHalo('eventsChanged');
     else { S.answered[m.seq] = r.text; renderMsgs('keep'); }
   } catch (e) { toast(e.message); }
 }
@@ -3996,14 +3999,23 @@ function connect() {
   ws.onmessage = (e) => {
     if (e.data === 'pong') return;
     let p; try { p = JSON.parse(e.data); } catch { return; }
-    if (p.type === 'msg') addMsg(p.channelId, p.msg);
+    if (p.type === 'msg') {
+      addMsg(p.channelId, p.msg);
+      // 予定の承認・却下の結果が届いた（2026-12-04）。HALO 本体のカレンダーとマイページのお知らせを読み直す
+      const mt = (p.msg && p.msg.meta && p.msg.meta.type) || '';
+      if (p.msg && p.msg.kind === 'halo' && (mt === 'approved' || mt === 'rejected')) { tellHalo('eventsChanged'); tellHalo('notifsChanged'); }
+    }
     else if (p.type === 'update') {
       applyUpdate(p.channelId, p.msg);
-      // ほかの承認者が承認・却下して、自分の承認依頼のボタンが結果に替わった（2026-12-04）。HALO 本体の「承認待ち」も直す。
-      // 自分で押したときは、押したところ（チャットは pressHalo、マイページは approveEventAction）で読み直すので送らない
+      // 承認依頼のボタンが結果に替わった（2026-12-04）。HALO 本体の「承認待ち」も直す。
+      // 自分で押したときも送る（スマホで承認して PC のマイページを見ている、など。押した画面での2回目は本体が飛ばす）
       const mm = (p.msg && p.msg.meta) || {};
-      if (EMBED && mm.type === 'approval_request' && mm.result && mm.result.by !== S.me) { try { window.parent.postMessage({ haloChat: 'eventsChanged' }, location.origin); } catch {} }
+      if (mm.type === 'approval_request' && mm.result) tellHalo('eventsChanged');
     }
+    // マイページで「確認」を押して、HALO 通知の結果の知らせが既読になった（2026-12-04。進めるだけ）
+    else if (p.type === 'readto') { const c = S.channels.find((x) => x.id === p.channelId); if (c && p.readSeq > (c.readSeq || 0)) applyUnread(p.channelId, p.readSeq); }
+    // チャットで結果の知らせを読んで、マイページのお知らせが消えた（2026-12-04）
+    else if (p.type === 'notifs') tellHalo('notifsChanged');
     else if (p.type === 'channel') reloadChannels(true);
     else if (p.type === 'unread') { applyUnread(p.channelId, p.readSeq); if (p.channelId === S.cur) S.holdRead = S.cur; } // 自分のほかの端末で未読に戻した
     else if (p.type === 'read' && p.channelId === S.cur) { clearTimeout(S.readCntTimer); S.readCntTimer = setTimeout(() => loadReadCounts(S.cur), 800); }

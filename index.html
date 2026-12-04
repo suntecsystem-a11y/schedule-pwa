@@ -4329,8 +4329,19 @@ window.addEventListener('message',e=>{
   else if(d.haloChat==='newEvent') _chatNewEvent(d);
   else if(d.haloChat==='openTask') _chatOpenTask(d.id);
   // チャットで予定を承認・却下した（2026-12-04）。予定を読み直して、マイページの「承認待ち」とカレンダーを直す
-  else if(d.haloChat==='eventsChanged') loadEvents({force:true,quiet:true}).then(()=>{ if(typeof renderMyPage==='function') renderMyPage(); }).catch(()=>{});
+  else if(d.haloChat==='eventsChanged') _chatEventsChanged();
+  // チャットで予定の承認・却下の結果の知らせを読んだ・届いた（2026-12-04）。マイページのお知らせを読み直す
+  else if(d.haloChat==='notifsChanged') checkApprovalNotifs().then(()=>{ if(typeof renderMyPage==='function') renderMyPage(); }).catch(()=>{});
 });
+// チャットの承認・却下のあと（自分のほかの端末・タブで押したときも、チャットのボタンが替わったのを見て届く）。
+// 押した画面ではチャットから2回届くことがあるので、3秒以内の2回目は読み直さない（2026-12-04）
+let _chatEvReloadAt=0;
+function _chatEventsChanged(){
+  const now=Date.now();
+  if(now-_chatEvReloadAt<3000) return;
+  _chatEvReloadAt=now;
+  loadEvents({force:true,quiet:true}).then(()=>{ if(typeof renderMyPage==='function') renderMyPage(); }).catch(()=>{});
+}
 // チャットの「タスクの担当になりました」などの知らせの「タスクを開く」（2026-12-03）。タスクのタブを開いて、そのタスクの詳細を出す
 async function _chatOpenTask(id){
   id=String(id||'');
