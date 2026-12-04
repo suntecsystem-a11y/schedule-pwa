@@ -179,6 +179,7 @@ nav button.on{color:var(--primary);font-weight:700}
 
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script>
+<script src="approval-rule.js?v=1"></script>
 <script>
 'use strict';
 // 線のアイコン（Tabler）が読み込めたときだけ絵文字と入れ替える（本体の hn-ic-ok と同じ考え）
@@ -214,7 +215,7 @@ const MULTIDAY_TYPES = ['出張','休暇','休み','在宅'];
 const TIMED_TYPES = ['会議室','打ち合わせ','外出','来社'];
 const ALLDAY_TOGGLE_TYPES = ['出張','休暇','在宅','外出'];
 const RENTAL_TYPES = ['外出','出張','在宅','その他'];
-const APPROVAL_DEPT_ALIAS = {'事務':'製造','設計':'製造','検査':'製造'};
+// 承認の決まり（APPROVAL_DEPT_ALIAS・approverCandidates）は approval-rule.js（HALO 本体・申請アプリと共通。2026-12-04）
 const COLOR = {'会議室':'#5C7FB0','外出':'#C08A55','出張':'#6F9A7E','休暇':'#BC7C90','休み':'#C9937F','在宅':'#5E9A9E','打ち合わせ':'#8C80B0','来社':'#8A8440','その他':'#9A9F98','作業':'#7B7368'}; // 本体と同じ色（11/17）
 const WD = ['日','月','火','水','木','金','土'];
 // 今いる場所（PLACES）は Lite では出さない（2026-12-01 ユーザー決定「在席は状態だけ」）。場所を足す・消すときに Lite は直さなくてよい
@@ -434,15 +435,7 @@ async function extendRental(id){
 // ---------------------------------------------------------------- 予定の登録・編集
 let F = null; // フォームの状態 { id, people:Set, room, rentals:[] }
 function needsApprover(type){ if(!APPROVAL_TYPES.includes(type)) return false; const r=me.role; return (!r || r==='一般' || (type==='在宅' && r==='主任')); }
-function approverOptions(type){
-  const eff = APPROVAL_DEPT_ALIAS[me.dept]||me.dept||'';
-  return USERS.filter(u=>{
-    if(!u.role||u.role==='一般'||String(u.id)===String(me.id)) return false;
-    if(type==='在宅'&&me.role==='主任') return u.role!=='主任';
-    if(u.role==='主任') return u.dept===eff;
-    return true;
-  }).sort((a,b)=>(a.dept||'').localeCompare(b.dept||'')||(a.name||'').localeCompare(b.name||''));
-}
+function approverOptions(type){ return approverCandidates(me, USERS, type); }
 
 function openEventForm(id){
   const e = id ? events.find(x=>x.id===id) : null;

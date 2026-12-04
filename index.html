@@ -2108,6 +2108,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
 
 <div class="toast" id="toast" role="alert" aria-live="polite"></div>
 
+<script src="approval-rule.js?v=1"></script>
 <script>
 // ============================================================
 // ▼ GASデプロイ後にURLを入力してください
@@ -3880,21 +3881,11 @@ function isShunin(user){
   return (u?.role || '') === '主任';
 }
 
-// 主任不在部署の承認委譲設定（gas.gs側の同名定数と一致させること）
-const APPROVAL_DEPT_ALIAS = {
-  '事務': '製造',
-  '設計': '製造',
-  '検査': '製造',
-};
+// 承認の決まり（APPROVAL_DEPT_ALIAS・canApproveFor・approverCandidates）は approval-rule.js（申請アプリ・Lite と共通。2026-12-04）
 
 // currentUserが申請者(applicantDept)の承認者になれるか判定（主任不在部署の委譲・管理者の全部署承認を考慮）
-// ※管理者の全部署承認は一時的な対応。承認フロー整理後に見直す想定
 function canApproveDept(applicantDept, designatedApprover) {
-  if (designatedApprover) return String(currentUser.id) === String(designatedApprover);
-  const role = currentUser.role || '';
-  if (role && role !== '一般' && role !== '主任') return true;
-  const effectiveDept = APPROVAL_DEPT_ALIAS[applicantDept] || applicantDept;
-  return role === '主任' && currentUser.dept === effectiveDept;
+  return canApproveFor(currentUser, applicantDept, designatedApprover);
 }
 
 // 自分が承認すべき「申請中」イベントを返す
@@ -6921,11 +6912,7 @@ function switchTab(tab, btn){
       if (result === 'cached') return;
       if(tab==='home'){ renderHome(); renderHomeDayWidgets(); }
       if(tab==='team') renderTeam();
-      const carCount = getPendingNotifs().length;
-      const approvalCount = getApprovalPendingNotifs().filter(n=>n.type==='approved'||n.type==='rejected').length;
-      const pendingApprovalCount = getPendingApprovals().length;
-      const overdueCount = getOverdueRentals().length;
-      updateNotifBadge(carCount + approvalCount + pendingApprovalCount + overdueCount);
+      updateNotifBadge();
     });
   }
 }
@@ -9934,15 +9921,7 @@ function renderApproverSelect(evType){
   const sel=document.getElementById('ev-approver');if(!sel)return;
   const cur=sel.value;
   sel.innerHTML='<option value="">'+t('ev.approver.select')+'</option>';
-  const dept=currentUser.dept||'';
-  const effectiveDept=APPROVAL_DEPT_ALIAS[dept]||dept;
-  const approvers=USERS.filter(u=>{
-    if(!u.role||u.role==='一般'||u.id===currentUser.id) return false;
-    if(evType==='在宅'&&currentUser.role==='主任'){return u.role!=='主任';}
-    if(u.role==='主任') return u.dept===effectiveDept;
-    return true;
-  });
-  approvers.sort((a,b)=>(a.dept||'').localeCompare(b.dept||'')||(a.name||'').localeCompare(b.name||''));
+  const approvers=approverCandidates(currentUser, USERS, evType); // approval-rule.js（Lite と共通）
   approvers.forEach(u=>{
     const o=document.createElement('option');
     o.value=u.id;
@@ -10537,7 +10516,7 @@ function minutesAudience(e) {
   base.forEach(id => {
     set.add(id);
     const p = USERS.find(u => String(u.id) === id);
-    const eff = APPROVAL_DEPT_ALIAS[p.dept] || p.dept;
+    const eff = approvalDept(p.dept); // approval-rule.js
     USERS.forEach(o => { if (o.role === '主任' && o.dept === eff) set.add(String(o.id)); });
   });
   return Array.from(set).map(id => USERS.find(u => String(u.id) === id)).filter(Boolean);
@@ -13103,8 +13082,8 @@ function renderMyPage() {
   // 届出のお知らせ（申請アプリの届出から）。同じ届出の通知は最新1件にまとめる
   const todokeNotifs = _groupTodokeNotifs(getApprovalPendingNotifs());
 
-  // バッジ更新
-  updateNotifBadge(approvalNotifs.length + pendingApprovals.length + applyRequests.length + overdueRentals.length + todokeNotifs.length);
+  // バッジ更新（数え方は countNotifBadge だけ）
+  updateNotifBadge();
 
   // 2026-11-12 新デザイン 3a：お知らせ（通知カード）があるときだけ見出しを出す
   // 掃除当番の日（火〜金の3人）に、休み・外出・出張の予定がある日（2026-11-30。_clnData＝getCleaningHome の myAlerts。代わりを登録すると消える）
@@ -13950,11 +13929,25 @@ function checkCarConfirmNotifs() {
   if (!currentUser) return;
   const pendingKey = 'sch_notif_pending_' + (currentUser?.id || '');
   localStorage.setItem(pendingKey, '[]');
-  updateNotifBadge(getApprovalPendingNotifs().filter(n=>n.type==='approved'||n.type==='rejected').length + getPendingApprovals().length + getOverdueRentals().length);
+  updateNotifBadge();
 }
 
-function updateNotifBadge(count) {
-  count = (count || 0) + getOverdueCars().length;  // 帰社予定を過ぎた自分の車（呼び出し側の件数には含まれない）
+// 通知の数（バッジ）はここだけで数える（2026-12-04）。
+// 前は呼ぶ場所ごとに7通りの式があり、マイページを開いたときだけ申請アプリの承認依頼・届出も数えていたため、
+// 最後にどこを開いたかで数字が変わっていた。マイページの通知カードに出るものと同じものを数える。
+function countNotifBadge() {
+  const notifs = getApprovalPendingNotifs();
+  return getPendingNotifs().length                                                       // 車予約の確認（今は廃止で常に0）
+    + notifs.filter(n => n.type === 'approved' || n.type === 'rejected').length          // 承認結果
+    + notifs.filter(n => n.type === 'request').length                                    // 申請アプリからの承認依頼
+    + _groupTodokeNotifs(notifs).length                                                  // 届出（同じ届出は1件）
+    + getPendingApprovals().length                                                       // 承認待ちの予定
+    + getOverdueRentals().length                                                         // 返却期限を過ぎた端末
+    + getOverdueCars().length;                                                           // 帰社予定を過ぎた自分の車
+}
+
+function updateNotifBadge() {
+  const count = countNotifBadge();
   const badge = document.getElementById('sidebar-notif-badge');
   const tabBadge = document.getElementById('tab-notif-badge');
   if (badge) { badge.textContent = count || ''; badge.style.display = count ? 'flex' : 'none'; }
@@ -13993,12 +13986,7 @@ async function checkApprovalNotifs() {
     const dismissed = _getDismissedNotifIds();
     const filtered = notifs.filter(n => !dismissed.has(String(n.eventId)));
     localStorage.setItem(pendingKey, JSON.stringify(filtered));
-    const carCount = getPendingNotifs().length;
-    // 届出は同じ届出の通知を1件にまとめて数える（マイページの表示と件数を揃える）
-    const approvalCount = filtered.filter(n => n.type === 'approved' || n.type === 'rejected' || n.type === 'request').length
-                        + _groupTodokeNotifs(filtered).length;
-    const pendingApprovalCount = getPendingApprovals().length;
-    updateNotifBadge(carCount + approvalCount + pendingApprovalCount + getOverdueRentals().length);
+    updateNotifBadge();
   } catch(e) {
     // 取得失敗は無視
   }
@@ -14014,8 +14002,7 @@ function dismissApprovalNotifLocal(eventId) {
   const pendingKey = 'sch_approval_notif_' + (currentUser?.id || '');
   const remaining = getApprovalPendingNotifs().filter(n => String(n.eventId) !== String(eventId));
   localStorage.setItem(pendingKey, JSON.stringify(remaining));
-  const carCount = getPendingNotifs().length;
-  updateNotifBadge(carCount + remaining.length + getPendingApprovals().length + getOverdueRentals().length);
+  updateNotifBadge();
   renderMyPage();
   if (GAS_URL) {
     api('dismissApprovalNotif', { eventId }, ' ').catch(()=>{});
@@ -14065,7 +14052,7 @@ function dismissNotif(carEventId) {
   const pendingKey = 'sch_notif_pending_' + (currentUser?.id || '');
   const pending = getPendingNotifs().filter(e => String(e.id) !== String(carEventId));
   localStorage.setItem(pendingKey, JSON.stringify(pending));
-  updateNotifBadge(pending.length + getApprovalPendingNotifs().filter(n=>n.type==='approved'||n.type==='rejected').length + getPendingApprovals().length + getOverdueRentals().length);
+  updateNotifBadge();
   renderMyPage();
 }
 
@@ -14075,7 +14062,7 @@ function dismissAllNotifs() {
   saveNotifSeen(seen);
   const pendingKey = 'sch_notif_pending_' + (currentUser?.id || '');
   localStorage.setItem(pendingKey, '[]');
-  updateNotifBadge(getApprovalPendingNotifs().filter(n=>n.type==='approved'||n.type==='rejected').length + getPendingApprovals().length + getOverdueRentals().length);
+  updateNotifBadge();
   renderMyPage();
 }
 

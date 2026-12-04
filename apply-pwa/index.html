@@ -384,6 +384,7 @@ button:disabled { opacity: .55; cursor: progress; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../approval-rule.js?v=1"></script>
 <script>
 // ===================================================
 // 設定
@@ -399,17 +400,9 @@ let applyPerms = {};   // GASから取得する申請アプリ内の権限 { can
 let currentToken = null;
 let onboardingEligible = null; // 入社登録メニュー表示可否（起動時に取得してキャッシュ）
 
-const APPROVAL_DEPT_ALIAS = {
-  '事務': '製造',
-  '設計': '製造',
-  '検査': '製造',
-};
+// 承認の決まりは ../approval-rule.js（HALO 本体・Lite と共通。2026-12-04）
 function _canApproveApply(r) {
-  if (r.approverEmpId) return String(r.approverEmpId) === String(currentUser.id);
-  const role = currentUser.role || '';
-  if (role && role !== '一般' && role !== '主任') return true;
-  const effectiveDept = APPROVAL_DEPT_ALIAS[r.applicantDept] || r.applicantDept;
-  return role === '主任' && currentUser.dept === effectiveDept;
+  return canApproveFor(currentUser, r.applicantDept, r.approverEmpId);
 }
 
 function saveSession(token, user) {
