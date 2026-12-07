@@ -4788,8 +4788,8 @@ function tkAv(name,short){
 // ===== 経営タブ（2026-11-24。経営管理システムの画面イメージ。社員番号81だけ） =====
 // 見えるかどうかは、ここ（ボタンの表示）と Worker の getKeieiMock（keiei.js。同じ社員番号だけ中身を返す）の両方で決める。
 // 広げるときは Worker の KEIEI_ALLOWED_IDS も同じ値にする。HTML は Worker にあり、このリポジトリ（公開）には置かない。
-const KEIEI_ALLOWED_IDS=['81'];
-function keieiAllowed(){return !!(currentUser&&!currentUser.isPartner&&KEIEI_ALLOWED_IDS.includes(String(currentUser.id)));}
+const KEIEI_ALLOWED_IDS=['81','1002'];  // 1002＝江波さん（外部の方。2026-12-08 永野さん：まず江波さんだけ、個人の部分も見せる）
+function keieiAllowed(){return !!(currentUser&&(!currentUser.isPartner||String(currentUser.id)==='1002')&&KEIEI_ALLOWED_IDS.includes(String(currentUser.id)));}
 function keieiTabVisible(){return keieiAllowed()||yakuinAllowed();}
 // 経営タブの中に「経営管理（画面イメージ・永野だけ）」と「役員報告（永野と役員）」を切り替えて入れる（2026-11-25）。
 // 役員報告：Worker の getYakuinReport（yakuin.js）。毎朝、永野の PC で作った日次報告が KV に置かれる。同じ社員番号だけ中身を返す。
