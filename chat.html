@@ -1619,7 +1619,8 @@ function haloButtons(m) {
   }
   if (meta.type === 'chat_remind' && meta.channelId) return `<span class="h-btns">${btn('goto', tr('メッセージへ'), true)}</span>`; // あとで知らせる（2026-11-19）
   // タスクの担当が変わった知らせ・施策の担当者への期限と状態の知らせ（2026-12-03）。HALO 本体のタブの中だけ（本体のタスクタブで開く。Lite にはタスクが無い）
-  if ((meta.type === 'task_assign' || meta.type === 'task_change') && /^\d+$/.test(meta.taskId || '') && EMBED && !LITE) return `<span class="h-btns">${btn('task', tr('タスクを開く'), true)}</span>`;
+  // 「〜から外れました」には出さない（外れた人はそのタスクを見られないことがあり、押すと「表示する権限がありません」になっていた。2026-12-08）
+  if ((meta.type === 'task_assign' || meta.type === 'task_change') && /^\d+$/.test(meta.taskId || '') && !/Remove$|^unassign$/.test(meta.change || '') && EMBED && !LITE) return `<span class="h-btns">${btn('task', tr('タスクを開く'), true)}</span>`;
   return '';
 }
 

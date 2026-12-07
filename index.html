@@ -4333,7 +4333,7 @@ async function _chatOpenTask(id){
   if(!tkAllowed()){showToast('タスク管理を使う権限がありません');return;}
   if(!_tk.loaded) await tkLoad();
   switchTab('tasks');
-  tkfOpenEdit(id);
+  tkfOpenEdit(id,true);
 }
 // チャットのメッセージの「予定にする」（2026-11-19）。予定を入れる窓を、件名・メモ・参加者を入れた状態で開く
 function _chatNewEvent(d){
@@ -6268,14 +6268,19 @@ function tkfVis(k,type){return (TKF_VIS[k]||[]).includes(type);}
 function tkfOpenNew(o){
   if(!(_tk.caps&&_tk.caps.canCreate)){showToast('新規作成する権限がありません');return;}
  _tkf={mode:'new',rec:tkfBlank(Object.assign({owner:_tk.me||''},o||{})),dirty:false,busy:false};tkfRender();}
-async function tkfOpenEdit(id){
+// fromNotice：チャットの知らせから開いたとき。見られなくなったタスク（担当から外れた・非公開・削除）は、エラーではなく案内にする（2026-12-08）
+async function tkfOpenEdit(id,fromNotice){
   try{
     const r=await api('getTaskRecord',{id:String(id)},'読み込み中...');
     const rec=tkfBlank(r);rec.parentOrig=rec.parent;
     _tkf={mode:'update',rec,dirty:false,busy:false,subCount:r.subCount||0,readonly:!r.canEdit,canDelete:!!r.canDelete};
     tkfRender();
     tkfLoadSch();
-  }catch(e){showToast('読み込みに失敗：'+((e&&e.message)||e));}
+  }catch(e){
+    const m=(e&&e.message)||String(e);
+    if(fromNotice&&/表示する権限がありません/.test(m)){showToast('このタスクは今は見られません（担当やメンバーから外れたか、非公開・削除になっています）');return;}
+    showToast('読み込みに失敗：'+m);
+  }
 }
 // ガントの日付セルのダブルクリック：その行と同じ階層に、クリックした日付で新規（施策の行なら活動、活動の行ならタスク）
 // 行の「＋」：その行に紐づけて新規（施策の行→活動、活動の行→タスク、タスクの行→同じ活動にタスク）
