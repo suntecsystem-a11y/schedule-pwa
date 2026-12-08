@@ -188,6 +188,9 @@ input,select{font-family:inherit;outline:none}
 .place-chip{font-size:0.8em;padding:3px 10px;border-radius:12px;border:0;background:#f0f1f5;color:var(--text);cursor:pointer;font-family:inherit}
 .place-chip.me{background:var(--primary-light);color:var(--primary-dark);font-weight:700}
 .place-empty{font-size:0.75em;color:var(--text2);padding-top:3px}
+/* 退勤済みの人（KING OF TIME の退勤の打刻のあと。2026-12-08）は薄く出す */
+.tm-row.tm-off{opacity:.55}
+.place-chip .kot-t{margin-left:4px;color:var(--text2);font-weight:400}
 
 /* タブレット(600px+)：コンパクトサイドバー（アイコンのみ） */
 @media(min-width:600px){
@@ -1414,6 +1417,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
         <button class="team-vbtn active" id="team-vbtn-normal" onclick="switchTeamView('normal')">在席ボード</button>
         <button class="team-vbtn" id="team-vbtn-dept" onclick="switchTeamView('dept')">📋 部署ごと</button>
         <button class="team-vbtn" id="team-vbtn-place" onclick="switchTeamView('place')">📍 場所ごと</button>
+        <button class="team-vbtn" id="team-vbtn-kot" onclick="switchTeamView('kot')">出退勤</button>
         <button class="team-vbtn" id="team-vbtn-duty" onclick="switchTeamView('duty')">🧹 当番</button>
       </div>
       <div id="team-search-wrap">
@@ -2399,6 +2403,11 @@ ja:{
 'place.title.other':'{name} さんの今いる場所を選ぶ','place.sub.other':'パートナーの方の今日の場所は、誰でも変えられます（翌日は元に戻ります）','place.saved.other':'{name} さんの場所を「{place}」にしました','place.cleared.other':'{name} さんの場所を外しました','member.place.change':'📍 場所を変更（今日だけ）',
 'place.clear':'場所を外す','place.ok':'決定','place.saved':'場所を「{place}」にしました','place.cleared':'場所を外しました',
 'team.place':'📍 場所ごと','place.filter':'場所','place.nobody':'だれもいない',
+// KING OF TIME の出勤・退勤（2026-12-08）
+'team.kot':'出退勤','kot.in':'出勤済み','kot.in.at':'出勤 {t}','kot.out':'退勤済み','kot.out.at':'退勤 {t}',
+'kot.g.in':'出勤済み','kot.g.rest':'休み','kot.g.out':'退勤済み','kot.g.none':'まだ打刻なし',
+'kot.nodata':'今日の出退勤はまだ読み込まれていません（KING OF TIME から7時以降に読み込みます）',
+'kot.stale':'KING OF TIME からの読み込みが止まっています（{t} 時点の打刻です）','kot.asof':'{t} 時点の KING OF TIME の打刻',
 'place.sec.away':'社外・お休み','place.sec.unset':'社内・場所未設定','place.sec.otherroom':'そのほかの会議室',
 'place.my.short':'今いる場所','place.change.short':'変更','place.back.short':'戻った',
 // 在席マップ（2026-11-06 段階M1）。マップの中はゲーム風のひらがなの文言
@@ -2806,6 +2815,10 @@ vi:{
 'place.title.other':'Chọn vị trí hiện tại của {name}','place.sub.other':'Ai cũng có thể đổi vị trí hôm nay của người công ty đối tác (hôm sau sẽ trở lại như cũ)','place.saved.other':'Đã đổi vị trí của {name} thành "{place}"','place.cleared.other':'Đã bỏ vị trí của {name}','member.place.change':'📍 Đổi vị trí (chỉ hôm nay)',
 'place.clear':'Bỏ vị trí','place.ok':'Xác nhận','place.saved':'Đã đổi vị trí thành "{place}"','place.cleared':'Đã bỏ vị trí',
 'team.place':'📍 Theo vị trí','place.filter':'Vị trí','place.nobody':'Không có ai',
+'team.kot':'Chấm công','kot.in':'Đã vào làm','kot.in.at':'Vào {t}','kot.out':'Đã tan làm','kot.out.at':'Tan làm {t}',
+'kot.g.in':'Đã vào làm','kot.g.rest':'Nghỉ','kot.g.out':'Đã tan làm','kot.g.none':'Chưa chấm công',
+'kot.nodata':'Chưa có dữ liệu chấm công hôm nay (tải từ KING OF TIME sau 7 giờ)',
+'kot.stale':'Việc tải từ KING OF TIME đang dừng (dữ liệu lúc {t})','kot.asof':'Chấm công KING OF TIME lúc {t}',
 'place.sec.away':'Bên ngoài・Nghỉ','place.sec.unset':'Trong công ty・Chưa chọn vị trí','place.sec.otherroom':'Phòng họp khác',
 'place.my.short':'Vị trí hiện tại','place.change.short':'Đổi','place.back.short':'Đã về',
 'team.map.on':'🗺 Xem bản đồ','team.map.off':'📋 Về cách hiển thị thường','team.map.title':'Bản đồ vị trí',
@@ -3200,6 +3213,10 @@ ne:{
 'place.title.other':'{name} को अहिलेको स्थान छान्नुहोस्','place.sub.other':'साझेदार कम्पनीका व्यक्तिको आजको स्थान जो कोहीले बदल्न सक्छ (भोलि पहिलेकै जस्तो हुन्छ)','place.saved.other':'{name} को स्थान "{place}" मा बदलियो','place.cleared.other':'{name} को स्थान हटाइयो','member.place.change':'📍 स्थान बदल्नुहोस् (आज मात्र)',
 'place.clear':'स्थान हटाउनुहोस्','place.ok':'पक्का गर्नुहोस्','place.saved':'स्थान "{place}" मा बदलियो','place.cleared':'स्थान हटाइयो',
 'team.place':'📍 स्थान अनुसार','place.filter':'स्थान','place.nobody':'कोही छैन',
+'team.kot':'हाजिरी','kot.in':'आइपुगेको','kot.in.at':'आगमन {t}','kot.out':'घर गएको','kot.out.at':'प्रस्थान {t}',
+'kot.g.in':'आइपुगेको','kot.g.rest':'बिदा','kot.g.out':'घर गएको','kot.g.none':'अझै पञ्च छैन',
+'kot.nodata':'आजको हाजिरी अझै लोड भएको छैन (KING OF TIME बाट ७ बजेपछि लोड हुन्छ)',
+'kot.stale':'KING OF TIME बाट लोड रोकिएको छ ({t} को पञ्च)','kot.asof':'{t} सम्मको KING OF TIME पञ्च',
 'place.sec.away':'बाहिर・बिदा','place.sec.unset':'कार्यालयमा・स्थान नछानिएको','place.sec.otherroom':'अन्य बैठक कोठा',
 'place.my.short':'हालको स्थान','place.change.short':'बदल्नुहोस्','place.back.short':'फर्किएँ',
 'team.map.on':'🗺 नक्सामा हेर्नुहोस्','team.map.off':'📋 सामान्य दृश्यमा फर्कनुहोस्','team.map.title':'उपस्थिति नक्सा',
@@ -3443,7 +3460,7 @@ function t(key,params){
   return s.replace(/\{(\w+)\}/g,(_,k)=>params[k]!=null?params[k]:_);
 }
 function tType(type){
-  const m={'会議室':'type.room','打ち合わせ':'type.meeting','外出':'type.out','出張':'type.trip','休暇':'type.leave','休み':'type.rest','早退':'type.early','在宅':'type.remote','来社':'type.visit','作業':'type.work','その他':'type.other','会議中':'type.busy','在席':'type.present','休憩中':'type.lunch'};
+  const m={'会議室':'type.room','打ち合わせ':'type.meeting','外出':'type.out','出張':'type.trip','休暇':'type.leave','休み':'type.rest','早退':'type.early','在宅':'type.remote','来社':'type.visit','作業':'type.work','その他':'type.other','会議中':'type.busy','在席':'type.present','休憩中':'type.lunch','退勤':'kot.out'};
   return m[type]?t(m[type]):type;
 }
 function tDow(i){return[t('common.mon'),t('common.tue'),t('common.wed'),t('common.thu'),t('common.fri'),t('common.sat'),t('common.sun')][i];}
@@ -3564,6 +3581,7 @@ function applyLanguage(lang){
   const _tvd=document.getElementById('team-vbtn-dept');if(_tvd)_tvd.textContent=t('team.dept');
   const _tvp=document.getElementById('team-vbtn-place');if(_tvp)_tvp.textContent=t('team.place');
   const _tvdu=document.getElementById('team-vbtn-duty');if(_tvdu)_tvdu.textContent=t('team.duty');
+  const _tvk=document.getElementById('team-vbtn-kot');if(_tvk)_tvk.textContent=t('team.kot');
   const _ts=document.getElementById('team-search');if(_ts)_ts.placeholder=t('team.search');
   // 管理者パネル
   const _at=document.getElementById('admin-title-text');if(_at)_at.innerHTML=t('admin.members')+' <span style="font-size:0.8em;color:var(--text2);font-weight:400">'+t('admin.pin.reissue')+'</span>';
@@ -3705,7 +3723,7 @@ let pinTargetEmpId = null;
 let teamFilterStatus = null;
 // 表示の選択肢 'normal' | 'dept' | 'place' と、画面モード 'normal'（いつもの表示）| 'map'。
 // どちらも最後に選んだものを端末ごとに覚える（最初は在席ボード・いつもの表示）
-let teamView = (()=>{ try { const v=localStorage.getItem('halo_team_view'); return ['normal','dept','place'].includes(v) ? v : 'normal'; } catch(e) { return 'normal'; } })();
+let teamView = (()=>{ try { const v=localStorage.getItem('halo_team_view'); return ['normal','dept','place','kot'].includes(v) ? v : 'normal'; } catch(e) { return 'normal'; } })();
 let teamMode = (()=>{ try { return localStorage.getItem('halo_team_mode')==='map' ? 'map' : 'normal'; } catch(e) { return 'normal'; } })();
 let teamFilterPlace = null; // 場所の絞り込み（'honsha' | 'shinto' | 'ibaraki' | 'daikoku'）
 let mpUserId = null, mpWeekOffset = 0;
@@ -7981,6 +7999,46 @@ let _placeReadDay = '';
 function _placeJstDay(){ return new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10); }
 // placeAt … { 社員番号: 今日、手で場所を選んだ時刻（ミリ秒） }（Worker の placedo.js の at。2026-11-27）。会議を途中で抜けたかの判断に使う
 let placeAt = {};
+// ===== KING OF TIME の出勤・退勤（2026-12-08） =====
+// 常時稼働PCの kot-sync が KoT の日別データを Worker に送り、getPlaces が kot: { at, fresh, st: { 社員番号: 'in'|'out'|'leave'|'none' } } を返す。
+// 打刻の時刻は全員には返さない。本人と、予定の承認ができる相手の分だけ getKotTimes で読む（_kotTimes）。
+// 役員・KoT のファイルに無い人は st に入らない＝今まで通りの表示。データが古い（取り込みが止まっている）ときも今まで通り
+let _kotSt = null, _kotTimes = {}, _kotTimesAt = 0, _kotTimesLoading = false;
+// その人の今日の打刻の状態。'' はデータなし（今まで通りに出す）
+function kotOf(empId){
+  if(!_kotSt || !_kotSt.fresh || _placeReadDay!==_placeJstDay()) return '';
+  return (_kotSt.st||{})[String(empId)] || '';
+}
+// 打刻の時刻（見てよい分だけ。無ければ ''）。kind は 'i'（出勤）か 'o'（退勤）
+function kotTime(empId, kind){
+  const x=_kotTimes[String(empId)]; const v=x&&x[kind];
+  return v ? String(v).replace(/^0(\d):/,'$1:') : '';
+}
+// 一覧に添える文字（出勤 8:52／出勤済み・退勤 17:40／退勤済み）
+function kotLabel(empId){
+  const k=kotOf(empId);
+  if(k==='in'){ const tm=kotTime(empId,'i'); return tm ? t('kot.in.at',{t:tm}) : t('kot.in'); }
+  if(k==='out'){ const tm=kotTime(empId,'o'); return tm ? t('kot.out.at',{t:tm}) : t('kot.out'); }
+  return '';
+}
+// 打刻の状態を在席の状態に当てる。KoT で休み（勤務パターンが休み）の人は「休み」にする。
+// 出張・外出・在宅などの予定がある人は予定のほう（休日の出張などで KoT の勤務パターンが休みのことがあるため）
+function applyKot(m){
+  const k=kotOf(m.id);
+  if(k==='leave' && (PLACE_STATUSES.includes(m.status) || m.status==='休憩中')) return {...m, kot:k, status:'休み', subInfo:'', placeId:'', placeText:'', placeUnset:false};
+  // 退勤した人は「退勤」（状態の絞り込み・在席の数に入れない。札は renderTeam で「退勤済み」）
+  if(k==='out' && m.status!=='休暇' && m.status!=='休み') return {...m, kot:k, status:'退勤', placeUnset:false};
+  return {...m, kot:k};
+}
+function _kotLoadTimes(){
+  if(!_kotSt || _kotTimesLoading || _kotTimesAt===_kotSt.at) return;
+  _kotTimesLoading=true;
+  const at=_kotSt.at;
+  api('getKotTimes', {}, '', { quiet:true })
+    .then(r=>{ _kotTimes=(r&&r.times)||{}; _kotTimesAt=at; if(_currentTab==='team') renderTeam(); })
+    .catch(()=>{ /* 読めなければ時刻なし（出勤済み・退勤済み）で出す */ })
+    .finally(()=>{ _kotTimesLoading=false; });
+}
 // 手で場所を選んだ時刻（その日の分。日本時間）。無ければ -1
 function placeAtMins(empId){
   const ms=Number(placeAt[empId]); if(!ms) return -1;
@@ -8002,7 +8060,7 @@ async function loadPlaces(force){
   if(!force && _placeReadDay===_placeJstDay() && Date.now()-_placesAt < 30000) return;
   try {
     const d=await api('getPlaces', {}, '', { quiet:true });
-    if(d){ placeToday=d.today||{}; placeHome=d.home||{}; placeAt=d.at||{}; _placesAt=Date.now(); _placeReadDay=d.date||''; }
+    if(d){ placeToday=d.today||{}; placeHome=d.home||{}; placeAt=d.at||{}; _placesAt=Date.now(); _placeReadDay=d.date||''; _kotSt=d.kot||null; _kotLoadTimes(); }
   } catch(e) { /* 表示は前の値のまま */ }
 }
 
@@ -8243,7 +8301,7 @@ function renderTeam(){
   _syncTeamView();
   if (teamMode === 'map') {
     // マップにはパートナー（協力会社）の人も出す（2026-11-10。いつもの表示・部署ごと・場所ごとは今までどおり出さない）
-    renderTeamMap(USERS.filter(u=>!u.isTest).map(u=>({...u, ...teamStatusNow(u, ds, nowMins)})));
+    renderTeamMap(USERS.filter(u=>!u.isTest).map(u=>applyKot({...u, ...teamStatusNow(u, ds, nowMins)})));
     return;
   }
   if (teamView === 'dept') { renderTeamDeptView(); return; }
@@ -8258,8 +8316,9 @@ function renderTeam(){
 
   // 全員のステータスを優先度順に計算（パートナー・テストユーザーは在席ボード対象外）
   const teamUsers=USERS.filter(u=>!u.isPartner&&!u.isTest);
-  const members=teamUsers.map(u=>({...u, ...teamStatusNow(u, ds, nowMins)}));
+  const members=teamUsers.map(u=>applyKot({...u, ...teamStatusNow(u, ds, nowMins)}));
   if (teamView === 'place') { renderTeamPlaceView(members, d, isHoliday, holName); return; }
+  if (teamView === 'kot') { renderTeamKotView(members, d, isHoliday, holName); return; }
 
   // ステータスチップ（件数付き）
   const statusCounts={};
@@ -8313,7 +8372,7 @@ function renderTeam(){
   grid.innerHTML=header+depts.map(dept=>{
     const deptMembers=filtered.filter(m=>(m.dept||_other)===dept);
     const deptAll=allMembersByDept[dept]||deptMembers;
-    const inOffice=deptAll.filter(m=>m.status==='在席').length;
+    const inOffice=deptAll.filter(m=>m.status==='在席'&&m.kot!=='out').length; // 退勤した人は在席に数えない（2026-12-08）
     const ratioColor=inOffice===deptAll.length?'var(--green)':inOffice===0?'var(--red)':'var(--orange)';
     const closed=folded.has(dept);
     return`<section class="tm-dept${closed?' closed':''}">
@@ -8322,12 +8381,16 @@ function renderTeam(){
         <span class="dept-ratio" style="background:${ratioColor}18;color:${ratioColor}">${t('team.present',{n:inOffice,total:deptAll.length})}</span>
       </button>
       <div class="tm-list">${deptMembers.map(m=>{
-        const col=STATUS_COLOR[m.status]||'#9e9e9e';
+        const off=m.kot==='out';
+        const col=off?'#b0bec5':(STATUS_COLOR[m.status]||'#9e9e9e');
         const ini=String(m.name||'?').replace(/[\s\u3000]/g,'').charAt(0);
-        const line2=[m.subInfo?esc(m.subInfo):'', m.placeText?'📍'+esc(m.placeText):(m.placeUnset&&GAS_URL?`<span class="tm-unset">${esc(t('place.unset'))}</span>`:'')].filter(Boolean).join('<span class="tm-sep">・</span>');
-        return`<button type="button" class="tm-row" onclick="openMemberDetail('${m.id}')">
+        // 出勤・退勤の打刻（2026-12-08）。退勤した人は札を「退勤済み」にし、場所を出さずに薄くする（時刻が見える人だけ「退勤 17:40」を添える）。
+        // 出勤の打刻がまだの人には「場所未設定」を出さない
+        const kl=off ? (kotTime(m.id,'o') ? kotLabel(m.id) : '') : kotLabel(m.id);
+        const line2=[kl?esc(kl):'', m.subInfo?esc(m.subInfo):'', off?'':(m.placeText?'📍'+esc(m.placeText):(m.placeUnset&&GAS_URL&&m.kot!=='none'?`<span class="tm-unset">${esc(t('place.unset'))}</span>`:''))].filter(Boolean).join('<span class="tm-sep">・</span>');
+        return`<button type="button" class="tm-row${off?' tm-off':''}" onclick="openMemberDetail('${m.id}')">
           <span class="tm-av" data-av="${esc(m.id)}">${esc(ini)}<span class="tm-dot" style="background:${col}"></span></span>
-          <span class="tm-main"><span class="tm-l1"><span class="tm-name">${esc(m.name)}</span><span class="status-badge status-${m.status} tm-st">${tType(m.status)}</span></span>
+          <span class="tm-main"><span class="tm-l1"><span class="tm-name">${esc(m.name)}</span>${off?`<span class="status-badge tm-st" style="background:#eceff1;color:#546e7a">${esc(t('kot.out'))}</span>`:`<span class="status-badge status-${m.status} tm-st">${tType(m.status)}</span>`}</span>
             ${line2?`<span class="tm-l2">${line2}</span>`:''}</span>
         </button>`;}).join('')}
       </div>
@@ -8364,7 +8427,7 @@ function toggleTeamMode() {
 // マップのときは「あなたの今いる場所」と表示の切替を出さず、マップだけにする
 function _syncTeamView(){
   const isMap = teamMode==='map';
-  [['normal','team-vbtn-normal'],['dept','team-vbtn-dept'],['place','team-vbtn-place'],['duty','team-vbtn-duty']]
+  [['normal','team-vbtn-normal'],['dept','team-vbtn-dept'],['place','team-vbtn-place'],['kot','team-vbtn-kot'],['duty','team-vbtn-duty']]
     .forEach(([v,id])=>document.getElementById(id)?.classList.toggle('active', teamView===v));
   // 部署ごと・場所ごとでは検索・ステータスチップを非表示
   const sw=document.getElementById('team-search-wrap'); if(sw) sw.style.display = teamView==='normal' ? 'block' : 'none';
@@ -8417,6 +8480,7 @@ async function _zmapSaveLook(look){
   }
 }
 function _zmapZone(m){
+  if(m.kot==='out') return 'taikin'; // 2026-12-08 退勤の打刻のあとは「退勤済み」の枠へ（出張・外出・在宅の人も）
   if(m.status==='休憩中') return 'kyukei'; // 2026-11-17 昼休みの時間は席から「休憩中」のマスへ
   if(m.placeId==='out' || m.status==='外出') return 'gaishutsu';
   if(m.placeId && PLACES.some(p=>p.id===m.placeId)) return m.placeId;
@@ -8432,7 +8496,7 @@ function renderTeamMap(members){
     frame=document.createElement('iframe');
     frame.id='team-map-frame';
     frame.title=t('team.map.title');
-    frame.src='zaiseki-map.html?v=17'; // 2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
+    frame.src='zaiseki-map.html?v=18'; // 2026-12-08 「退勤済み」の枠を足した（v=18）。2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
     frame.style.cssText='display:block;width:100%;height:900px;border:0;border-radius:var(--radius);background:#141c2c';
     wrap.appendChild(frame);
   }
@@ -8443,6 +8507,8 @@ function renderTeamMap(members){
   const list=[];
   members.forEach(m=>{
     const zone=_zmapZone(m);
+    // 出勤の打刻がまだの人はマップに出さない（休み・休暇の人は休みの枠へ。2026-12-08）
+    if(m.kot==='none' && zone!=='rest') return;
     if(zone) list.push({id:m.id, name:mapName(m), dept:m.dept||'', zone});
     else if(m.placeText) (otherRooms[m.placeText]=otherRooms[m.placeText]||[]).push(mapName(m)); // PLACES に無い会議室
     // 協力会社の人は週1くらいしか来ないので、場所が選ばれていない日は「来ていない」として出さない（「社内（場所未設定）」にも入れない）。
@@ -8462,7 +8528,7 @@ function renderTeamMap(members){
     : '';
   pbar.style.display = pbar.innerHTML ? '' : 'none';
   const me=members.find(m=>m.id===currentUser.id);
-  const myPlace=!me ? '' : me.placeText || (me.placeId==='out' ? t('place.out')
+  const myPlace=!me ? '' : me.kot==='out' ? t('kot.g.out') : me.placeText || (me.placeId==='out' ? t('place.out')
     : (PLACE_STATUSES.includes(me.baseStatus) ? t('place.unset') : tType(me.status)));
   // 予定（会議・出張など）や休みがあるときは、場所を選んでもその時間は予定のほうが出ることを知らせる
   const busy = me && me.baseStatus!=='在席' ? t('map.busy',{status:tType(me.baseStatus)}) : '';
@@ -8470,7 +8536,7 @@ function renderTeamMap(members){
     me: currentUser.id, myPlace, members: list, busy,
     placeDay: _placeReadDay,
     // 自分の今日の場所が決まっていないか（マップの上に「今日の現在地がまだ設定されていません」を1日1回出す。2026-12-01）。null＝今日の場所をまだ読めていない
-    placeUnset: me && _placeReadDay===_placeJstDay() ? me.placeUnset===true && !_zmapZone(me) : null,
+    placeUnset: me && _placeReadDay===_placeJstDay() ? me.placeUnset===true && !_zmapZone(me) && me.kot!=='none' : null,
     extraRows: [...Object.keys(otherRooms).map(k=>({label:k, names:otherRooms[k]})), {label:t('map.unset'), names:unset}],
     labels: {
       roster:t('map.roster'), nobody:t('map.nobody'), now:t('map.now'), you:t('map.you'), otherDept:t('team.other'),
@@ -8480,7 +8546,7 @@ function renderTeamMap(members){
       placeReminder:t('map.reminder.text'), reminderChoose:t('map.reminder.choose'),
       reminderDismiss:t('map.reminder.dismiss'), reminderCancel:t('common.back'),
       summary:{all:t('map.sum.all'), away:t('map.sum.away'), rest:t('map.sum.rest'), people:t('map.people')},
-      zones:{shuccho:t('map.z.shuccho'), gaishutsu:t('place.out'), zaitaku:tType('在宅'), rest:t('map.z.rest'), kyukei:tType('休憩中')},
+      zones:{shuccho:t('map.z.shuccho'), gaishutsu:t('place.out'), zaitaku:tType('在宅'), rest:t('map.z.rest'), kyukei:tType('休憩中'), taikin:t('kot.g.out')},
     },
   };
   // 着せ替えは読み終わってから渡す（読む前に渡すとマップが既定の見た目に戻すため）
@@ -8559,6 +8625,37 @@ function renderTeamPlaceView(members, d, isHoliday, holName){
     +grpSec('honsha',PLACE_GRP_NAME.honsha)+grpSec('shinto',PLACE_GRP_NAME.shinto)+grpSec('other',t('place.grp.other'))+otherSec
     +sec(t('place.sec.away'),away.length,`<div class="place-row"><div class="place-row-ppl">${away.length?away.map(chip).join(''):`<span class="place-empty">${esc(t('place.nobody'))}</span>`}</div></div>`)
     +sec(t('place.sec.unset'),unset.length,`<div class="place-row"><div class="place-row-ppl">${unset.length?unset.map(chip).join(''):`<span class="place-empty">${esc(t('place.nobody'))}</span>`}</div></div>`)
+    +`</div>`;
+}
+
+// 出退勤ごとの表示（2026-12-08）。出勤済み（出勤の早い順。時刻が見えない人は後ろ）・休み・退勤済み・まだ打刻なし。
+// KoT のデータに無い人（役員など）は出さない。時刻は見てよい人の分だけ添える
+function renderTeamKotView(members, d, isHoliday, holName){
+  const grid=document.getElementById('team-grid');
+  const header=`<div style="font-size:0.82em;color:var(--text2);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px">
+    <span>${t('cal.day.title',{month:d.getMonth()+1,day:d.getDate(),dow:tDow((d.getDay()+6)%7)})}</span>
+    ${isHoliday?`<span style="background:#fce4ec;color:var(--red);border-radius:8px;padding:2px 8px;font-size:0.88em">🎌 ${holName||t('team.holiday')}</span>`:''}
+  </div>`;
+  if(!_kotSt || _placeReadDay!==_placeJstDay()){ grid.innerHTML=header+`<div class="place-empty" style="padding:20px 4px">${esc(t('kot.nodata'))}</div>`; return; }
+  const at=new Date(_kotSt.at);
+  const note=`<div class="place-empty" style="padding:0 4px 10px">${esc(t(_kotSt.fresh?'kot.asof':'kot.stale',{t:at.getHours()+':'+String(at.getMinutes()).padStart(2,'0')}))}</div>`;
+  const st=id=>(_kotSt.st||{})[String(id)]||'';
+  const has=members.filter(m=>st(m.id));
+  const chip=(m,kind)=>{
+    const me=m.id===currentUser.id;
+    const tm=kind?kotTime(m.id,kind):'';
+    return `<button type="button" class="place-chip${me?' me':''}" onclick="openMemberDetail('${m.id}')">${esc(m.name)}${tm?`<span class="kot-t">${esc(tm)}</span>`:''}</button>`;
+  };
+  const sec=(title,ppl,kind)=>`<section class="place-sec"><h3 class="place-sec-title">${esc(title)}<span>${esc(t('home.people',{n:ppl.length}))}</span></h3>`
+    +`<div class="place-row"><div class="place-row-ppl">${ppl.length?ppl.map(m=>chip(m,kind)).join(''):`<span class="place-empty">${esc(t('place.nobody'))}</span>`}</div></div></section>`;
+  const tkey=(m,kind)=>{ const x=_kotTimes[String(m.id)]; return (x&&x[kind])||'99:99'; };
+  const isRest=m=>st(m.id)==='leave'||(st(m.id)==='none'&&(m.status==='休暇'||m.status==='休み'));
+  const inn=has.filter(m=>st(m.id)==='in').sort((a,b)=>tkey(a,'i').localeCompare(tkey(b,'i')));
+  const rest=has.filter(isRest);
+  const out=has.filter(m=>st(m.id)==='out').sort((a,b)=>tkey(a,'o').localeCompare(tkey(b,'o')));
+  const none=has.filter(m=>st(m.id)==='none'&&!isRest(m));
+  grid.innerHTML=header+note+`<div class="place-secs">`
+    +sec(t('kot.g.in'),inn,'i')+sec(t('kot.g.rest'),rest,'')+sec(t('kot.g.out'),out,'o')+sec(t('kot.g.none'),none,'')
     +`</div>`;
 }
 
