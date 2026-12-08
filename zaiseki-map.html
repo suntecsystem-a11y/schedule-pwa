@@ -1197,7 +1197,7 @@ function createTravelGraph(layout) {
     xs=Array.from(new Set(xs)).sort(function(a,b){return a-b;});
     function junction(ri,x){return 'field:grid:'+ri+':'+xs.indexOf(x);}
     ys.forEach(function(y,ri){xs.forEach(function(x,xi){var id=node(junction(ri,x),x,y);if(xi)edge(junction(ri,xs[xi-1]),id,'path');});});
-    lanes.forEach(function(x){for(var ri=1;ri<ys.length;ri++)edge(junction(ri-1,x),junction(ri,x),'path');});
+    lanes.forEach(function(x){for(var ri=1;ri<ys.length;ri++){if((rows[ri-1]||[]).some(function(z){return z.rect.left<x&&x<z.rect.right;}))continue;edge(junction(ri-1,x),junction(ri,x),'path');}});
     if(stacked){var fieldHub=node('field:hub',nodes[hub].x,ys[0]);edge(hub,fieldHub,'path');edge(fieldHub,junction(0,nodes[hub].x),'path');}
     // Each building gets its own straight connection to the field's top road.
     if(!stacked)layout.buildings.forEach(function(_,bi){var road='b'+bi+':road';edge(road,junction(0,nodes[road].x),'path');});
