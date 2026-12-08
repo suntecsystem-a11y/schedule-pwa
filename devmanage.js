@@ -60,7 +60,7 @@
       '.dm-dr{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--dms);color:var(--dmt);z-index:3001;overflow-y:auto;padding:16px 18px;box-shadow:-4px 0 18px rgba(0,0,0,.2)}.dm-dr h2{font-size:1.1em;margin:0 0 6px;line-height:1.4}.dm-dr .x{float:right;border:0;background:none;font-size:22px;cursor:pointer;color:var(--dmt2)}.dm-dr h4{font-size:.8em;color:var(--dmt2);margin:16px 0 6px}',
       '.dm-bx{border:1px solid var(--dmb);border-radius:10px;padding:9px 12px;font-size:.9em}',
       '.dm-dg{font-size:.82em;color:var(--dmt2);font-weight:700;margin:14px 0 6px}.dm-dc{background:var(--dms);border:1px solid var(--dmb);border-radius:10px;padding:10px 14px;margin-bottom:8px;cursor:pointer;display:flex;gap:10px;align-items:center}.dm-dc:hover{border-color:var(--dmp)}.dm-dc .t{font-weight:700}.dm-dc .d{font-size:.82em;color:var(--dmt2)}.dm-dc .v{margin-left:auto;font-size:.78em;color:var(--dmt2);white-space:nowrap}',
-      '.dm-doc{background:var(--dms);border:1px solid var(--dmb);border-radius:12px;padding:6px 22px 18px;line-height:1.75}.dm-doc h1{font-size:1.3em}.dm-doc h2{font-size:1.1em;border-bottom:1px solid var(--dmb);padding-bottom:4px;margin-top:24px}.dm-doc h3{font-size:1em}.dm-doc table{border-collapse:collapse;font-size:.85em;margin:8px 0;display:block;overflow-x:auto}.dm-doc td,.dm-doc th{border:1px solid var(--dmb);padding:3px 8px}.dm-doc th{background:rgba(127,127,127,.12)}.dm-doc pre{background:rgba(127,127,127,.12);padding:10px;border-radius:8px;overflow-x:auto;font-size:.85em;line-height:1.4}.dm-doc code{background:rgba(127,127,127,.12);padding:0 4px;border-radius:4px}.dm-doc blockquote{margin:6px 0;padding:2px 12px;border-left:3px solid var(--dmb);color:var(--dmt2)}',
+      '.dm-doc{background:var(--dms);border:1px solid var(--dmb);border-radius:12px;padding:6px 22px 18px;line-height:1.75}.dm-doc h1{font-size:1.3em}.dm-doc h2{font-size:1.1em;border-bottom:1px solid var(--dmb);padding-bottom:4px;margin-top:24px}.dm-doc h3{font-size:1em}.dm-doc table{border-collapse:collapse;font-size:.85em;margin:8px 0;display:block;overflow-x:auto}.dm-doc td,.dm-doc th{border:1px solid var(--dmb);padding:3px 8px}.dm-doc th{background:rgba(127,127,127,.12)}.dm-doc pre{background:rgba(127,127,127,.12);padding:10px;border-radius:8px;overflow-x:auto;font-size:.85em;line-height:1.4}.dm-doc code{background:rgba(127,127,127,.12);padding:0 4px;border-radius:4px}.dm-doc blockquote{margin:6px 0;padding:2px 12px;border-left:3px solid var(--dmb);color:var(--dmt2)}.dm-fig{margin:12px 0}.dm-fr,.dm-fa{display:flex;gap:8px}.dm-fb{box-sizing:border-box;min-width:0;border:1px solid #2e4a3b;background:#f4efe4;color:#222;border-radius:6px;padding:8px 10px;font-size:.85em;line-height:1.5;overflow-wrap:anywhere}.dm-fb.gr{background:#dce6dd}.dm-fb.wh{background:#fff}.dm-fb b{display:block}.dm-fa{margin:3px 0;font-size:.8em;color:var(--dmt2);text-align:center}.dm-fa>div{min-width:0}.dm-fa .m{color:#8fa894;font-weight:700}',
       '.dm-shh{margin:20px 0 0;padding-top:10px;border-top:2px solid var(--dmb);font-weight:700;font-size:.95em}.dm-kv{display:flex;gap:8px;font-size:.88em;margin:4px 0}.dm-kv b{flex:none;width:8.4em;color:var(--dmt2);font-weight:600}.dm-mute{color:var(--dmt2)}.dm-pb{font-weight:600}',
       '.dm-tb{width:100%;border-collapse:collapse;font-size:.8em}.dm-tb th,.dm-tb td{border:1px solid var(--dmb);padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.dm-tb th{background:var(--bg2,#f3f4f6);white-space:nowrap}.dm-tb td:nth-child(-n+2){white-space:nowrap}',
       '.dm-tk{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.86em;padding:5px 0;border-bottom:1px solid var(--dmb)}.dm-tk:last-of-type{border-bottom:0}.dm-tkt{font-weight:600}',
@@ -226,11 +226,37 @@
 
   // ===== 設計書 =====
   function inl(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
+  // 設計書の ```図 の枠（Word を作る build-spec-docx.cjs の figure と同じ書き方）を、枠と矢印で描く
+  //   [題 | 1行目 | w=2 | 白 | 緑] … 横に並べる枠。↓ 説明 ／ ↑ ／ ↕ ／ → ／ ・ … 矢印（／ で区切ると上の枠と同じ幅で並ぶ）
+  function fig(B) {
+    let h = '<div class="dm-fig">', lastWs = null;
+    B.forEach((raw) => {
+      const l = raw.trim(); if (!l) return;
+      if (l.charAt(0) === '[') {
+        const items = (l.match(/\[[^\]]+\]/g) || []).map((m) => {
+          const ps = m.slice(1, -1).split('|').map((x) => x.trim()).filter(Boolean);
+          const it = { t: ps.shift() || '', ls: [], w: 1, c: '' };
+          ps.forEach((p) => { if (/^w=\d+(\.\d+)?$/.test(p)) it.w = Number(p.slice(2)); else if (p === '白') it.c = ' wh'; else if (p === '緑') it.c = ' gr'; else it.ls.push(p); });
+          return it;
+        });
+        lastWs = items.map((it) => it.w);
+        h += '<div class="dm-fr">' + items.map((it) => '<div class="dm-fb' + it.c + '" style="flex:' + it.w + ' 1 0"><b>' + inl(it.t) + '</b>' + it.ls.map((x) => '<div>' + inl(x) + '</div>').join('') + '</div>').join('') + '</div>';
+      } else {
+        const segs = l.split(/\s*／\s*/), mk = { '↓': '▼', '↑': '▲', '↕': '▲▼', '→': '▶', '・': '' };
+        const same = lastWs && segs.length === lastWs.length;
+        h += '<div class="dm-fa">' + segs.map((x, i) => {
+          const k = mk[x.charAt(0)], m = k === undefined ? '▼' : k, t = k === '' ? '' : x.replace(/^[↓↑↕→]\s*/, '');
+          return '<div style="flex:' + (same ? lastWs[i] : 1) + ' 1 0">' + (m ? '<span class="m">' + m + '</span> ' : '') + (t ? '<span class="t">' + inl(t) + '</span>' : '') + '</div>';
+        }).join('') + '</div>';
+      }
+    });
+    return h + '</div>';
+  }
   function mdToHtml(src) {
     const L = src.split('\n'); let h = '', i = 0, ul = false; const cu = () => { if (ul) { h += '</ul>'; ul = false; } };
     while (i < L.length) {
       const l = L[i];
-      if (l.startsWith('```')) { cu(); let b = ''; i++; while (i < L.length && !L[i].startsWith('```')) { b += L[i] + '\n'; i++; } i++; h += '<pre>' + esc(b) + '</pre>'; continue; }
+      if (l.startsWith('```')) { cu(); const isFig = l.trim() === '```図', bl = []; let b = ''; i++; while (i < L.length && !L[i].startsWith('```')) { b += L[i] + '\n'; bl.push(L[i]); i++; } i++; h += isFig ? fig(bl) : '<pre>' + esc(b) + '</pre>'; continue; }
       if (l.startsWith('|') && i + 1 < L.length && /^\|[\s:|-]+\|?$/.test(L[i + 1])) {
         cu(); const hd = l.split('|').slice(1, -1); h += '<table><tr>' + hd.map((c) => '<th>' + inl(c.trim()) + '</th>').join('') + '</tr>'; i += 2;
         while (i < L.length && L[i].startsWith('|')) { h += '<tr>' + L[i].split('|').slice(1, -1).map((c) => '<td>' + inl(c.trim()) + '</td>').join('') + '</tr>'; i++; }
