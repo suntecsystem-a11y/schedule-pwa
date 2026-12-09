@@ -323,23 +323,27 @@
   function docsView() {
     const sw = '<div class="dm-chips"><button class="dm-chip ' + (st.dview === 'files' ? 'on' : '') + '" onclick="DevManage.dview(\'files\')">全社の設計書</button><button class="dm-chip ' + (st.dview === 'pages' ? 'on' : '') + '" onclick="DevManage.dview(\'pages\')">活動ごとの設計書</button></div>';
     if (st.dview === 'pages') return sw + designView();
-    return (st.doc < 0 ? sw : '') + filesView();
+    return sw + filesView();
+  }
+  // 左に設計書の一覧（まとまりごと）、右に選んだ設計書の本文。「活動ごとの設計書」と同じ作り
+  const dlo = {};
+  function loadDoc(i) {
+    if (st.docs[i] != null || dlo[i]) return;
+    dlo[i] = 1;
+    api('getDevDoc', { i }, '', { quiet: true }).then((r) => { st.docs[i] = r.md; draw(); }).catch((e) => { st.docs[i] = '読み込めませんでした：' + ((e && e.message) || ''); draw(); });
   }
   function filesView() {
     const docs = (st.data && st.data.docs) || [];
-    if (st.doc >= 0) {
-      const d = docs[st.doc], body = st.docs[st.doc];
-      return '<p><button class="dm-chip" onclick="DevManage.doc(-1)">← 設計書の一覧へ</button></p><div class="dm-doc">' + (body == null ? '<p>読み込んでいます…</p>' : mdToHtml(body)) + '</div>';
-    }
     if (!docs.length) return '<div class="dm-empty">設計書がまだ置かれていません（scripts/devmanage-put.mjs）</div>';
-    let h = '', g = '';
-    docs.forEach((d) => { if (d.g !== g) { g = d.g; h += '<div class="dm-dg">' + esc(g) + '</div>'; } h += '<div class="dm-dc" onclick="DevManage.doc(' + d.i + ')"><div><div class="t">' + esc(d.f.replace(/_/g, ' ')) + '</div><div class="d">' + esc(d.d) + '</div></div><span class="v">版 ' + esc(d.v) + '</span></div>'; });
-    return h;
+    if (st.doc < 0 || !docs[st.doc]) st.doc = 0;
+    const cur = docs[st.doc], body = st.docs[st.doc], nm = (d) => esc(d.f.replace(/_/g, ' '));
+    if (body == null) loadDoc(st.doc);
+    let nav = '', g = '';
+    docs.forEach((d) => { if (d.g !== g) { g = d.g; nav += '<div class="sy">' + esc(g) + '</div>'; } nav += '<button class="dm-da' + (st.doc === d.i ? ' on' : '') + '" onclick="DevManage.doc(' + d.i + ')"><span>' + nm(d) + '</span><small>版 ' + esc(d.v) + '</small></button>'; });
+    const pg = '<div class="dm-dpg"><div class="dm-crm">' + esc(cur.g) + ' ／ ' + nm(cur) + '</div><h2>' + nm(cur) + '</h2><div class="dm-chips"><span class="dm-chip">版 ' + esc(cur.v) + '</span></div><p class="dm-mute">' + esc(cur.d) + '</p><div class="dm-doc" style="border:0;padding:0;background:none">' + (body == null ? '<p>読み込んでいます…</p>' : mdToHtml(body)) + '</div></div>';
+    return '<div class="dm-dsg"><div class="dm-dnav">' + nav + '</div>' + pg + '</div>';
   }
-  function openDoc(i) {
-    st.doc = i; draw(); scrollTo(0, 0);
-    if (i >= 0 && st.docs[i] == null) api('getDevDoc', { i }, '', { quiet: true }).then((r) => { st.docs[i] = r.md; if (st.doc === i) draw(); }).catch((e) => { st.docs[i] = '読み込めませんでした：' + ((e && e.message) || ''); draw(); });
-  }
+  function openDoc(i) { st.doc = i; draw(); loadDoc(i); }
 
   // ===== ビフォー／アフター比較（ポップアップ） =====
   const CMENU = [['ホーム', 'home', 'home', ''], ['カレンダー', 'calendar', 'calendar', ''], ['在席・当番', 'team', 'team', ''], ['チャット', null, 'chat', '追加'], ['申請', 'apply', 'apply', ''], ['マイページ', 'mypage', 'mypage', ''], ['設備予約', 'rooms', 'rooms', ''], ['問い合わせ', 'inquiry', 'inquiry', ''], ['タスク', 'tasks', 'tasks', ''], ['eラーニング → 学ぶ・読む', 'elearning', 'learn', '名称変更'], ['設定', 'settings', 'settings', ''], ['管理', 'admin', 'admin', ''], ['経営（役員報告｜経営管理）', 'keiei', 'keiei', ''], ['HALO Lite（個人スマホ）', 'lite', 'lite', '']];
