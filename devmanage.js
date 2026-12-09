@@ -25,7 +25,7 @@
   const FLOW = STAGES.map((x) => x.k);
   const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'frev' : s === 'check' ? 'partial' : 'all');
   const stageOf = (i) => (FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
-  const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'pages', dp: 0 };
+  const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dp: 0 };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = (d) => (d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '');
@@ -321,7 +321,7 @@
     return '<div class="dm-dsg"><div class="dm-dnav">' + nav + '<p class="dm-mute" style="font-size:.76em;margin:8px">● 中身あり　○ 枠だけ</p></div>' + pg + '</div>';
   }
   function docsView() {
-    const sw = '<div class="dm-chips"><button class="dm-chip ' + (st.dview === 'pages' ? 'on' : '') + '" onclick="DevManage.dview(\'pages\')">活動ごとの設計書</button><button class="dm-chip ' + (st.dview === 'files' ? 'on' : '') + '" onclick="DevManage.dview(\'files\')">資料（文書）</button></div>';
+    const sw = '<div class="dm-chips"><button class="dm-chip ' + (st.dview === 'files' ? 'on' : '') + '" onclick="DevManage.dview(\'files\')">全社の設計書</button><button class="dm-chip ' + (st.dview === 'pages' ? 'on' : '') + '" onclick="DevManage.dview(\'pages\')">活動ごとの設計書</button></div>';
     if (st.dview === 'pages') return sw + designView();
     return (st.doc < 0 ? sw : '') + filesView();
   }
