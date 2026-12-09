@@ -10888,6 +10888,7 @@ function closeModal(id){ document.getElementById(id).classList.remove('open'); _
 // 車の欄は残さない（車予約は準備中のため）。
 var _EV_DRAFT_IDS=['ev-type','ev-outing-place','ev-title','ev-date','ev-start-date','ev-end-date','ev-start','ev-end','ev-memo','ev-repeat','ev-repeat-end','ev-rental-start','ev-rental-end','ev-rental-stime','ev-rental-etime','ev-rental-purpose','ev-remote-reason'];
 var _evDrafts={}, _evDraftKey=null, _evDraftBase=null;
+var _evDraftHeld=null; // 戻さずに取っておいた休日出勤の下書き（2026-12-09）
 function _evSnap(){
   const v={};
   _EV_DRAFT_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) v[id]=el.value; });
@@ -10914,8 +10915,11 @@ function _evApply(v){
 }
 // 開いた直後に呼ぶ。下書きがあれば戻し、「下書き」の印を出す
 function _evDraftStart(key){
-  _evDraftKey=key; _evDraftBase=_evSnap();
-  const d=_evDrafts[key];
+  _evDraftKey=key; _evDraftBase=_evSnap(); _evDraftHeld=null;
+  let d=_evDrafts[key];
+  // 休日出勤の下書きは、休日ではない日から開いたときは戻さない（戻すと平日に休日出勤のまま入ってしまう。2026-12-09）。
+  // 下書きは消さずに取っておき、休日から開けばまた戻る（cancelAddModal で戻す）
+  if(d && key==='new' && d['ev-type']===HOLIDAY_WORK && !_isHolidayFor(currentUser, _evPickedDate())){ _evDraftHeld=d; d=null; }
   if(d) _evApply(d);
   _evDraftMark(!!d);
 }
@@ -10931,12 +10935,15 @@ function cancelAddModal(){
     const s=_evSnap();
     if(JSON.stringify(s)!==JSON.stringify(_evDraftBase)) _evDrafts[_evDraftKey]=s;
     else delete _evDrafts[_evDraftKey];
+    // 取っておいた休日出勤の下書きは、今回なにも入力していなければ元に戻す
+    if(_evDraftHeld && !_evDrafts[_evDraftKey]) _evDrafts[_evDraftKey]=_evDraftHeld;
   }
+  _evDraftHeld=null;
   _evDraftKey=null;
   closeModal('add-modal-backdrop');
 }
 // 保存・削除できたとき
-function _evDraftDone(){ if(_evDraftKey) delete _evDrafts[_evDraftKey]; _evDraftKey=null; }
+function _evDraftDone(){ if(_evDraftKey) delete _evDrafts[_evDraftKey]; _evDraftKey=null; _evDraftHeld=null; }
 // 「消す」：下書きを捨てて、開いたときの状態に戻す
 function discardEvDraft(){
   const key=_evDraftKey; if(!key||!_evDraftBase)return;
