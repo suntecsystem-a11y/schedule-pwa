@@ -1857,10 +1857,11 @@ function createTravelGraph(layout) {
       el.dataset.dept=m.dept||'';
       el.dataset.naisen=m.naisen||'';
       el.classList.remove('arrive');
-      // 出勤した人は退勤済みの枠の入口から（18.）
-      var entered=!moved&&placedOnce&&m.enter&&m.enter!==m.zone&&!Object.prototype.hasOwnProperty.call(prevZone,m.id)&&document.querySelector('[data-zone="'+m.enter+'"]');
-      if(moved&&!RMW&&document.querySelector('[data-zone="'+prevZone[m.id]+'"]'))movers.push({el:el,from:prevZone[m.id]});
-      else if(entered&&!RMW)movers.push({el:el,from:m.enter,door:true});
+      // 出勤した人は退勤済みの枠の入口から（18.）。前のデータでいなかった人と、休みの枠にいた人（KoT で休みの名前の日に出勤した人。2026-12-10 ユーザー指摘）
+      var hadZone=Object.prototype.hasOwnProperty.call(prevZone,m.id);
+      var entered=placedOnce&&m.enter&&m.enter!==m.zone&&(!hadZone||prevZone[m.id]==='rest')&&document.querySelector('[data-zone="'+m.enter+'"]');
+      if(entered&&!RMW)movers.push({el:el,from:m.enter,door:true});
+      else if(moved&&!RMW&&document.querySelector('[data-zone="'+prevZone[m.id]+'"]'))movers.push({el:el,from:prevZone[m.id]});
       else if(moved){void el.offsetWidth;el.classList.add('arrive');}
       box.appendChild(el);
     });
