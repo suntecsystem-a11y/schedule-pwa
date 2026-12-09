@@ -70,6 +70,7 @@ input,select{font-family:inherit;outline:none}
 .content{flex:1;padding:16px;max-width:900px;width:100%;margin:0 auto}
 @media(min-width:900px){
   .content{max-width:1400px;padding:20px 28px}
+  #tab-team.map-wide{max-width:none;padding-left:14px;padding-right:14px} /* 在席マップは画面の横幅いっぱいに（2026-12-10 ユーザー依頼） */
   .month-week-row{height:240px}
   .week-grid{max-height:calc(100vh - 180px)}
   .ev-layer{top:35px}
@@ -2460,7 +2461,7 @@ ja:{
 'team.map.on':'🗺 マップで見る','team.map.off':'📋 いつもの表示に戻る','team.map.title':'在席マップ',
 'map.roster':'■ いま どこに だれが いる','map.unset':'社内（場所未設定）','map.partner.pick':'パートナーの方が来られたら場所を選ぶ：','map.nobody':'だれもいない…','map.now':'げんざいち：','map.you':'あなた',
 'map.sum.all':'なかま','map.sum.away':'しゃがい','map.sum.rest':'おやすみ','map.people':'{n} にん',
-'map.heading':'◆ なかまたちの せかい','map.help':'＊ キャラクターを えらぶと なかまの じょうほうが みられます。いどうは とびら・ろうか・かいだんを とおります。','map.quest':'なかまたちは それぞれの ばしょで かつやくしている。',
+'map.heading':'◆ なかまたちの せかい','map.help':'＊ キャラクターを えらぶと なかまの じょうほうが みられます。いどうは とびら・ろうか・かいだんを とおります。','map.quest':'なかまたちは それぞれの ばしょで かつやくしている。','map.naisen.help':'＊ てんせんの ついた ばしょの なまえを タップ・クリックすると ないせんの ばんごうが でます。',
 'map.z.shuccho':'出張中','map.z.rest':'休暇/休み/早退',
 'map.cmd.ask':'いま どこにいる？　{name} の いばしょを えらぶ','map.cmd.other':'そのほか','map.pick':'行き先を選ぶ','map.now.short':'現在地',
 'map.reminder.text':'今日の現在地がまだ設定されていません。','map.reminder.choose':'場所を選ぶ','map.reminder.dismiss':'今日は閉じる','naisen.label':'内線','naisen.list':'内線一覧','naisen.sec.people':'人','naisen.sec.places':'場所','naisen.sec.other':'そのほか','naisen.empty':'内線はまだ登録されていません',
@@ -2870,7 +2871,7 @@ vi:{
 'team.map.on':'🗺 Xem bản đồ','team.map.off':'📋 Về cách hiển thị thường','team.map.title':'Bản đồ vị trí',
 'map.roster':'■ Ai đang ở đâu','map.unset':'Trong công ty (chưa chọn vị trí)','map.partner.pick':'Khi người công ty đối tác đến, hãy chọn vị trí:','map.nobody':'Không có ai…','map.now':'Vị trí hiện tại:','map.you':'Bạn',
 'map.sum.all':'Mọi người','map.sum.away':'Bên ngoài','map.sum.rest':'Nghỉ','map.people':'{n} người',
-'map.heading':'◆ Thế giới của mọi người','map.help':'＊ Chọn nhân vật để xem thông tin. Khi di chuyển sẽ đi qua cửa, hành lang và cầu thang.','map.quest':'Mọi người đang làm việc ở nơi của mình.',
+'map.heading':'◆ Thế giới của mọi người','map.help':'＊ Chọn nhân vật để xem thông tin. Khi di chuyển sẽ đi qua cửa, hành lang và cầu thang.','map.quest':'Mọi người đang làm việc ở nơi của mình.','map.naisen.help':'＊ Chạm hoặc nhấp vào tên nơi có gạch chấm để xem số nội bộ.',
 'map.z.shuccho':'Đang công tác','map.z.rest':'Nghỉ phép/Nghỉ/Về sớm',
 'map.cmd.ask':'Bây giờ bạn ở đâu? Chọn vị trí của {name}','map.cmd.other':'Khác','map.pick':'Chọn nơi đến','map.now.short':'Vị trí',
 'map.reminder.text':'Bạn chưa chọn vị trí hiện tại cho hôm nay.','map.reminder.choose':'Chọn vị trí','map.reminder.dismiss':'Đóng hôm nay','naisen.label':'Số nội bộ','naisen.list':'Danh sách số nội bộ','naisen.sec.people':'Người','naisen.sec.places':'Địa điểm','naisen.sec.other':'Khác','naisen.empty':'Chưa có số nội bộ nào',
@@ -3268,7 +3269,7 @@ ne:{
 'team.map.on':'🗺 नक्सामा हेर्नुहोस्','team.map.off':'📋 सामान्य दृश्यमा फर्कनुहोस्','team.map.title':'उपस्थिति नक्सा',
 'map.roster':'■ अहिले को कहाँ छ','map.unset':'कार्यालयमा (स्थान नछानिएको)','map.partner.pick':'साझेदार कम्पनीका व्यक्ति आएपछि स्थान छान्नुहोस्:','map.nobody':'कोही छैन…','map.now':'हालको स्थान:','map.you':'तपाईं',
 'map.sum.all':'सबै','map.sum.away':'बाहिर','map.sum.rest':'बिदा','map.people':'{n} जना',
-'map.heading':'◆ साथीहरूको संसार','map.help':'＊ पात्र छान्दा जानकारी हेर्न सकिन्छ। सर्दा ढोका, करिडोर र भर्याङ हुँदै जान्छ।','map.quest':'सबै आ-आफ्नो ठाउँमा काम गर्दैछन्।',
+'map.heading':'◆ साथीहरूको संसार','map.help':'＊ पात्र छान्दा जानकारी हेर्न सकिन्छ। सर्दा ढोका, करिडोर र भर्याङ हुँदै जान्छ।','map.quest':'सबै आ-आफ्नो ठाउँमा काम गर्दैछन्।','map.naisen.help':'＊ थोप्ले रेखा भएको ठाउँको नाममा ट्याप वा क्लिक गर्दा आन्तरिक फोन नम्बर देखिन्छ।',
 'map.z.shuccho':'व्यापारिक यात्रामा','map.z.rest':'बिदा/आराम/चाँडै घर',
 'map.cmd.ask':'अहिले कहाँ हुनुहुन्छ? {name} को स्थान छान्नुहोस्','map.cmd.other':'अन्य','map.pick':'जाने ठाउँ छान्नुहोस्','map.now.short':'हालको स्थान',
 'map.reminder.text':'आजको लागि हालको स्थान छानिएको छैन।','map.reminder.choose':'स्थान छान्नुहोस्','map.reminder.dismiss':'आजका लागि बन्द गर्नुहोस्','naisen.label':'आन्तरिक नम्बर','naisen.list':'आन्तरिक नम्बर सूची','naisen.sec.people':'व्यक्ति','naisen.sec.places':'स्थान','naisen.sec.other':'अन्य','naisen.empty':'आन्तरिक नम्बर अझै दर्ता गरिएको छैन',
@@ -8126,6 +8127,16 @@ function _kotLoadTimes(){
     .catch(()=>{ /* 読めなければ時刻なし（出勤済み・退勤済み）で出す */ })
     .finally(()=>{ _kotTimesLoading=false; });
 }
+// 出勤の打刻をした人を在席マップで退勤済みの枠の入口から歩かせる（2026-12-10）。
+// 前の読み込みで「打刻なし」→今回「出勤済み」になった人を、その時刻とともに覚える。
+// 前の読み込みが3分より前（ほかのタブを見ていた等）のときは、いつ出勤したかわからないので歩かせない
+let _kotEnterAt = {};
+function _kotNoteEnter(d){
+  const prev=_kotSt, next=d.kot, now=Date.now();
+  if(!(prev && prev.fresh && next && next.fresh && _placeReadDay && _placeReadDay===(d.date||'') && now-_placesAt<3*60*1000)) return;
+  const ps=prev.st||{}, ns=next.st||{};
+  Object.keys(ns).forEach(id=>{ if(ps[id]==='none' && ns[id]==='in') _kotEnterAt[id]=now; });
+}
 // 手で場所を選んだ時刻（その日の分。日本時間）。無ければ -1
 function placeAtMins(empId){
   const ms=Number(placeAt[empId]); if(!ms) return -1;
@@ -8147,7 +8158,7 @@ async function loadPlaces(force){
   if(!force && _placeReadDay===_placeJstDay() && Date.now()-_placesAt < 30000) return;
   try {
     const d=await api('getPlaces', {}, '', { quiet:true });
-    if(d){ placeToday=d.today||{}; placeHome=d.home||{}; placeAt=d.at||{}; _placesAt=Date.now(); _placeReadDay=d.date||''; _kotSt=d.kot||null; _kotLoadTimes(); }
+    if(d){ _kotNoteEnter(d); placeToday=d.today||{}; placeHome=d.home||{}; placeAt=d.at||{}; _placesAt=Date.now(); _placeReadDay=d.date||''; _kotSt=d.kot||null; _kotLoadTimes(); }
   } catch(e) { /* 表示は前の値のまま */ }
 }
 
@@ -8527,6 +8538,7 @@ function _syncTeamView(){
   const show=(id,on)=>{ const el=document.getElementById(id); if(el) el.style.display = on ? '' : 'none'; };
   const isDuty = teamView==='duty';
   show('team-myplace', !isMap); show('team-view-card', !isMap); show('team-grid', !isMap && !isDuty); show('team-duty', !isMap && isDuty); show('team-map-wrap', isMap);
+  document.getElementById('tab-team')?.classList.toggle('map-wide', isMap); // PC はマップのとき横幅の上限（1400px）を外す（2026-12-10）
   const mb=document.getElementById('team-mode-btn');
   if(mb){ mb.textContent = isMap ? t('team.map.off') : t('team.map.on'); mb.classList.toggle('back', isMap); }
 }
@@ -8596,7 +8608,7 @@ function renderTeamMap(members){
     frame=document.createElement('iframe');
     frame.id='team-map-frame';
     frame.title=t('team.map.title');
-    frame.src='zaiseki-map.html?v=20'; // 2026-12-09 人のカードに内線・部屋の名前を押すとその場所の内線（v=20）。2026-12-08 退勤済みの枠へ、枠の中を通らずに下の入口から入る（v=19）。「退勤済み」の枠を足した（v=18）。2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
+    frame.src='zaiseki-map.html?v=21'; // 2026-12-10 出勤した人は退勤済みの枠の入口から歩いて来る・見出しの下に内線の案内（v=21）。2026-12-09 人のカードに内線・部屋の名前を押すとその場所の内線（v=20）。2026-12-08 退勤済みの枠へ、枠の中を通らずに下の入口から入る（v=19）。「退勤済み」の枠を足した（v=18）。2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
     frame.style.cssText='display:block;width:100%;height:900px;border:0;border-radius:var(--radius);background:#141c2c';
     wrap.appendChild(frame);
   }
@@ -8609,7 +8621,10 @@ function renderTeamMap(members){
     const zone=_zmapZone(m);
     // 出勤の打刻がまだの人はマップに出さない（休み・休暇の人は休みの枠へ。2026-12-08）
     if(m.kot==='none' && zone!=='rest') return;
-    if(zone) list.push({id:m.id, name:mapName(m), dept:m.dept||'', zone});
+    // 出勤の打刻から2分の間は、マップに「退勤済みの枠の入口から来た」と伝える（マップがまだ出していなかった人だけ歩く。2026-12-10）
+    const ent=_kotEnterAt[String(m.id)];
+    if(ent && Date.now()-ent>2*60*1000) delete _kotEnterAt[String(m.id)];
+    if(zone) list.push({id:m.id, name:mapName(m), dept:m.dept||'', zone, ...(ent && Date.now()-ent<=2*60*1000 && zone!=='taikin' ? {enter:'taikin'} : {})});
     else if(m.placeText) (otherRooms[m.placeText]=otherRooms[m.placeText]||[]).push(mapName(m)); // PLACES に無い会議室
     // 協力会社の人は週1くらいしか来ないので、場所が選ばれていない日は「来ていない」として出さない（「社内（場所未設定）」にも入れない）。
     // 来た日に誰かがマップの上のボタンから今日の場所を選ぶ（翌日は自動で消える）。会議の予定があればその時間は会議室に出る（2026-11-10）
@@ -8640,7 +8655,7 @@ function renderTeamMap(members){
     extraRows: [...Object.keys(otherRooms).map(k=>({label:k, names:otherRooms[k]})), {label:t('map.unset'), names:unset}],
     labels: {
       roster:t('map.roster'), nobody:t('map.nobody'), now:t('map.now'), you:t('map.you'), otherDept:t('team.other'),
-      heading:t('map.heading'), help:t('map.help'), quest:t('map.quest'),
+      heading:t('map.heading'), help:t('map.help'), quest:t('map.quest'), naisenHelp:t('map.naisen.help'),
       cmdAsk:t('map.cmd.ask',{name:mapName(me)||currentUser.name}), cmdOther:t('map.cmd.other'), pick:t('map.pick'), nowShort:t('map.now.short'),
       moved:t('map.moved'), moving:t('map.moving'),
       placeReminder:t('map.reminder.text'), reminderChoose:t('map.reminder.choose'),

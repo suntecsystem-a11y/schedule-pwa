@@ -693,6 +693,11 @@ body{margin:0}
 .has-naisen:focus-visible{outline:2px solid #e6c578;outline-offset:2px}
 .naisen-dialog dd{font-variant-numeric:tabular-nums;font-weight:700}
 </style>
+<style>
+/* 内線の案内（2026-12-10。make-zaiseki-map.py 17.） */
+.naisen-help{font-size:12px;color:#eee5cd;margin:-4px 0 10px}
+.naisen-help[hidden]{display:none}
+</style>
 </head><body>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;600;700&display=swap">
@@ -1739,6 +1744,7 @@ function createTravelGraph(layout) {
   var CLOTHES={'#3b82c4':'#5379aa','#e08a2e':'#b85c4b','#2fa37a':'#50754c','#7c6bd6':'#8b6aa4','#22b0bf':'#649a9a','#e268a0':'#8b6aa4'};
   var lastData=null, justMoved=false, pendingData=null, prevZone={}, otherWalks=0;
   var redirecting=false, myChosen=null; // 10.（2026-11-25）
+  var placedOnce=false; // 18.（2026-12-10）一度でも並べたか
   // 読み直しで場所が変わった人を、前の場所から今の場所まで歩かせる（2026-11-25）。movers = [{el, from}]（el は並べ終わった新しい場所の人）
   function walkMovers(movers){
     var PHONE=window.matchMedia('(max-width:700px) and (orientation:portrait)').matches;
@@ -1749,7 +1755,7 @@ function createTravelGraph(layout) {
         var graph=null;try{graph=createTravelGraph(travelLayout());}catch(e){return [];}
         var route=toZone&&fromZone?graph.route(mv.from,toZone.dataset.zone):[];if(!route.length)return [];
         var fc=pageRect(fromZone.querySelector('.chars')||fromZone),start={x:Math.round((fc.left+fc.right)/2),y:Math.max(fc.top+32,fc.bottom-8)},end=footPoint(el);
-        var pts=footConnector(start,route[0],false).concat(route.slice(1),footConnector(end,route[route.length-1],true).slice(1));
+        var pts=(mv.door?route:footConnector(start,route[0],false).concat(route.slice(1))).concat(footConnector(end,route[route.length-1],true).slice(1)); // door は 18.（2026-12-10）
         return pts.filter(function(p,i,a){return !i||Math.abs(p.x-a[i-1].x)+Math.abs(p.y-a[i-1].y)>.1;});
       }
       var points=buildPoints();
@@ -1851,11 +1857,14 @@ function createTravelGraph(layout) {
       el.dataset.dept=m.dept||'';
       el.dataset.naisen=m.naisen||'';
       el.classList.remove('arrive');
+      // 出勤した人は退勤済みの枠の入口から（18.）
+      var entered=!moved&&placedOnce&&m.enter&&m.enter!==m.zone&&!Object.prototype.hasOwnProperty.call(prevZone,m.id)&&document.querySelector('[data-zone="'+m.enter+'"]');
       if(moved&&!RMW&&document.querySelector('[data-zone="'+prevZone[m.id]+'"]'))movers.push({el:el,from:prevZone[m.id]});
+      else if(entered&&!RMW)movers.push({el:el,from:m.enter,door:true});
       else if(moved){void el.offsetWidth;el.classList.add('arrive');}
       box.appendChild(el);
     });
-    prevZone=nextZone;
+    prevZone=nextZone;placedOnce=true;
     document.querySelectorAll('[data-zone] .chars').forEach(function(c){if(!c.children.length){var e=document.createElement('span');e.className='empty';e.textContent=L.nobody||'だれもいない…';c.appendChild(e);}});
     setText('#now-label',data.myPlace||'');setText('#mobile-now-label',data.myPlace||'');
     updatePlaceReminder(data);
@@ -2007,6 +2016,10 @@ document.querySelectorAll('.btns').forEach(function(group){group.addEventListene
   var cur={};
   window.__zmapMarkNaisen=function(data){
     cur=(data&&data.placeNaisen)||{};
+    var hd=document.querySelector('.map-heading'),tip=document.querySelector('.naisen-help');
+    if(!tip&&hd){tip=document.createElement('p');tip.className='naisen-help';hd.after(tip);}
+    if(tip){var L=(data&&data.labels)||{};tip.textContent=L.naisenHelp||'＊ てんせんの ついた ばしょの なまえを タップ・クリックすると ないせんの ばんごうが でます。';
+      tip.hidden=!Object.keys(cur).some(function(k){return (cur[k]||[]).length&&document.querySelector('[data-zone="'+k+'"]');});}
     document.querySelectorAll('[data-zone]').forEach(function(z){
       var lb=z.querySelector(':scope>.rlabel,:scope>.zlabel');if(!lb)return;
       var has=!!(cur[z.dataset.zone]||[]).length;
