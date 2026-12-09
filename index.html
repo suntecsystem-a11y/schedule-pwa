@@ -8946,11 +8946,11 @@ function openMemberDetail(userId){
 }
 function closeMemberPopup(){ document.getElementById('member-popup').style.display='none'; }
 
-// ===== 内線番号（2026-12-09。Kintone「内線・短縮マスタ」1127 の 種類＝内線。Worker の naisen.js、控えは Worker で1時間） =====
+// ===== 内線番号（2026-12-09。Kintone「内線・短縮マスタ」1127 の 種類＝内線。Worker の naisen.js、控えは Worker で5分） =====
 // naisenData … { people:{社員番号:[{no,name}]}, places:{場所コード:[{no,name}]}, other:[{no,name}] }。null＝まだ読んでいない・読めない
 // 人のテーブル（利用者）に載っている番号は人に、載っていない番号は「場所」の欄の場所に付く（Worker で振り分け済み）
 let naisenData=null, _naisenAt=0, _naisenLoading=null;
-const NAISEN_TTL=60*60*1000;
+const NAISEN_TTL=5*60*1000; // 2026-12-09 1時間→5分（Worker の控えと同じ。在席ボードを開いたときに5分たっていれば読み直す）
 function loadNaisen(){
   if(!GAS_URL) return Promise.resolve();
   if(naisenData && Date.now()-_naisenAt<NAISEN_TTL) return Promise.resolve();
