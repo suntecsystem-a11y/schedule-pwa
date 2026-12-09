@@ -61,6 +61,10 @@
       '.dm-bx{border:1px solid var(--dmb);border-radius:10px;padding:9px 12px;font-size:.9em}',
       '.dm-dg{font-size:.82em;color:var(--dmt2);font-weight:700;margin:14px 0 6px}.dm-dc{background:var(--dms);border:1px solid var(--dmb);border-radius:10px;padding:10px 14px;margin-bottom:8px;cursor:pointer;display:flex;gap:10px;align-items:center}.dm-dc:hover{border-color:var(--dmp)}.dm-dc .t{font-weight:700}.dm-dc .d{font-size:.82em;color:var(--dmt2)}.dm-dc .v{margin-left:auto;font-size:.78em;color:var(--dmt2);white-space:nowrap}',
       '.dm-doc{background:var(--dms);border:1px solid var(--dmb);border-radius:12px;padding:6px 22px 18px;line-height:1.75}.dm-doc h1{font-size:1.3em}.dm-doc h2{font-size:1.1em;border-bottom:1px solid var(--dmb);padding-bottom:4px;margin-top:24px}.dm-doc h3{font-size:1em}.dm-doc table{border-collapse:collapse;font-size:.85em;margin:8px 0;display:block;overflow-x:auto}.dm-doc td,.dm-doc th{border:1px solid var(--dmb);padding:3px 8px}.dm-doc th{background:rgba(127,127,127,.12)}.dm-doc pre{background:rgba(127,127,127,.12);padding:10px;border-radius:8px;overflow-x:auto;font-size:.85em;line-height:1.4}.dm-doc code{background:rgba(127,127,127,.12);padding:0 4px;border-radius:4px}.dm-doc blockquote{margin:6px 0;padding:2px 12px;border-left:3px solid var(--dmb);color:var(--dmt2)}.dm-fig{margin:12px 0}.dm-fr,.dm-fa{display:flex;gap:8px}.dm-fb{box-sizing:border-box;min-width:0;border:1px solid #2e4a3b;background:#f4efe4;color:#222;border-radius:6px;padding:8px 10px;font-size:.85em;line-height:1.5;overflow-wrap:anywhere}.dm-fb.gr{background:#dce6dd}.dm-fb.wh{background:#fff}.dm-fb b{display:block}.dm-fa{margin:3px 0;font-size:.8em;color:var(--dmt2);text-align:center}.dm-fa>div{min-width:0}.dm-fa .m{color:#8fa894;font-weight:700}',
+      '.dm-fr+.dm-fr{margin-top:6px}.dm-fb.bl{background:#dde8f4;border-color:#4a6c92}.dm-fb.ds{border-style:dashed}.dm-tg{font-style:normal;font-weight:400;font-size:.8em;background:#fff3d6;color:#8a5200;border-radius:5px;padding:0 5px;margin-left:5px}',
+      '.dm-ly{margin:14px 0}.dm-lg{display:grid;gap:8px;align-items:stretch}.dm-lys{display:grid;gap:6px;align-content:start;min-width:0}.dm-lband{border:1px solid #cfd6d1;border-radius:10px;padding:8px;background:#f6f4ee;font-size:.8em;color:#222}.dm-lband h4{margin:0 0 6px;text-align:center;font-size:.95em}.dm-lchip{background:#fff;border:1px solid #e1ddd0;border-radius:6px;padding:5px 7px;margin-bottom:5px;line-height:1.45;overflow-wrap:anywhere}.dm-lchip b{display:block}',
+      '.dm-lyr{border:1px solid #cfd6d1;border-radius:10px;padding:8px 10px;color:#222}.dm-lyr.gr{background:#dce6dd;border-color:#9db5a2}.dm-lyr.bl{background:#dde8f4;border-color:#9bb6d6}.dm-lyr.gy{background:#f4efe4}.dm-lyr h3{margin:0 0 6px;font-size:.9em}.dm-lyr h3 small{font-weight:400;margin-left:8px;color:#555}.dm-lr{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:6px}',
+      '.dm-lbx{background:#fff;border:1px solid #9aa7a0;border-radius:6px;padding:6px 8px;font-size:.85em;line-height:1.45;color:#222;overflow-wrap:anywhere}.dm-lbx.ds{border-style:dashed}.dm-lbx b{display:block}.dm-lbx span{color:#555}.dm-lar{text-align:center;font-size:.78em;color:#6b7a70;line-height:1.2}.dm-llg{font-size:.78em;color:var(--dmt2);margin-top:6px}@media(max-width:720px){.dm-lg{grid-template-columns:1fr!important}}',
       '.dm-shh{margin:20px 0 0;padding-top:10px;border-top:2px solid var(--dmb);font-weight:700;font-size:.95em}.dm-kv{display:flex;gap:8px;font-size:.88em;margin:4px 0}.dm-kv b{flex:none;width:8.4em;color:var(--dmt2);font-weight:600}.dm-mute{color:var(--dmt2)}.dm-pb{font-weight:600}',
       '.dm-tb{width:100%;border-collapse:collapse;font-size:.8em}.dm-tb th,.dm-tb td{border:1px solid var(--dmb);padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.dm-tb th{background:var(--bg2,#f3f4f6);white-space:nowrap}.dm-tb td:nth-child(-n+2){white-space:nowrap}',
       '.dm-tk{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.86em;padding:5px 0;border-bottom:1px solid var(--dmb)}.dm-tk:last-of-type{border-bottom:0}.dm-tkt{font-weight:600}',
@@ -235,12 +239,12 @@
       if (l.charAt(0) === '[') {
         const items = (l.match(/\[[^\]]+\]/g) || []).map((m) => {
           const ps = m.slice(1, -1).split('|').map((x) => x.trim()).filter(Boolean);
-          const it = { t: ps.shift() || '', ls: [], w: 1, c: '' };
-          ps.forEach((p) => { if (/^w=\d+(\.\d+)?$/.test(p)) it.w = Number(p.slice(2)); else if (p === '白') it.c = ' wh'; else if (p === '緑') it.c = ' gr'; else it.ls.push(p); });
+          const it = { t: ps.shift() || '', ls: [], w: 1, c: '', tg: '' };
+          ps.forEach((p) => { if (/^w=\d+(\.\d+)?$/.test(p)) it.w = Number(p.slice(2)); else if (p === '白') it.c = ' wh'; else if (p === '緑') it.c += ' gr'; else if (p === '青') it.c += ' bl'; else if (p === '破') it.c += ' ds'; else if (/^札[:：]/.test(p)) it.tg = p.replace(/^札[:：]\s*/, ''); else it.ls.push(p); });
           return it;
         });
         lastWs = items.map((it) => it.w);
-        h += '<div class="dm-fr">' + items.map((it) => '<div class="dm-fb' + it.c + '" style="flex:' + it.w + ' 1 0"><b>' + inl(it.t) + '</b>' + it.ls.map((x) => '<div>' + inl(x) + '</div>').join('') + '</div>').join('') + '</div>';
+        h += '<div class="dm-fr">' + items.map((it) => '<div class="dm-fb' + it.c + '" style="flex:' + it.w + ' 1 0"><b>' + inl(it.t) + (it.tg ? '<i class="dm-tg">' + inl(it.tg) + '</i>' : '') + '</b>' + it.ls.map((x) => '<div>' + inl(x) + '</div>').join('') + '</div>').join('') + '</div>';
       } else {
         const segs = l.split(/\s*／\s*/), mk = { '↓': '▼', '↑': '▲', '↕': '▲▼', '→': '▶', '・': '' };
         const same = lastWs && segs.length === lastWs.length;
@@ -252,11 +256,43 @@
     });
     return h + '</div>';
   }
+  // ```層図：層（入口・処理・データ）と左右の帯で、全体の地図を描く
+  //   帯左: 見出し ／ 帯右: 見出し … その下の「- 題 | 説明」が帯の中の項目
+  //   層: 題 | 副題 | 緑・青・灰 … その下の「- 名前 | 説明 | 破 | 札:要確認」が層の中の枠。「改行」で次の段、「例外: 文」で破線の1行
+  //   矢: 文 … 層のあいだの矢印 ／ 凡例: 文
+  function layerFig(B) {
+    const bands = { l: null, r: null }, parts = []; let cur = null, legend = '';
+    B.forEach((raw) => {
+      const l = raw.trim(); if (!l) return; let m;
+      if ((m = l.match(/^帯([左右])[:：]\s*(.*)/))) { cur = { k: 'band', t: m[2], chips: [] }; bands[m[1] === '左' ? 'l' : 'r'] = cur; }
+      else if ((m = l.match(/^層[:：]\s*(.*)/))) { const ps = m[1].split('|').map((x) => x.trim()); cur = { k: 'layer', t: ps[0] || '', sub: ps[1] || '', c: ps[2] || '', rows: [[]], ex: [] }; parts.push(cur); }
+      else if ((m = l.match(/^矢[:：]\s*(.*)/))) { parts.push({ k: 'arrow', t: m[1] }); cur = null; }
+      else if ((m = l.match(/^凡例[:：]\s*(.*)/))) { legend = m[1]; }
+      else if ((m = l.match(/^例外[:：]\s*(.*)/))) { if (cur && cur.k === 'layer') cur.ex.push(m[1]); }
+      else if (l === '改行') { if (cur && cur.k === 'layer') cur.rows.push([]); }
+      else if (l.charAt(0) === '-' && cur) {
+        const ps = l.replace(/^-\s*/, '').split('|').map((x) => x.trim()), it = { t: ps.shift() || '', d: '', ds: false, tg: '' };
+        ps.forEach((p, i) => { if (p === '破') it.ds = true; else if (/^札[:：]/.test(p)) it.tg = p.replace(/^札[:：]\s*/, ''); else if (!it.d && i === 0) it.d = p; else it.d += (it.d ? '／' : '') + p; });
+        if (cur.k === 'band') cur.chips.push(it); else cur.rows[cur.rows.length - 1].push(it);
+      }
+    });
+    const tg = (s) => (s ? '<i class="dm-tg">' + inl(s) + '</i>' : '');
+    const band = (b) => '<div class="dm-lband"><h4>' + inl(b.t) + '</h4>' + b.chips.map((c) => '<div class="dm-lchip"><b>' + inl(c.t) + '</b>' + inl(c.d) + '</div>').join('') + '</div>';
+    const CC = { '緑': 'gr', '青': 'bl', '灰': 'gy' };
+    const main = parts.map((p) => {
+      if (p.k === 'arrow') return '<div class="dm-lar">▼ ' + inl(p.t) + '</div>';
+      return '<div class="dm-lyr ' + (CC[p.c] || 'gy') + '"><h3>' + inl(p.t) + (p.sub ? '<small>' + inl(p.sub) + '</small>' : '') + '</h3>'
+        + p.rows.filter((r) => r.length).map((r) => '<div class="dm-lr">' + r.map((it) => '<div class="dm-lbx' + (it.ds ? ' ds' : '') + '"><b>' + inl(it.t) + tg(it.tg) + '</b>' + (it.d ? '<span>' + inl(it.d) + '</span>' : '') + '</div>').join('') + '</div>').join('')
+        + p.ex.map((x) => '<div class="dm-lbx ds"><span>例外：' + inl(x) + '</span></div>').join('') + '</div>';
+    }).join('');
+    const cols = (bands.l ? '140px ' : '') + 'minmax(0,1fr)' + (bands.r ? ' 140px' : '');
+    return '<div class="dm-ly"><div class="dm-lg" style="grid-template-columns:' + cols + '">' + (bands.l ? band(bands.l) : '') + '<div class="dm-lys">' + main + '</div>' + (bands.r ? band(bands.r) : '') + '</div>' + (legend ? '<div class="dm-llg">' + inl(legend) + '</div>' : '') + '</div>';
+  }
   function mdToHtml(src) {
     const L = src.split('\n'); let h = '', i = 0, ul = false; const cu = () => { if (ul) { h += '</ul>'; ul = false; } };
     while (i < L.length) {
       const l = L[i];
-      if (l.startsWith('```')) { cu(); const isFig = l.trim() === '```図', bl = []; let b = ''; i++; while (i < L.length && !L[i].startsWith('```')) { b += L[i] + '\n'; bl.push(L[i]); i++; } i++; h += isFig ? fig(bl) : '<pre>' + esc(b) + '</pre>'; continue; }
+      if (l.startsWith('```')) { cu(); const isFig = l.trim() === '```図', isLay = l.trim() === '```層図', bl = []; let b = ''; i++; while (i < L.length && !L[i].startsWith('```')) { b += L[i] + '\n'; bl.push(L[i]); i++; } i++; h += isFig ? fig(bl) : isLay ? layerFig(bl) : '<pre>' + esc(b) + '</pre>'; continue; }
       if (l.startsWith('|') && i + 1 < L.length && /^\|[\s:|-]+\|?$/.test(L[i + 1])) {
         cu(); const hd = l.split('|').slice(1, -1); h += '<table><tr>' + hd.map((c) => '<th>' + inl(c.trim()) + '</th>').join('') + '</tr>'; i += 2;
         while (i < L.length && L[i].startsWith('|')) { h += '<tr>' + L[i].split('|').slice(1, -1).map((c) => '<td>' + inl(c.trim()) + '</td>').join('') + '</tr>'; i++; }
