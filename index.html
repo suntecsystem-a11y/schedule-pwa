@@ -50,6 +50,11 @@ input,select{font-family:inherit;outline:none}
 .topbar{background:var(--primary);color:white;display:flex;align-items:center;padding:env(safe-area-inset-top,0) 16px 0;height:calc(56px + env(safe-area-inset-top,0px));position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .topbar-title{font-size:1.05em;font-weight:700;flex:1}
 .topbar-user{font-size:0.78em;opacity:.85;margin-right:12px}
+.btn-halo-refresh{background:transparent;color:white;width:36px;height:36px;border-radius:999px;font-size:1.05em;display:flex;align-items:center;justify-content:center;flex:none;margin-left:auto;margin-right:6px;cursor:pointer}
+.btn-halo-refresh:hover{background:rgba(255,255,255,.14)}
+.btn-halo-refresh.busy{opacity:.6;pointer-events:none}
+.btn-halo-refresh.busy>*{animation:halo-spin 1s linear infinite}
+@keyframes halo-spin{to{transform:rotate(360deg)}}
 .btn-logout{font-size:0.75em;background:rgba(255,255,255,.2);color:white;border-radius:16px;padding:4px 12px}
 .tab-nav{display:flex;background:white;border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .tab-nav::-webkit-scrollbar{display:none}
@@ -1186,6 +1191,8 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
 <div id="app">
   <div class="topbar">
     <span class="topbar-title">📅 スケジュール管理</span>
+    <!-- HALO の中だけを最新にする（ページは読み直さない。ブラウザの更新だとログインの欄が見えたりホームに戻ったりするため。2026-12-09） -->
+    <button type="button" class="btn-halo-refresh" id="btn-halo-refresh" onclick="haloRefresh()" title="最新にする" aria-label="最新にする"><span>🔄</span></button>
     <span class="topbar-user" id="topbar-user"></span>
     <button class="btn-logout" onclick="doLogout()">ログアウト</button>
   </div>
@@ -1860,6 +1867,8 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
           <select id="ev-approver" onchange="onApproverChange()" style="width:100%;padding:8px;border:1.5px solid var(--border);border-radius:8px;font-size:0.88em;font-family:inherit;background:white;color:var(--text)">
             <option value="">選択してください</option>
           </select>
+          <!-- 休日出勤は承認者を選ばず、役員全員に承認依頼が届く（2026-12-09） -->
+          <div id="ev-approver-all" style="display:none;font-size:0.85em;color:var(--text2);padding:4px 0">役員全員に承認依頼が届きます（どなたか1人が承認・却下すると決まります）</div>
         </div>
       </div>
       <!-- 在宅申請理由（在宅選択時のみ表示） -->
@@ -2394,7 +2403,7 @@ ja:{
 'common.error':'エラーが発生しました','common.timeout':'⚠️ 通信がタイムアウトしました',
 // 種別
 'type.room':'会議室','type.meeting':'打ち合わせ','type.out':'外出','type.trip':'出張',
-'type.leave':'休暇','type.rest':'休み','type.early':'早退','type.remote':'在宅','type.visit':'来社','type.work':'作業','type.other':'その他','type.holidaywork':'休日出勤','ev.hw.newbuilding':'新棟を利用しますか？','ev.hw.yes':'はい','ev.hw.no':'いいえ','ev.hw.newbuilding.required':'新棟を利用するか（はい・いいえ）を選んでください','ev.hw.notholiday':'この日は休日ではないため、休日出勤は登録できません','ev.outing.place':'外出先','ev.outing.none':'選ばない','detail.newbuilding':'新棟の利用','detail.outing.place':'外出先',
+'type.leave':'休暇','type.rest':'休み','type.early':'早退','type.remote':'在宅','type.visit':'来社','type.work':'作業','type.other':'その他','type.holidaywork':'休日出勤','ev.hw.newbuilding':'新棟を利用しますか？','ev.hw.yes':'はい','ev.hw.no':'いいえ','ev.hw.newbuilding.required':'新棟を利用するか（はい・いいえ）を選んでください','ev.hw.notholiday':'この日は休日ではないため、休日出勤は登録できません','ev.approver.hw':'承認者','ev.approver.hw.all':'役員全員に承認依頼が届きます（どなたか1人が承認・却下すると決まります）','refresh.btn':'最新にする','refresh.done':'最新にしました','refresh.fail':'一部を読み込めませんでした。もう一度お試しください','ev.outing.place':'外出先','ev.outing.none':'選ばない','detail.newbuilding':'新棟の利用','detail.outing.place':'外出先',
 'type.busy':'会議中','type.present':'在席','type.lunch':'休憩中','team.lunch.until':'{t}まで',
 // ホーム
 'home.today.schedule':'📅 今日の予定','home.room.avail':'🏢 会議室の空き',
@@ -2812,7 +2821,7 @@ vi:{
 'common.offline.short':'📵 Ngoại tuyến',
 'common.error':'Đã xảy ra lỗi','common.timeout':'⚠️ Kết nối quá thời gian',
 'type.room':'Phòng họp','type.meeting':'Họp','type.out':'Ra ngoài','type.trip':'Công tác',
-'type.leave':'Nghỉ phép','type.rest':'Nghỉ','type.early':'Về sớm','type.remote':'Tại nhà','type.visit':'Đến công ty','type.work':'Công việc','type.other':'Khác','type.holidaywork':'Làm ngày nghỉ','ev.hw.newbuilding':'Có sử dụng tòa nhà mới không?','ev.hw.yes':'Có','ev.hw.no':'Không','ev.hw.newbuilding.required':'Vui lòng chọn có sử dụng tòa nhà mới hay không','ev.hw.notholiday':'Ngày này không phải ngày nghỉ nên không thể đăng ký làm ngày nghỉ','ev.outing.place':'Nơi đi','ev.outing.none':'Không chọn','detail.newbuilding':'Tòa nhà mới','detail.outing.place':'Nơi đi',
+'type.leave':'Nghỉ phép','type.rest':'Nghỉ','type.early':'Về sớm','type.remote':'Tại nhà','type.visit':'Đến công ty','type.work':'Công việc','type.other':'Khác','type.holidaywork':'Làm ngày nghỉ','ev.hw.newbuilding':'Có sử dụng tòa nhà mới không?','ev.hw.yes':'Có','ev.hw.no':'Không','ev.hw.newbuilding.required':'Vui lòng chọn có sử dụng tòa nhà mới hay không','ev.hw.notholiday':'Ngày này không phải ngày nghỉ nên không thể đăng ký làm ngày nghỉ','ev.approver.hw':'Người phê duyệt','ev.approver.hw.all':'Yêu cầu phê duyệt được gửi đến tất cả ban giám đốc (chỉ cần một người phê duyệt hoặc từ chối)','refresh.btn':'Cập nhật','refresh.done':'Đã cập nhật','refresh.fail':'Không tải được một phần. Vui lòng thử lại','ev.outing.place':'Nơi đi','ev.outing.none':'Không chọn','detail.newbuilding':'Tòa nhà mới','detail.outing.place':'Nơi đi',
 'type.busy':'Đang họp','type.present':'Có mặt','type.lunch':'Nghỉ trưa','team.lunch.until':'đến {t}',
 'home.today.schedule':'📅 Lịch hôm nay','home.room.avail':'🏢 Phòng họp trống',
 'home.car.avail':'🚗 Xe trống (hôm nay)','home.notice':'📢 Thông báo',
@@ -3210,7 +3219,7 @@ ne:{
 'common.offline.short':'📵 अफलाइन',
 'common.error':'त्रुटि भयो','common.timeout':'⚠️ जडान समय सकियो',
 'type.room':'बैठक कोठा','type.meeting':'बैठक','type.out':'बाहिर','type.trip':'व्यापार यात्रा',
-'type.leave':'बिदा','type.rest':'आराम','type.early':'चाँडै घर','type.remote':'घरबाट काम','type.visit':'कार्यालय भ्रमण','type.work':'काम','type.other':'अन्य','type.holidaywork':'बिदाको दिन काम','ev.hw.newbuilding':'नयाँ भवन प्रयोग गर्नुहुन्छ?','ev.hw.yes':'हो','ev.hw.no':'होइन','ev.hw.newbuilding.required':'नयाँ भवन प्रयोग गर्ने कि नगर्ने छान्नुहोस्','ev.hw.notholiday':'यो दिन बिदा होइन, त्यसैले बिदाको दिन काम दर्ता गर्न सकिँदैन','ev.outing.place':'बाहिर जाने ठाउँ','ev.outing.none':'नछान्ने','detail.newbuilding':'नयाँ भवन','detail.outing.place':'बाहिर जाने ठाउँ',
+'type.leave':'बिदा','type.rest':'आराम','type.early':'चाँडै घर','type.remote':'घरबाट काम','type.visit':'कार्यालय भ्रमण','type.work':'काम','type.other':'अन्य','type.holidaywork':'बिदाको दिन काम','ev.hw.newbuilding':'नयाँ भवन प्रयोग गर्नुहुन्छ?','ev.hw.yes':'हो','ev.hw.no':'होइन','ev.hw.newbuilding.required':'नयाँ भवन प्रयोग गर्ने कि नगर्ने छान्नुहोस्','ev.hw.notholiday':'यो दिन बिदा होइन, त्यसैले बिदाको दिन काम दर्ता गर्न सकिँदैन','ev.approver.hw':'स्वीकृतकर्ता','ev.approver.hw.all':'सबै निर्देशकहरूलाई स्वीकृति अनुरोध पठाइन्छ (कुनै एक जनाले स्वीकृत वा अस्वीकृत गरेपछि निर्णय हुन्छ)','refresh.btn':'अद्यावधिक गर्नुहोस्','refresh.done':'अद्यावधिक भयो','refresh.fail':'केही भाग लोड गर्न सकिएन। फेरि प्रयास गर्नुहोस्','ev.outing.place':'बाहिर जाने ठाउँ','ev.outing.none':'नछान्ने','detail.newbuilding':'नयाँ भवन','detail.outing.place':'बाहिर जाने ठाउँ',
 'type.busy':'बैठकमा','type.present':'उपस्थित','type.lunch':'खाना विश्राम','team.lunch.until':'{t} सम्म',
 'home.today.schedule':'📅 आजको तालिका','home.room.avail':'🏢 खाली कोठा',
 'home.car.avail':'🚗 खाली गाडी (आज)','home.notice':'📢 सूचना',
@@ -3586,6 +3595,7 @@ function applyLanguage(lang){
   document.title=t('app.title');
   // サイドバーロゴはHALO（ブランド名なので言語切替で上書きしない）
   document.querySelector('.topbar-title').textContent='📅 '+t('app.title');
+  const _hrb=document.getElementById('btn-halo-refresh');if(_hrb){_hrb.title=t('refresh.btn');_hrb.setAttribute('aria-label',t('refresh.btn'));}
   _applyNavLabels();
   document.querySelectorAll('.btn-logout').forEach(b=>b.textContent=t('nav.logout'));
   document.querySelectorAll('.sidebar-logout-btn').forEach(b=>{const lbl=b.querySelector('.sidebar-logout-label');if(lbl)lbl.textContent=t('nav.logout');b.title=t('nav.logout')});
@@ -3658,6 +3668,7 @@ function applyLanguage(lang){
   const _erdl=document.getElementById('rental-dates-label');if(_erdl)_erdl.textContent=t('ev.rental.dates');
   const _eral=document.getElementById('ev-rental-allday-label');if(_eral)_eral.textContent=t('ev.allday');
   const _eapl=document.getElementById('ev-approver-label');if(_eapl)_eapl.innerHTML=t('ev.approver')+' <span style="color:#e53935;font-size:0.8em">'+t('ev.approver.required')+'</span>';
+  const _eaa=document.getElementById('ev-approver-all');if(_eaa)_eaa.textContent=t('ev.approver.hw.all');
   const _emo=document.getElementById('ev-memo');if(_emo)_emo.placeholder=t('ev.memo');
   const _ebd=document.getElementById('btn-delete');if(_ebd)_ebd.textContent=t('ev.delete');
   const _ebs=document.getElementById('btn-save-event');if(_ebs)_ebs.textContent=t('common.save');
@@ -6972,6 +6983,45 @@ function switchTab(tab, btn){
   }
 }
 
+// HALO の更新ボタン（2026-12-09 ユーザー要望）。ページを読み直さずに、予定・お知らせ・今のタブの中身を取り直して描き直す。
+// ブラウザの更新ボタンだと、ログインの欄が一瞬見えたり、ホームに戻ったりするため。タブを開いた回数（_logTabView）は数えない
+let _haloRefreshing=false;
+async function haloRefresh(){
+  if(_haloRefreshing||!currentUser) return;
+  _haloRefreshing=true;
+  const btn=document.getElementById('btn-halo-refresh'); if(btn) btn.classList.add('busy');
+  const tab=_currentTab;
+  const jobs=[
+    loadEvents({force:true,quiet:true,...(tab!=='calendar'?{centerDate:new Date()}:{})}),
+    checkApprovalNotifs(),
+  ];
+  if(tab==='home') jobs.push(loadNotices(), loadPlaces(true));
+  if(tab==='team') jobs.push(loadPlaces(true), loadLunch(true));
+  if(tab==='mypage'){ _bentoNeedReload=true; if(carAllowed()) jobs.push(loadCarData({force:true})); }
+  if(tab==='rooms') jobs.push(loadRentalMasters().catch(()=>{}));
+  if(tab==='tasks'&&_tk.loaded) jobs.push(tkLoad(undefined,true,true));
+  let failed=false;
+  try{ (await Promise.allSettled(jobs)).forEach(r=>{ if(r.status==='rejected') failed=true; }); }catch(e){ failed=true; }
+  if(_currentTab===tab){
+    try{
+      if(tab==='home'){ renderHome(); renderHomeDayWidgets(); renderHomeMyPlace(); }
+      else if(tab==='calendar') renderCalendar();
+      else if(tab==='team') renderTeam();
+      else if(tab==='mypage') renderMyPage();
+      else if(tab==='rooms'){ renderRoomTimeline(); renderFacility(); try{ renderDevices(); renderFacMine(); renderFacAvail(); renderFacGrid(); }catch(e){} _facLoadCar(); }
+      else if(tab==='apply') renderApplyTab();
+      else if(tab==='keiei') renderKeieiTab();
+      else if(tab==='devstatus') renderDevStatusTab(true);
+      else if(tab==='admin') loadAdminUsers();
+      else if(tab==='elearning'&&!window._elQuizState) loadElearningCourses();
+    }catch(e){ console.warn('[更新] 描き直せませんでした',e); failed=true; }
+  }
+  updateNotifBadge();
+  if(btn) btn.classList.remove('busy');
+  _haloRefreshing=false;
+  showToast(failed?t('refresh.fail'):t('refresh.done'));
+}
+
 // ===== カレンダー =====
 function switchView(v,btn){ calView=v; document.querySelectorAll('.view-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderCalendar() }
 async function navCal(dir){
@@ -9771,7 +9821,7 @@ function copyEvent(id){
 function _needsApproverFor(type){
   if(!currentUser) return false;
   if(!APPROVAL_TYPES.includes(type)) return false;
-  if(type===HOLIDAY_WORK) return !isExecUser(currentUser); // 休日出勤は役員以外の全員（主任・所長も）。役員本人は承認なし（2026-12-09）
+  if(type===HOLIDAY_WORK) return false; // 休日出勤は承認者を選ばず、役員全員に届く（役員本人は承認なし。2026-12-09）
   const role=currentUser.role;
   return (!role || role==='一般' || (type==='在宅' && role==='主任'));
 }
@@ -9805,7 +9855,13 @@ function onTypeChange(){
     document.getElementById('rental-purpose-row').style.display=isRental&&selectedRentals.length?'flex':'none';
   }
   const needsApprover=_needsApproverFor(typ);
-  document.getElementById('approver-row').style.display=needsApprover?'flex':'none';
+  // 休日出勤（役員以外）は、選ぶ欄の代わりに「役員全員に届く」と出す（2026-12-09）
+  const hwAll=typ===HOLIDAY_WORK&&!isExecUser(currentUser);
+  document.getElementById('approver-row').style.display=needsApprover||hwAll?'flex':'none';
+  document.getElementById('ev-approver').style.display=hwAll?'none':'';
+  document.getElementById('ev-approver-all').style.display=hwAll?'block':'none';
+  const _apl=document.getElementById('ev-approver-label');
+  if(_apl)_apl.innerHTML=hwAll?esc(t('ev.approver.hw')):t('ev.approver')+' <span style="color:#e53935;font-size:0.8em">'+t('ev.approver.required')+'</span>';
   if(needsApprover)renderApproverSelect(typ);
   document.getElementById('remote-reason-row').style.display=typ==='在宅'?'flex':'none';
   document.getElementById('outing-place-row').style.display=typ==='外出'?'flex':'none';
