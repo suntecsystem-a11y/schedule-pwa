@@ -434,6 +434,7 @@ body[data-tab="chat"] .fab{display:none!important}
 .status-会議中{background:#e8eaf6;color:#1a237e}
 .status-休み{background:#fbe9e7;color:#bf360c}
 .status-在席{background:#f5f5f5;color:#616161}
+.status-休日出勤{background:#efebe9;color:#4e342e}
 .status-来社{background:#e0f2f1;color:#004d40}
 .status-休憩中{background:#efebe9;color:#4e342e}
 
@@ -1112,7 +1113,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <link rel="stylesheet" id="hn-tabler" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
-<link rel="stylesheet" href="halo-design.css?v=17">
+<link rel="stylesheet" href="halo-design.css?v=18">
 </head>
 <body>
 <script>/* 新デザインを当てる。この端末だけ前の見た目に戻すときは localStorage の halo_old_design を '1' にする */try{if(localStorage.getItem('halo_old_design')!=='1')document.body.classList.add('hn')}catch(e){document.body.classList.add('hn')}try{var _fs={l:'17.5px',xl:'19px'}[localStorage.getItem('sch_font_size')];if(_fs)document.body.style.fontSize=_fs}catch(e){}</script>
@@ -1662,7 +1663,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
       <div class="ev-row" id="date-single-row">
         <div class="ev-row-icon">📅</div>
         <div class="ev-row-content">
-          <input type="date" id="ev-date" oninput="checkRoomConflict();renderPeopleSchedule();checkParticipantConflicts();syncRentalDates()">
+          <input type="date" id="ev-date" oninput="checkRoomConflict();renderPeopleSchedule();checkParticipantConflicts();syncRentalDates();onEvDateChangeHw()">
         </div>
       </div>
       <div class="ev-row" id="date-range-row" style="display:none">
@@ -1672,7 +1673,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
             <div class="ev-date-block"><span id="date-start-label">出発日</span><span class="ev-date-sep" style="visibility:hidden">〜</span><span id="date-end-label">帰社日</span></div>
           </div>
           <div class="ev-date-block">
-            <input type="date" id="ev-start-date" oninput="renderPeopleSchedule();checkParticipantConflicts();syncRentalDates()">
+            <input type="date" id="ev-start-date" oninput="renderPeopleSchedule();checkParticipantConflicts();syncRentalDates();onEvDateChangeHw()">
             <span class="ev-date-sep">〜</span>
             <input type="date" id="ev-end-date" oninput="renderPeopleSchedule();checkParticipantConflicts();syncRentalDates()">
           </div>
@@ -1824,6 +1825,33 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
         </div>
       </div>
       <div id="evcar-panel" style="display:none;padding:4px 16px 12px 52px;border-bottom:1px solid #f0f0f0"></div>
+      <!-- 外出先（外出のときだけ。選ばなくてよい。2026-12-09） -->
+      <div class="ev-row" id="outing-place-row" style="display:none">
+        <div class="ev-row-icon">📍</div>
+        <div class="ev-row-content">
+          <div class="ev-row-label" id="ev-outing-place-label">外出先</div>
+          <select id="ev-outing-place" style="width:100%;padding:8px;border:1.5px solid var(--border);border-radius:8px;font-size:0.88em;font-family:inherit;background:white;color:var(--text)">
+            <option value="">選ばない</option>
+            <option value="大黒">大黒</option>
+            <option value="FLCSU工事">FLCSU工事</option>
+          </select>
+        </div>
+      </div>
+      <!-- 休日出勤：休日ではない日のお知らせと、新棟を利用するか（必須。2026-12-09） -->
+      <div class="ev-row" id="hw-notholiday-row" style="display:none">
+        <div class="ev-row-icon">⚠️</div>
+        <div class="ev-row-content" id="hw-notholiday-text" style="font-size:0.85em;color:#c62828">この日は休日ではないため、休日出勤は登録できません</div>
+      </div>
+      <div class="ev-row" id="newbuilding-row" style="display:none">
+        <div class="ev-row-icon">🏢</div>
+        <div class="ev-row-content">
+          <div class="ev-row-label" id="ev-newbuilding-label">新棟を利用しますか？ <span style="color:#e53935;font-size:0.8em">（必須）</span></div>
+          <div style="display:flex;gap:18px;font-size:0.92em">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="ev-newbuilding" value="はい" onchange="updateSaveButtonState()" style="width:auto"><span id="ev-newbuilding-yes">はい</span></label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="ev-newbuilding" value="いいえ" onchange="updateSaveButtonState()" style="width:auto"><span id="ev-newbuilding-no">いいえ</span></label>
+          </div>
+        </div>
+      </div>
       <!-- 承認者選択（一般ユーザーの外出・出張・在宅時） -->
       <div class="ev-row" id="approver-row" style="display:none">
         <div class="ev-row-icon">👤</div>
@@ -2103,7 +2131,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
 
 <div class="toast" id="toast" role="alert" aria-live="polite"></div>
 
-<script src="approval-rule.js?v=1"></script>
+<script src="approval-rule.js?v=2"></script>
 <script src="jp-holidays.js?v=1"></script>
 <script>
 // ============================================================
@@ -2133,13 +2161,13 @@ const usesRoom = e => ROOM_TYPES.includes(e.type) && !!e.room;
 // ds の日に予約できる会議室。withEvents=true のときは、その日に予約が残っている会議室も含める（表示用）
 const roomsOn = (ds, withEvents) => ROOMS.filter(r => roomOpenOn(r, ds) ||
   (withEvents && events.some(e=>usesRoom(e)&&e.room===r.id&&eventIncludesDate(e,ds))));
-const ALL_TYPES = ['会議室','打ち合わせ','作業','外出','出張','休暇','休み','在宅','来社','その他'];
+const ALL_TYPES = ['会議室','打ち合わせ','作業','外出','出張','休暇','休み','在宅','来社','その他','休日出勤']; // 休日出勤は 2026-12-09（HOLIDAY_WORK は approval-rule.js）
 // 承認フローが必要な種別
-const APPROVAL_TYPES = ['外出', '出張', '在宅', 'その他'];
+const APPROVAL_TYPES = ['外出', '出張', '在宅', 'その他', '休日出勤'];
 const COLOR_PALETTES = {
-  normal: {'会議室':'#9fa8da','外出':'#ffd54f','出張':'#64b5f6','休暇':'#f48fb1','休み':'#ffab91','早退':'#b0bec5','在宅':'#81c784','打ち合わせ':'#ce93d8','来社':'#4db6ac','その他':'#78909c','作業':'#4dd0e1','在席':'#ccc','会議中':'#9fa8da','休憩中':'#bcaaa4'},
-  protanopia: {'会議室':'#90a4ae','外出':'#ffb74d','出張':'#42a5f5','休暇':'#7e57c2','休み':'#ff8a65','早退':'#b0bec5','在宅':'#26c6da','打ち合わせ':'#ab47bc','来社':'#26a69a','その他':'#78909c','作業':'#fdd835','在席':'#ccc','会議中':'#90a4ae','休憩中':'#a1887f'},
-  tritanopia: {'会議室':'#e57373','外出':'#a1887f','出張':'#4db6ac','休暇':'#f06292','休み':'#ff8a65','早退':'#b0bec5','在宅':'#66bb6a','打ち合わせ':'#ba68c8','来社':'#009688','その他':'#78909c','作業':'#ffb74d','在席':'#ccc','会議中':'#e57373','休憩中':'#bcaaa4'},
+  normal: {'会議室':'#9fa8da','外出':'#ffd54f','出張':'#64b5f6','休暇':'#f48fb1','休み':'#ffab91','早退':'#b0bec5','在宅':'#81c784','打ち合わせ':'#ce93d8','来社':'#4db6ac','その他':'#78909c','作業':'#4dd0e1','休日出勤':'#8d6e63','在席':'#ccc','会議中':'#9fa8da','休憩中':'#bcaaa4'},
+  protanopia: {'会議室':'#90a4ae','外出':'#ffb74d','出張':'#42a5f5','休暇':'#7e57c2','休み':'#ff8a65','早退':'#b0bec5','在宅':'#26c6da','打ち合わせ':'#ab47bc','来社':'#26a69a','その他':'#78909c','作業':'#fdd835','休日出勤':'#8d6e63','在席':'#ccc','会議中':'#90a4ae','休憩中':'#a1887f'},
+  tritanopia: {'会議室':'#e57373','外出':'#a1887f','出張':'#4db6ac','休暇':'#f06292','休み':'#ff8a65','早退':'#b0bec5','在宅':'#66bb6a','打ち合わせ':'#ba68c8','来社':'#009688','その他':'#78909c','作業':'#ffb74d','休日出勤':'#8d6e63','在席':'#ccc','会議中':'#e57373','休憩中':'#bcaaa4'},
 };
 let colorMode = localStorage.getItem('sch_color_mode') || 'normal';
 const STATUS_COLOR = {...COLOR_PALETTES.normal};
@@ -2154,7 +2182,7 @@ function applyColorMode(mode) {
 Object.assign(STATUS_COLOR, COLOR_PALETTES[colorMode] || COLOR_PALETTES.normal);
 const MULTIDAY_TYPES = ['出張','休暇','休み','在宅'];
 const TIMED_TYPES    = ['会議室','打ち合わせ','外出','来社'];
-const ALLDAY_TOGGLE_TYPES = ['出張','休暇','在宅','外出'];
+const ALLDAY_TOGGLE_TYPES = ['出張','休暇','在宅','外出','休日出勤']; // 休日出勤は終日でも1日だけ（applyAlldayLayout・doSaveEvent）
 const RENTAL_TYPES = ['外出','出張','在宅','その他'];
 // 写真アップロード用GAS（既存のアルコールチェッカーと共用）
 const PHOTO_GAS_URL  = 'https://schedule-worker.suntec-halo.workers.dev/photo';
@@ -2357,7 +2385,7 @@ ja:{
 'common.error':'エラーが発生しました','common.timeout':'⚠️ 通信がタイムアウトしました',
 // 種別
 'type.room':'会議室','type.meeting':'打ち合わせ','type.out':'外出','type.trip':'出張',
-'type.leave':'休暇','type.rest':'休み','type.early':'早退','type.remote':'在宅','type.visit':'来社','type.work':'作業','type.other':'その他',
+'type.leave':'休暇','type.rest':'休み','type.early':'早退','type.remote':'在宅','type.visit':'来社','type.work':'作業','type.other':'その他','type.holidaywork':'休日出勤','ev.hw.newbuilding':'新棟を利用しますか？','ev.hw.yes':'はい','ev.hw.no':'いいえ','ev.hw.newbuilding.required':'新棟を利用するか（はい・いいえ）を選んでください','ev.hw.notholiday':'この日は休日ではないため、休日出勤は登録できません','ev.outing.place':'外出先','ev.outing.none':'選ばない','detail.newbuilding':'新棟の利用','detail.outing.place':'外出先',
 'type.busy':'会議中','type.present':'在席','type.lunch':'休憩中','team.lunch.until':'{t}まで',
 // ホーム
 'home.today.schedule':'📅 今日の予定','home.room.avail':'🏢 会議室の空き',
@@ -2775,7 +2803,7 @@ vi:{
 'common.offline.short':'📵 Ngoại tuyến',
 'common.error':'Đã xảy ra lỗi','common.timeout':'⚠️ Kết nối quá thời gian',
 'type.room':'Phòng họp','type.meeting':'Họp','type.out':'Ra ngoài','type.trip':'Công tác',
-'type.leave':'Nghỉ phép','type.rest':'Nghỉ','type.early':'Về sớm','type.remote':'Tại nhà','type.visit':'Đến công ty','type.work':'Công việc','type.other':'Khác',
+'type.leave':'Nghỉ phép','type.rest':'Nghỉ','type.early':'Về sớm','type.remote':'Tại nhà','type.visit':'Đến công ty','type.work':'Công việc','type.other':'Khác','type.holidaywork':'Làm ngày nghỉ','ev.hw.newbuilding':'Có sử dụng tòa nhà mới không?','ev.hw.yes':'Có','ev.hw.no':'Không','ev.hw.newbuilding.required':'Vui lòng chọn có sử dụng tòa nhà mới hay không','ev.hw.notholiday':'Ngày này không phải ngày nghỉ nên không thể đăng ký làm ngày nghỉ','ev.outing.place':'Nơi đi','ev.outing.none':'Không chọn','detail.newbuilding':'Tòa nhà mới','detail.outing.place':'Nơi đi',
 'type.busy':'Đang họp','type.present':'Có mặt','type.lunch':'Nghỉ trưa','team.lunch.until':'đến {t}',
 'home.today.schedule':'📅 Lịch hôm nay','home.room.avail':'🏢 Phòng họp trống',
 'home.car.avail':'🚗 Xe trống (hôm nay)','home.notice':'📢 Thông báo',
@@ -3173,7 +3201,7 @@ ne:{
 'common.offline.short':'📵 अफलाइन',
 'common.error':'त्रुटि भयो','common.timeout':'⚠️ जडान समय सकियो',
 'type.room':'बैठक कोठा','type.meeting':'बैठक','type.out':'बाहिर','type.trip':'व्यापार यात्रा',
-'type.leave':'बिदा','type.rest':'आराम','type.early':'चाँडै घर','type.remote':'घरबाट काम','type.visit':'कार्यालय भ्रमण','type.work':'काम','type.other':'अन्य',
+'type.leave':'बिदा','type.rest':'आराम','type.early':'चाँडै घर','type.remote':'घरबाट काम','type.visit':'कार्यालय भ्रमण','type.work':'काम','type.other':'अन्य','type.holidaywork':'बिदाको दिन काम','ev.hw.newbuilding':'नयाँ भवन प्रयोग गर्नुहुन्छ?','ev.hw.yes':'हो','ev.hw.no':'होइन','ev.hw.newbuilding.required':'नयाँ भवन प्रयोग गर्ने कि नगर्ने छान्नुहोस्','ev.hw.notholiday':'यो दिन बिदा होइन, त्यसैले बिदाको दिन काम दर्ता गर्न सकिँदैन','ev.outing.place':'बाहिर जाने ठाउँ','ev.outing.none':'नछान्ने','detail.newbuilding':'नयाँ भवन','detail.outing.place':'बाहिर जाने ठाउँ',
 'type.busy':'बैठकमा','type.present':'उपस्थित','type.lunch':'खाना विश्राम','team.lunch.until':'{t} सम्म',
 'home.today.schedule':'📅 आजको तालिका','home.room.avail':'🏢 खाली कोठा',
 'home.car.avail':'🚗 खाली गाडी (आज)','home.notice':'📢 सूचना',
@@ -3460,7 +3488,7 @@ function t(key,params){
   return s.replace(/\{(\w+)\}/g,(_,k)=>params[k]!=null?params[k]:_);
 }
 function tType(type){
-  const m={'会議室':'type.room','打ち合わせ':'type.meeting','外出':'type.out','出張':'type.trip','休暇':'type.leave','休み':'type.rest','早退':'type.early','在宅':'type.remote','来社':'type.visit','作業':'type.work','その他':'type.other','会議中':'type.busy','在席':'type.present','休憩中':'type.lunch','退勤':'kot.out'};
+  const m={'会議室':'type.room','打ち合わせ':'type.meeting','外出':'type.out','出張':'type.trip','休暇':'type.leave','休み':'type.rest','早退':'type.early','在宅':'type.remote','来社':'type.visit','作業':'type.work','その他':'type.other','休日出勤':'type.holidaywork','会議中':'type.busy','在席':'type.present','休憩中':'type.lunch','退勤':'kot.out'};
   return m[type]?t(m[type]):type;
 }
 function tDow(i){return[t('common.mon'),t('common.tue'),t('common.wed'),t('common.thu'),t('common.fri'),t('common.sat'),t('common.sun')][i];}
@@ -3631,7 +3659,7 @@ function applyLanguage(lang){
   const _gcw=document.getElementById('general-conflict-warn');if(_gcw)_gcw.textContent=t('ev.general.conflict');
   // 種別select
   const _evt=document.getElementById('ev-type');
-  if(_evt){const cv=_evt.value;_evt.innerHTML=['会議室','打ち合わせ','外出','出張','休暇','在宅','来社','その他'].map(v=>`<option value="${v}">${TYPE_ICON[v]||''} ${tType(v)}</option>`).join('');_evt.value=cv;}
+  if(_evt){const cv=_evt.value;_evt.innerHTML=['会議室','打ち合わせ','外出','出張','休暇','在宅','来社','その他'].map(v=>`<option value="${v}">${TYPE_ICON[v]||''} ${tType(v)}</option>`).join('');_syncHwOption(cv);_evt.value=cv;}
   // 繰り返しselect
   const _evr=document.getElementById('ev-repeat');
   if(_evr){const cv=_evr.value;_evr.innerHTML=`<option value="">${t('ev.repeat.none')}</option><option value="daily">${t('ev.repeat.daily')}</option><option value="weekday">${t('ev.repeat.weekday')}</option><option value="weekly">${t('ev.repeat.weekly')}</option><option value="weekly_nohol">${t('ev.repeat.weekly_nohol')}</option><option value="monthly">${t('ev.repeat.monthly')}</option>`;_evr.value=cv;}
@@ -3843,7 +3871,7 @@ function uid(){ return 'e'+Date.now()+Math.random().toString(36).slice(2,6) }
 // "HH:MM" → 分数値（時刻比較用）
 function timeToMins(t){ if(!t) return 0; const[h,m]=(t+':0').split(':'); return +h*60+(+m||0) }
 function userName(id){ return USERS.find(u=>u.id===id)?.name || id }
-const TYPE_ICON = {会議室:'🏢',外出:'🚶',出張:'✈️',休暇:'🌴',在宅:'🏠',打ち合わせ:'💬',来社:'🤝',その他:'📱',作業:'🛠️'};
+const TYPE_ICON = {会議室:'🏢',外出:'🚶',出張:'✈️',休暇:'🌴',在宅:'🏠',打ち合わせ:'💬',来社:'🤝',その他:'📱',作業:'🛠️',休日出勤:'🏭'};
 function typeIcon(t){ return TYPE_ICON[t]||'📌' }
 function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200) }
 // 国民の祝日 jpNationalHolidays(年)・短い祝日名 shortHolName は jp-holidays.js（HALO Lite と共通。2026-12-04）
@@ -3878,8 +3906,8 @@ function isShunin(user){
 // 承認の決まり（APPROVAL_DEPT_ALIAS・canApproveFor・approverCandidates）は approval-rule.js（申請アプリ・Lite と共通。2026-12-04）
 
 // currentUserが申請者(applicantDept)の承認者になれるか判定（主任不在部署の委譲・管理者の全部署承認を考慮）
-function canApproveDept(applicantDept, designatedApprover) {
-  return canApproveFor(currentUser, applicantDept, designatedApprover);
+function canApproveDept(applicantDept, designatedApprover, evType) {
+  return canApproveFor(currentUser, applicantDept, designatedApprover, evType);
 }
 
 // 自分が承認すべき「申請中」イベントを返す
@@ -3890,7 +3918,7 @@ function getPendingApprovals() {
     if (e.userId === currentUser.id) return false; // 自分自身の申請は除外
     const applicant = USERS.find(u => u.id === e.userId);
     if (!applicant) return false;
-    return canApproveDept(applicant.dept, e.approvedBy);
+    return canApproveDept(applicant.dept, e.approvedBy, e.type);
   });
 }
 
@@ -3936,7 +3964,7 @@ function getFiltered(opts){
     if(e.approvalStatus==='否認') return false;
     if(e.approvalStatus==='申請中' && e.userId !== currentUser.id) {
       const applicant = USERS.find(u => u.id === e.userId);
-      if(!applicant || !canApproveDept(applicant.dept, e.approvedBy)) return false;
+      if(!applicant || !canApproveDept(applicant.dept, e.approvedBy, e.type)) return false;
     }
     if(filterPeople.size){
       // 休暇は登録者を除いた参加者に帰属（_isUserInEvent）。他種別は参加者OR登録者
@@ -8127,7 +8155,10 @@ function teamStatusNow(u, ds, nowMins){
   const isTodayDs=ds===fmtDate(new Date());
   const earlyNow=isTodayDs&&isEarlyNow(u.id,nowMins);
   const baseStatus=(yasumiUsers.has(u.id)&&!hasVacEv)?'休み':(earlyNow&&!hasVacEv)?'早退':away?statusBase:inMeeting?'会議中':(statusBase||'在席');
-  const ev=baseStatus==='会議中' ? activeEvs.find(e=>e.type==='会議室') : activeEvs.find(e=>e.type===baseStatus);
+  // 外出は、外出先が大黒の予定を先に見る（下で場所を大黒にする。2026-12-09）
+  const ev=baseStatus==='会議中' ? activeEvs.find(e=>e.type==='会議室')
+    : baseStatus==='外出' ? (activeEvs.find(e=>e.type==='外出'&&e.outingPlace==='大黒')||activeEvs.find(e=>e.type==='外出'))
+    : activeEvs.find(e=>e.type===baseStatus);
   let status=baseStatus, subInfo=ev?.title||'', placeId='', placeText='';
   // 会議（会議室・打ち合わせ・来社）が始まったあとに手で場所を選び直した人は、途中で抜けたとして「在席」＋選んだ場所（2026-11-27）。
   // その会議が終わるまで。次の会議が始まれば、また会議の部屋に出る。HALO Lite（lite.js）も同じ
@@ -8153,6 +8184,9 @@ function teamStatusNow(u, ds, nowMins){
       }
     }
   }
+  // 外出先が大黒の外出（2026-12-09）：その予定の時間は場所を大黒にする。状態は「外出」のまま。
+  // 在席マップは大黒の枠へ（_zmapZone）、場所ごとの一覧・場所の絞り込みも大黒に入る
+  if(baseStatus==='外出' && ev && ev.outingPlace==='大黒'){ placeId='daikoku'; placeText=placeLabel('daikoku'); }
   // 昼休みの時間（新棟の当番表）なら「休憩中」。予定も自分で選んだ外出も無い「在席」の人だけ。場所はそのまま持つ（マップは休憩中のマスへ）
   if(status==='在席'){
     const lEnd=lunchEndNow(u.id, ds, nowMins);
@@ -8482,6 +8516,7 @@ async function _zmapSaveLook(look){
 function _zmapZone(m){
   if(m.kot==='out') return 'taikin'; // 2026-12-08 退勤の打刻のあとは「退勤済み」の枠へ（出張・外出・在宅の人も）
   if(m.status==='休憩中') return 'kyukei'; // 2026-11-17 昼休みの時間は席から「休憩中」のマスへ
+  if(m.status==='外出' && m.placeId==='daikoku') return 'daikoku'; // 外出先が大黒の外出（2026-12-09）
   if(m.placeId==='out' || m.status==='外出') return 'gaishutsu';
   if(m.placeId && PLACES.some(p=>p.id===m.placeId)) return m.placeId;
   if(m.status==='出張') return 'shuccho';
@@ -8613,7 +8648,7 @@ function renderTeamPlaceView(members, d, isHoliday, holName){
   const otherSec=otherRooms.length
     ? sec(t('place.sec.otherroom'), members.filter(m=>m.placeText&&!m.placeId).length, otherRooms.map(r=>row(r, members.filter(m=>m.placeText===r&&!m.placeId))).join(''))
     : '';
-  const away=members.filter(m=>!PLACE_STATUSES.includes(m.baseStatus));
+  const away=members.filter(m=>!PLACE_STATUSES.includes(m.baseStatus)&&m.placeId!=='daikoku'); // 大黒への外出は上の「大黒」に出す（2026-12-09）
   const unset=members.filter(m=>PLACE_STATUSES.includes(m.baseStatus)&&!m.placeId&&!m.placeText);
 
   const header=`<div style="font-size:0.82em;color:var(--text2);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px">
@@ -9560,6 +9595,7 @@ function openAddModal(dateStr, startTime, endTime){
   document.getElementById('ev-rental-purpose').value='';
   document.getElementById('remote-reason-row').style.display='none';
   document.getElementById('ev-remote-reason').value='';
+  _setEvNewBuilding(''); document.getElementById('ev-outing-place').value='';
   if(document.getElementById('rental-search')) document.getElementById('rental-search').value='';
   document.getElementById('people-sched-toggle').style.transform='';
   if(document.getElementById('people-search')) document.getElementById('people-search').value='';
@@ -9576,7 +9612,9 @@ function openEditModal(id){
   if(!canEdit){showToast(t('ev.only.owner'));return}
   editingId=id;selectedRoom=e.room;selectedPeople=new Set(e.people||[]);
   document.getElementById('modal-title-text').textContent=t('ev.edit');
+  _syncHwOption(e.type); // 休日出勤の予定は、選択肢に休日出勤が無いと種類が空になる（2026-12-09）
   document.getElementById('ev-type').value=e.type;
+  _setEvNewBuilding(e.newBuilding||''); document.getElementById('ev-outing-place').value=e.outingPlace||'';
   const isAlldayEvent=ALLDAY_TOGGLE_TYPES.includes(e.type)&&!e.start&&!e.end;
   document.getElementById('ev-allday').checked=isAlldayEvent;updateAlldayToggleVisual();
   document.getElementById('ev-title').value=e.title||'';
@@ -9625,7 +9663,9 @@ function copyEvent(id){
   closeModal('detail-modal-backdrop');
   editingId=null;selectedRoom=e.room;selectedPeople=new Set(e.people||[]);
   document.getElementById('modal-title-text').textContent=t('ev.copy');
+  _syncHwOption(e.type); // 休日出勤をコピーするときも選択肢に出す（日付を休日以外にしたら保存できない）
   document.getElementById('ev-type').value=e.type;
+  _setEvNewBuilding(e.newBuilding||''); document.getElementById('ev-outing-place').value=e.outingPlace||'';
   const isAlldayEvent=ALLDAY_TOGGLE_TYPES.includes(e.type)&&!e.start&&!e.end;
   document.getElementById('ev-allday').checked=isAlldayEvent;updateAlldayToggleVisual();
   document.getElementById('ev-title').value=e.title||'';
@@ -9667,11 +9707,14 @@ function copyEvent(id){
 function _needsApproverFor(type){
   if(!currentUser) return false;
   if(!APPROVAL_TYPES.includes(type)) return false;
+  if(type===HOLIDAY_WORK) return !isExecUser(currentUser); // 休日出勤は役員以外の全員（主任・所長も）。役員本人は承認なし（2026-12-09）
   const role=currentUser.role;
   return (!role || role==='一般' || (type==='在宅' && role==='主任'));
 }
 function onTypeChange(){
   const typ=document.getElementById('ev-type').value;
+  // 休日出勤は1日だけの日付欄を使う。さっきまで期間の欄を使っていたら、その始まりの日を移す（2026-12-09）
+  if(typ===HOLIDAY_WORK){const pd=_evPickedDate();if(pd)document.getElementById('ev-date').value=pd;}
   const isOther=typ==='その他';
   const hasAlldayToggle=ALLDAY_TOGGLE_TYPES.includes(typ);
   const isRoom=ROOM_TYPES.includes(typ);
@@ -9701,6 +9744,12 @@ function onTypeChange(){
   document.getElementById('approver-row').style.display=needsApprover?'flex':'none';
   if(needsApprover)renderApproverSelect(typ);
   document.getElementById('remote-reason-row').style.display=typ==='在宅'?'flex':'none';
+  document.getElementById('outing-place-row').style.display=typ==='外出'?'flex':'none';
+  document.getElementById('newbuilding-row').style.display=typ===HOLIDAY_WORK?'flex':'none';
+  if(typ===HOLIDAY_WORK) document.getElementById('repeat-row').style.display='none';
+  else if(!isOther&&!editingId) document.getElementById('repeat-row').style.display='flex';
+  _syncHwOption(typ);
+  _updateHwNotice();
   updateEvCarRow();
   syncRentalDates();
   updateSaveButtonState();
@@ -9709,6 +9758,59 @@ function onTypeChange(){
   renderPeopleSchedule();checkParticipantConflicts();
 }
 function onAlldayChange(){ updateAlldayToggleVisual(); applyAlldayLayout(); renderPeopleSchedule(); checkParticipantConflicts(); syncRentalDates(); }
+
+// ----- 休日出勤（2026-12-09）-----
+// その人の休日にだけ種類の選択肢に出す。休日＝休日マスタ（231）でその人の拠点が対象の日。
+// マスタには土日も1日ずつ入っていて、本社・茨城だけ休みの土曜（大黒は出勤）もあるので、土日を一律には休日にしない。
+// マスタにまだ1件も無い月だけは、土日を休日とみなす。
+// 拠点は組織名で決める（「大黒製造」が入っていれば大黒、ほかは本社・茨城。弁当予約の対象の決め方と同じ）。
+// Worker（eventsave.js の isHolidayForDept・users.js の holidaySiteOf）と同じ決まり。変えるときは両方
+function _holidaySiteOf(u){ return String((u&&u.dept)||'').indexOf('大黒製造')>=0?'大黒':'本社・茨城'; }
+function _isHolidayFor(u, ds){
+  if(!ds) return false;
+  const all=allHolidays||[];
+  if(!all.some(h=>String(h.date).slice(0,7)===ds.slice(0,7))){ const g=new Date(ds+'T00:00:00').getDay(); return g===0||g===6; }
+  const site=_holidaySiteOf(u);
+  return all.some(h=>{
+    if(h.date!==ds) return false;
+    const sites=[].concat(h.sites||[]).map(String);
+    if(!sites.length) return true;
+    return site==='大黒'?sites.some(x=>x.indexOf('大黒')>=0):sites.some(x=>/本社|茨城/.test(x));
+  });
+}
+// 休日を見る人：新しく入れるときは自分、直すときは予定を入れた人（主任が他人の予定を直すときは、その他人）
+function _evOwner(){
+  if(!editingId) return currentUser;
+  const e=events.find(x=>x.id===editingId);
+  return (e&&USERS.find(u=>String(u.id)===String(e.userId)))||currentUser;
+}
+// 今見えている日付欄の日（1日の欄が出ていればそれ、なければ期間の始まり）
+function _evPickedDate(){
+  const single=document.getElementById('date-single-row').style.display!=='none';
+  return document.getElementById(single?'ev-date':'ev-start-date').value;
+}
+function _evNewBuilding(){ const r=document.querySelector('input[name="ev-newbuilding"]:checked'); return r?r.value:''; }
+function _setEvNewBuilding(v){ document.querySelectorAll('input[name="ev-newbuilding"]').forEach(r=>{ r.checked=r.value===v; }); }
+// 種類の選択肢の「休日出勤」を出し入れする。keepType が休日出勤（選んでいる・直している途中）なら休日でなくても残す（保存は止める）
+function _syncHwOption(keepType){
+  const sel=document.getElementById('ev-type'); if(!sel) return;
+  const want=keepType===HOLIDAY_WORK||sel.value===HOLIDAY_WORK||_isHolidayFor(_evOwner(),_evPickedDate());
+  let opt=[...sel.options].find(o=>o.value===HOLIDAY_WORK);
+  if(want&&!opt){ opt=document.createElement('option'); opt.value=HOLIDAY_WORK; opt.textContent=(TYPE_ICON[HOLIDAY_WORK]||'')+' '+tType(HOLIDAY_WORK); sel.appendChild(opt); }
+  if(!want&&opt) opt.remove();
+}
+function _updateHwNotice(){
+  const typ=document.getElementById('ev-type').value;
+  const show=typ===HOLIDAY_WORK&&!_isHolidayFor(_evOwner(),document.getElementById('ev-date').value);
+  document.getElementById('hw-notholiday-row').style.display=show?'flex':'none';
+  document.getElementById('hw-notholiday-text').textContent=t('ev.hw.notholiday');
+  document.getElementById('ev-newbuilding-label').innerHTML=esc(t('ev.hw.newbuilding'))+' <span style="color:#e53935;font-size:0.8em">'+esc(t('ev.approver.required'))+'</span>';
+  document.getElementById('ev-newbuilding-yes').textContent=t('ev.hw.yes');
+  document.getElementById('ev-newbuilding-no').textContent=t('ev.hw.no');
+  document.getElementById('ev-outing-place-label').textContent=t('ev.outing.place');
+  const op=document.getElementById('ev-outing-place'); if(op&&op.options[0]) op.options[0].textContent=t('ev.outing.none');
+}
+function onEvDateChangeHw(){ _syncHwOption(); _updateHwNotice(); updateSaveButtonState(); }
 
 // ----- 貸出期間を予定の日付に合わせる -----
 // 貸出期間を手で変えるまでは、予定の日付を変えると一緒に変わる（手で変えた後は追従しない）
@@ -9723,7 +9825,7 @@ function _evFormDateRange(){
   const type=document.getElementById('ev-type').value;
   const allday=document.getElementById('ev-allday').checked&&ALLDAY_TOGGLE_TYPES.includes(type);
   const hasToggle=ALLDAY_TOGGLE_TYPES.includes(type);
-  const useRange=allday||(hasToggle&&type==='出張'&&!allday)||(!hasToggle&&MULTIDAY_TYPES.includes(type));
+  const useRange=type!==HOLIDAY_WORK&&(allday||(hasToggle&&type==='出張'&&!allday)||(!hasToggle&&MULTIDAY_TYPES.includes(type)));
   if(!useRange){const d=document.getElementById('ev-date').value;return{start:d,end:d};}
   return{start:document.getElementById('ev-start-date').value,end:document.getElementById('ev-end-date').value};
 }
@@ -9933,7 +10035,11 @@ function applyAlldayLayout(){
   const isBizTrip=typ==='出張'&&!allday;
   document.getElementById('date-range-labels').style.display=isBizTrip?'block':'none';
   document.getElementById('time-labels').style.display=isBizTrip?'block':'none';
-  if(allday){
+  if(allday&&typ===HOLIDAY_WORK){ // 休日出勤は終日でも1日だけ（2026-12-09）
+    document.getElementById('date-single-row').style.display='flex';
+    document.getElementById('date-range-row').style.display='none';
+    document.getElementById('time-row').style.display='none';
+  } else if(allday){
     document.getElementById('date-single-row').style.display='none';
     document.getElementById('date-range-row').style.display='flex';
     document.getElementById('time-row').style.display='none';
@@ -10040,7 +10146,8 @@ function updateSaveButtonState(){
   const btn=document.getElementById('btn-save-event');if(!btn)return;
   const t=document.getElementById('ev-type').value;
   const need=_needsApproverFor(t);
-  const ok=!need||!!document.getElementById('ev-approver')?.value;
+  const ok=(!need||!!document.getElementById('ev-approver')?.value)
+    &&(t!==HOLIDAY_WORK||(!!_evNewBuilding()&&_isHolidayFor(_evOwner(),document.getElementById('ev-date').value)));
   btn.disabled=!ok;
   btn.style.opacity=ok?'1':'0.4';
   btn.style.pointerEvents=ok?'':'none';
@@ -10380,7 +10487,7 @@ async function doSaveEvent(){
   const isOther=type==='その他';
   const allday=!isOther&&document.getElementById('ev-allday').checked&&ALLDAY_TOGGLE_TYPES.includes(type);
   const hasToggle=!isOther&&ALLDAY_TOGGLE_TYPES.includes(type);
-  const useRange=!isOther&&(allday||(hasToggle&&type==='出張'&&!allday)||(!hasToggle&&MULTIDAY_TYPES.includes(type)));
+  const useRange=!isOther&&type!==HOLIDAY_WORK&&(allday||(hasToggle&&type==='出張'&&!allday)||(!hasToggle&&MULTIDAY_TYPES.includes(type)));
   const useSingleDate=!isOther&&!useRange;
   let date,startDate,endDate,start='',end='';
   if(isOther){
@@ -10400,6 +10507,10 @@ async function doSaveEvent(){
     if(useRange&&endDate<startDate){showToast(t('ev.date.order'));return}
     if(showTime&&start&&end&&end<=start&&startDate===endDate){showToast(t('ev.time.order'));return}
   }
+  // 休日出勤（2026-12-09）：その人の休日だけ・新棟を利用するかが必須。最後の判定は Worker（eventsave.js）でも行う
+  if(type===HOLIDAY_WORK&&!_isHolidayFor(_evOwner(),date)){showToast(t('ev.hw.notholiday'));return}
+  const newBuilding=type===HOLIDAY_WORK?_evNewBuilding():'';
+  if(type===HOLIDAY_WORK&&!newBuilding){showToast(t('ev.hw.newbuilding.required'));return}
   if(type==='会議室'&&!selectedRoom){showToast(t('ev.room.required'));return}
   const _useRoom=ROOM_TYPES.includes(type)&&!!selectedRoom;
   if(_useRoom&&!roomsOn(date).some(r=>r.id===selectedRoom)){showToast('この日付では、選んだ会議室を予約できません（11/3以降は新棟の会議室を選んでください）');return}
@@ -10433,11 +10544,12 @@ async function doSaveEvent(){
     rentalStart, rentalEnd, rentalStartTime, rentalEndTime,
     rentalPurpose:selectedRentals.length?document.getElementById('ev-rental-purpose').value.trim():'',
     remoteReason:type==='在宅'?document.getElementById('ev-remote-reason').value.trim():'',
+    newBuilding, outingPlace:type==='外出'?document.getElementById('ev-outing-place').value:'',
     memo:document.getElementById('ev-memo').value.trim(),
     userId:editingId?(events.find(e=>e.id===editingId)?.userId||currentUser.id):currentUser.id,
     selectedApprover,
-    repeat:isOther?'':(document.getElementById('ev-repeat').value||''),
-    repeatEnd:isOther?'':(document.getElementById('ev-repeat-end').value||''),
+    repeat:isOther||type===HOLIDAY_WORK?'':(document.getElementById('ev-repeat').value||''),
+    repeatEnd:isOther||type===HOLIDAY_WORK?'':(document.getElementById('ev-repeat-end').value||''),
   };
   if(evCar!==undefined)ev.car=evCar;
 
@@ -10538,7 +10650,7 @@ function openDetail(id){
   const canApprove = e.approvalStatus === '申請中'
     && e.userId !== currentUser.id
     && !!applicant
-    && canApproveDept(applicant.dept, e.approvedBy);
+    && canApproveDept(applicant.dept, e.approvedBy, e.type);
 
   document.getElementById('detail-content').innerHTML=`
     <div style="margin-bottom:12px"><span style="font-size:2em">${typeIcon(e.type)}</span>
@@ -10552,6 +10664,8 @@ function openDetail(id){
       ${(e.rentals||[]).length?`<tr><td style="color:var(--text2);padding:7px 0">${t('detail.rental')}</td><td>📱 ${(e.rentals||[]).map(r=>typeof r==='string'?r:r.label).join('、')}</td></tr>`:''}
       ${e.rentalStart?`<tr><td style="color:var(--text2);padding:7px 0">${t('ev.rental.dates')}</td><td>${esc(rentalPeriodText(e))}</td></tr>`:''}
       ${e.rentalPurpose?`<tr><td style="color:var(--text2);padding:7px 0">使用目的</td><td>${esc(e.rentalPurpose)}</td></tr>`:''}
+      ${e.type==='休日出勤'&&e.newBuilding?`<tr><td style="color:var(--text2);padding:7px 0">${t('detail.newbuilding')}</td><td>${esc(e.newBuilding)}</td></tr>`:''}
+      ${e.type==='外出'&&e.outingPlace?`<tr><td style="color:var(--text2);padding:7px 0">${t('detail.outing.place')}</td><td>${esc(e.outingPlace)}</td></tr>`:''}
       ${e.remoteReason&&(String(e.userId)===String(currentUser.id)||String(e.approvedBy)===String(currentUser.id)||canApprove)?`<tr><td style="color:var(--text2);padding:7px 0">申請理由</td><td>${esc(e.remoteReason)}</td></tr>`:''}
       ${safeTeamsUrl(e.teamsUrl)?`<tr><td style="color:var(--text2);padding:7px 0">📹 Teams</td><td><a href="${esc(safeTeamsUrl(e.teamsUrl))}" target="_blank" rel="noopener" style="color:var(--primary);font-size:0.9em">会議に参加</a></td></tr>`:''}
       ${e.memo?`<tr><td style="color:var(--text2);padding:7px 0">${t('detail.memo')}</td><td>${esc(e.memo)}</td></tr>`:''}
@@ -10772,7 +10886,7 @@ function closeModal(id){ document.getElementById(id).classList.remove('open'); _
 // ----- 予定入力の下書き（閉じても、直前まで入力していた内容を残す）-----
 // 新しい予定は 'new'、編集はその予定の id ごとに残す。保存できたら消す。ページを読み直すと消える。
 // 車の欄は残さない（車予約は準備中のため）。
-var _EV_DRAFT_IDS=['ev-type','ev-title','ev-date','ev-start-date','ev-end-date','ev-start','ev-end','ev-memo','ev-repeat','ev-repeat-end','ev-rental-start','ev-rental-end','ev-rental-stime','ev-rental-etime','ev-rental-purpose','ev-remote-reason'];
+var _EV_DRAFT_IDS=['ev-type','ev-outing-place','ev-title','ev-date','ev-start-date','ev-end-date','ev-start','ev-end','ev-memo','ev-repeat','ev-repeat-end','ev-rental-start','ev-rental-end','ev-rental-stime','ev-rental-etime','ev-rental-purpose','ev-remote-reason'];
 var _evDrafts={}, _evDraftKey=null, _evDraftBase=null;
 function _evSnap(){
   const v={};
@@ -10784,9 +10898,11 @@ function _evSnap(){
   v.people=[...selectedPeople].sort();
   v.rentals=JSON.parse(JSON.stringify(selectedRentals||[]));
   v.rentalTouched=_rentalDatesTouched;
+  v.newBuilding=_evNewBuilding();
   return v;
 }
 function _evApply(v){
+  _syncHwOption(v['ev-type']); _setEvNewBuilding(v.newBuilding||'');
   _EV_DRAFT_IDS.forEach(id=>{ const el=document.getElementById(id); if(el&&v[id]!==undefined) el.value=v[id]; });
   document.getElementById('ev-allday').checked=!!v.allday; updateAlldayToggleVisual();
   document.getElementById('ev-rental-allday').checked=v.rentalAllday!==false; updateRentalAlldayVisual();
@@ -15434,7 +15550,7 @@ async function initPushNotifications(opts) {
 })();
 </script>
 <script src="peer-memo.js"></script>
-<script src="halo-design.js?v=15"></script>
+<script src="halo-design.js?v=16"></script>
 <script src="devmanage.js?v=3"></script>
 </body>
 </html>

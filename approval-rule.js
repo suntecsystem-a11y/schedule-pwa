@@ -17,22 +17,38 @@ function approvalDept(dept) {
   return APPROVAL_DEPT_ALIAS[dept] || dept;
 }
 
+// 役員か（2026-12-09 休日出勤の承認者のために。タスクの tkIsExec と同じ決まり：部署が「役員」か、役職に下のどれかが入っている）。
+// Worker の users.js の isExecUser と同じにする
+const EXEC_ROLE_WORDS = ['役員', '社長', '副社長', '専務', '常務', '取締役', '監査役'];
+function isExecUser(u) {
+  if (!u) return false;
+  const role = String(u.role || '');
+  return String(u.dept || '').trim() === '役員' || EXEC_ROLE_WORDS.some(k => role.indexOf(k) >= 0);
+}
+
+// 休日出勤（2026-12-09）。その人の休日にだけ入れられる。承認は役員だけ（役員本人は承認なし）
+const HOLIDAY_WORK = '休日出勤';
+
 // approver（{ id, role, dept }）が、applicantDept の人の申請を承認できるか。
 // 承認者を指名してあればその人だけ。主任より上（一般・主任以外の役職）はどの部署も。主任は読み替えた同じ部署だけ。
+// 休日出勤（evType）は役員だけ。
 // ※主任より上の全部署承認は一時的な対応。承認フロー整理後に見直す想定
-function canApproveFor(approver, applicantDept, designatedApprover) {
+function canApproveFor(approver, applicantDept, designatedApprover, evType) {
   if (designatedApprover) return String(approver.id) === String(designatedApprover);
+  if (evType === HOLIDAY_WORK) return isExecUser(approver);
   const role = approver.role || '';
   if (role && role !== '一般' && role !== '主任') return true;
   return role === '主任' && approver.dept === approvalDept(applicantDept);
 }
 
 // 予定を入れるときに選べる承認者（me＝申請する本人、users＝名簿、evType＝予定の種類）。部署・名前の順に並べる。
-// 主任が在宅を申請するときは、主任より上の人だけ
+// 主任が在宅を申請するときは、主任より上の人だけ。休日出勤は役員だけ（2026-12-09）
 function approverCandidates(me, users, evType) {
   const eff = approvalDept(me.dept || '') || '';
   return users.filter(u => {
-    if (!u.role || u.role === '一般' || String(u.id) === String(me.id)) return false;
+    if (String(u.id) === String(me.id)) return false;
+    if (evType === HOLIDAY_WORK) return !u.isPartner && isExecUser(u);
+    if (!u.role || u.role === '一般') return false;
     if (evType === '在宅' && me.role === '主任') return u.role !== '主任';
     if (u.role === '主任') return u.dept === eff;
     return true;
