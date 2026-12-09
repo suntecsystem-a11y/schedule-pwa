@@ -1411,7 +1411,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
   <div class="content" id="tab-chat" style="display:none"><iframe id="chat-frame" title="チャット"></iframe></div>
   <div class="content" id="tab-team" style="display:none">
     <!-- いつもの表示 ⇔ マップの切替（表示の選択肢とは分けて、一番上の右に置く） -->
-    <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="team-mode-btn" id="team-mode-btn" onclick="toggleTeamMode()"></button></div>
+    <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px"><button type="button" class="team-mode-btn" id="team-naisen-btn" onclick="openNaisenList()" style="display:none"></button><button type="button" class="team-mode-btn" id="team-mode-btn" onclick="toggleTeamMode()"></button></div>
     <div id="team-myplace"></div>
     <div id="team-view-card" style="background:white;border-radius:var(--radius);padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)">
       <div class="team-vbtn-row" style="display:flex;gap:6px;margin-bottom:10px">
@@ -2103,6 +2103,14 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
   </div>
 </div>
 
+<!-- 在席ボード：内線一覧（2026-12-09。Kintone 内線・短縮マスタ 1127 の 種類＝内線） -->
+<div class="modal-backdrop" id="naisen-modal-backdrop" onclick="closeModalIfBackdrop(event,'naisen-modal-backdrop')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="naisen-modal-content"></div>
+  </div>
+</div>
+
 <!-- メンバー詳細ポップアップ -->
 <div class="member-popup" id="member-popup" style="display:none" onclick="if(event.target===this)closeMemberPopup()">
   <div class="member-popup-card">
@@ -2112,6 +2120,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
         <div style="font-size:1.05em;font-weight:700" id="mp-name"></div>
         <div style="font-size:0.8em;color:var(--text2)" id="mp-dept"></div>
         <div class="team-place" id="mp-place" style="display:none;font-size:0.8em;white-space:normal"></div>
+        <div id="mp-naisen" style="display:none;font-size:0.8em;color:var(--text2)"></div>
         <span class="status-badge" id="mp-status-badge" style="margin-top:4px;display:inline-block"></span>
       </div>
     </div>
@@ -2445,7 +2454,7 @@ ja:{
 'map.heading':'◆ なかまたちの せかい','map.help':'＊ キャラクターを えらぶと なかまの じょうほうが みられます。いどうは とびら・ろうか・かいだんを とおります。','map.quest':'なかまたちは それぞれの ばしょで かつやくしている。',
 'map.z.shuccho':'出張中','map.z.rest':'休暇/休み/早退',
 'map.cmd.ask':'いま どこにいる？　{name} の いばしょを えらぶ','map.cmd.other':'そのほか','map.pick':'行き先を選ぶ','map.now.short':'現在地',
-'map.reminder.text':'今日の現在地がまだ設定されていません。','map.reminder.choose':'場所を選ぶ','map.reminder.dismiss':'今日は閉じる',
+'map.reminder.text':'今日の現在地がまだ設定されていません。','map.reminder.choose':'場所を選ぶ','map.reminder.dismiss':'今日は閉じる','naisen.label':'内線','naisen.list':'内線一覧','naisen.sec.people':'人','naisen.sec.places':'場所','naisen.sec.other':'そのほか','naisen.empty':'内線はまだ登録されていません',
 'map.moved':'あなたは {place} に いどうした！','map.moving':'あなたは {place} へ いどうちゅう。','map.look.fail':'着せ替えを保存できませんでした。もう一度お試しください。','map.busy':'いまは よていの「{status}」が ひょうじされている。',
 'team.present':'{n}/{total}名在席','team.schedule':'予定なし','team.allday':'終日',
 'team.other':'その他','team.dept.header':'{month}月{day}日（{dow}）の予定',
@@ -2855,7 +2864,7 @@ vi:{
 'map.heading':'◆ Thế giới của mọi người','map.help':'＊ Chọn nhân vật để xem thông tin. Khi di chuyển sẽ đi qua cửa, hành lang và cầu thang.','map.quest':'Mọi người đang làm việc ở nơi của mình.',
 'map.z.shuccho':'Đang công tác','map.z.rest':'Nghỉ phép/Nghỉ/Về sớm',
 'map.cmd.ask':'Bây giờ bạn ở đâu? Chọn vị trí của {name}','map.cmd.other':'Khác','map.pick':'Chọn nơi đến','map.now.short':'Vị trí',
-'map.reminder.text':'Bạn chưa chọn vị trí hiện tại cho hôm nay.','map.reminder.choose':'Chọn vị trí','map.reminder.dismiss':'Đóng hôm nay',
+'map.reminder.text':'Bạn chưa chọn vị trí hiện tại cho hôm nay.','map.reminder.choose':'Chọn vị trí','map.reminder.dismiss':'Đóng hôm nay','naisen.label':'Số nội bộ','naisen.list':'Danh sách số nội bộ','naisen.sec.people':'Người','naisen.sec.places':'Địa điểm','naisen.sec.other':'Khác','naisen.empty':'Chưa có số nội bộ nào',
 'map.moved':'Bạn đã đến {place}!','map.moving':'Bạn đang đi đến {place}.','map.look.fail':'Không lưu được trang phục. Vui lòng thử lại.','map.busy':'Hiện đang hiển thị lịch "{status}".',
 'team.present':'{n}/{total} có mặt','team.schedule':'Không có lịch','team.allday':'Cả ngày',
 'team.other':'Khác','team.dept.header':'Lịch ngày {day}/{month} ({dow})',
@@ -3253,7 +3262,7 @@ ne:{
 'map.heading':'◆ साथीहरूको संसार','map.help':'＊ पात्र छान्दा जानकारी हेर्न सकिन्छ। सर्दा ढोका, करिडोर र भर्याङ हुँदै जान्छ।','map.quest':'सबै आ-आफ्नो ठाउँमा काम गर्दैछन्।',
 'map.z.shuccho':'व्यापारिक यात्रामा','map.z.rest':'बिदा/आराम/चाँडै घर',
 'map.cmd.ask':'अहिले कहाँ हुनुहुन्छ? {name} को स्थान छान्नुहोस्','map.cmd.other':'अन्य','map.pick':'जाने ठाउँ छान्नुहोस्','map.now.short':'हालको स्थान',
-'map.reminder.text':'आजको लागि हालको स्थान छानिएको छैन।','map.reminder.choose':'स्थान छान्नुहोस्','map.reminder.dismiss':'आजका लागि बन्द गर्नुहोस्',
+'map.reminder.text':'आजको लागि हालको स्थान छानिएको छैन।','map.reminder.choose':'स्थान छान्नुहोस्','map.reminder.dismiss':'आजका लागि बन्द गर्नुहोस्','naisen.label':'आन्तरिक नम्बर','naisen.list':'आन्तरिक नम्बर सूची','naisen.sec.people':'व्यक्ति','naisen.sec.places':'स्थान','naisen.sec.other':'अन्य','naisen.empty':'आन्तरिक नम्बर अझै दर्ता गरिएको छैन',
 'map.moved':'तपाईं {place} पुग्नुभयो!','map.moving':'तपाईं {place} तर्फ जाँदै हुनुहुन्छ।','map.look.fail':'पोशाक सेभ गर्न सकिएन। फेरि प्रयास गर्नुहोस्।','map.busy':'अहिले तालिकाको "{status}" देखाइएको छ।',
 'team.present':'{n}/{total} उपस्थित','team.schedule':'तालिका छैन','team.allday':'दिनभर',
 'team.other':'अन्य','team.dept.header':'{month}/{day} ({dow}) को तालिका',
@@ -6936,7 +6945,7 @@ function switchTab(tab, btn){
   if(tab==='keiei')   renderKeieiTab();
   if(tab==='devstatus') renderDevStatusTab();
   if(tab==='rooms')   { renderRoomTimeline(); renderFacility(); try{ renderDevices(); }catch(e){} loadEvents().then(()=>{ if(_currentTab==='rooms'){ renderDevices(); renderFacMine(); renderFacAvail(); renderFacGrid(); } }); loadRentalMasters().then(()=>{ if(_currentTab==='rooms'){ renderFacAvail(); renderFacGrid(); } }).catch(()=>{}); _facLoadCar(); }
-  if(tab==='team')    { _teamLastActive=Date.now(); renderTeam(); Promise.all([loadPlaces(), loadLunch()]).then(()=>{ if(_currentTab==='team') renderTeam(); }); _teamAutoStart(); }
+  if(tab==='team')    { _teamLastActive=Date.now(); renderTeam(); loadNaisen(); Promise.all([loadPlaces(), loadLunch()]).then(()=>{ if(_currentTab==='team') renderTeam(); }); _teamAutoStart(); }
   else                _teamAutoStop();
   if(tab==='devices') { loadEvents().then(()=>renderDevices()); }
   if(tab==='cars')    { loadCarData().then(()=>{ renderCarView(); renderCarInUseBanner(); }); }
@@ -8498,6 +8507,12 @@ function _zmapApplyLooks(){
   _zmapPayload.members.forEach(m=>{ const l=_zmapLooks[String(m.id)]; if(l) m.look=l; else delete m.look; });
   _zmapPayload.avatarLook=_zmapLooks[String(currentUser.id)]||null;
 }
+// マップに渡すデータに内線を付ける（2026-12-09）。人は members の naisen（「・」つなぎ）、場所は placeNaisen {場所コード:[{no,name}]}
+function _zmapApplyNaisen(){
+  if(!_zmapPayload) return;
+  _zmapPayload.members.forEach(m=>{ const no=naisenOf(m.id); if(no) m.naisen=no; else delete m.naisen; });
+  _zmapPayload.placeNaisen = naisenData ? naisenData.places : {};
+}
 async function _zmapSaveLook(look){
   if(!GAS_URL || !look || typeof look!=='object') return;
   const me=String(currentUser.id);
@@ -8531,7 +8546,7 @@ function renderTeamMap(members){
     frame=document.createElement('iframe');
     frame.id='team-map-frame';
     frame.title=t('team.map.title');
-    frame.src='zaiseki-map.html?v=19'; // 2026-12-08 退勤済みの枠へ、枠の中を通らずに下の入口から入る（v=19）。「退勤済み」の枠を足した（v=18）。2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
+    frame.src='zaiseki-map.html?v=20'; // 2026-12-09 人のカードに内線・部屋の名前を押すとその場所の内線（v=20）。2026-12-08 退勤済みの枠へ、枠の中を通らずに下の入口から入る（v=19）。「退勤済み」の枠を足した（v=18）。2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
     frame.style.cssText='display:block;width:100%;height:900px;border:0;border-radius:var(--radius);background:#141c2c';
     wrap.appendChild(frame);
   }
@@ -8584,6 +8599,7 @@ function renderTeamMap(members){
       zones:{shuccho:t('map.z.shuccho'), gaishutsu:t('place.out'), zaitaku:tType('在宅'), rest:t('map.z.rest'), kyukei:tType('休憩中'), taikin:t('kot.g.out')},
     },
   };
+  _zmapApplyNaisen();
   // 着せ替えは読み終わってから渡す（読む前に渡すとマップが既定の見た目に戻すため）
   _zmapApplyLooks();
   _zmapLoadLooks();
@@ -8832,6 +8848,16 @@ function openMemberDetail(userId){
     _mpPlace.textContent = _mpSt.placeText ? '📍'+_mpSt.placeText : (_mpSt.placeId==='out' ? t('place.out.self') : '');
     _mpPlace.style.display = _mpPlace.textContent ? '' : 'none';
   }
+  // 内線（2026-12-09）。読めていなければ読んでから出す
+  const _mpNaisen = document.getElementById('mp-naisen');
+  const _mpShowNaisen = ()=>{
+    if(!_mpNaisen || mpUserId!==userId) return;
+    const no = naisenOf(userId);
+    _mpNaisen.textContent = no ? t('naisen.label')+' '+no : '';
+    _mpNaisen.style.display = no ? '' : 'none';
+  };
+  _mpShowNaisen();
+  if(!naisenData) loadNaisen().then(_mpShowNaisen);
   const badge = document.getElementById('mp-status-badge');
   badge.textContent = tType(status); badge.style.background = color+'22'; badge.style.color = color;
   renderMemberDay();
@@ -8869,6 +8895,44 @@ function openMemberDetail(userId){
   document.getElementById('member-popup').style.display = 'flex';
 }
 function closeMemberPopup(){ document.getElementById('member-popup').style.display='none'; }
+
+// ===== 内線番号（2026-12-09。Kintone「内線・短縮マスタ」1127 の 種類＝内線。Worker の naisen.js、控えは Worker で1時間） =====
+// naisenData … { people:{社員番号:[{no,name}]}, places:{場所コード:[{no,name}]}, other:[{no,name}] }。null＝まだ読んでいない・読めない
+// 人のテーブル（利用者）に載っている番号は人に、載っていない番号は「場所」の欄の場所に付く（Worker で振り分け済み）
+let naisenData=null, _naisenAt=0, _naisenLoading=null;
+const NAISEN_TTL=60*60*1000;
+function loadNaisen(){
+  if(!GAS_URL) return Promise.resolve();
+  if(naisenData && Date.now()-_naisenAt<NAISEN_TTL) return Promise.resolve();
+  if(_naisenLoading) return _naisenLoading;
+  _naisenLoading=api('getNaisen', {}, '', {quiet:true})
+    .then(r=>{ if(r && r.ok){ naisenData={people:r.people||{}, places:r.places||{}, other:r.other||[]}; _naisenAt=Date.now(); } })
+    .catch(()=>{ /* 読めなければ内線を出さないだけ */ })
+    .finally(()=>{ _naisenLoading=null; _naisenShowBtn(); _zmapApplyNaisen(); _zmapSend(); });
+  return _naisenLoading;
+}
+// その人の内線（2つ以上なら「・」でつなぐ）。無ければ ''
+function naisenOf(id){ return ((naisenData && naisenData.people[String(id)]) || []).map(x=>x.no).join('・'); }
+function _naisenShowBtn(){
+  const b=document.getElementById('team-naisen-btn'); if(!b) return;
+  b.textContent=t('naisen.list');
+  b.style.display=naisenData ? '' : 'none';
+}
+function openNaisenList(){
+  const el=document.getElementById('naisen-modal-content'); if(!el || !naisenData) return;
+  const line=(label,no)=>`<div style="display:flex;gap:12px;padding:7px 2px;border-bottom:1px solid var(--border);font-size:0.88em"><span style="flex:1;min-width:0">${esc(label)}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">${esc(no)}</span></div>`;
+  const sec=(title,rows)=>rows.length ? `<div class="place-grp">${esc(title)}</div>`+rows.join('') : '';
+  // 人：社員の並び（USERS の順）。名簿にいない番号（退職など）は出さない
+  const people=USERS.filter(u=>naisenOf(u.id)).map(u=>line(u.dispName||u.name, naisenOf(u.id)));
+  const placeName=id=>{ const p=PLACES.find(x=>x.id===id); return p ? ((PLACE_GRP_NAME[p.grp]||'')+' '+p.short).trim() : id; };
+  const places=PLACES.filter(p=>naisenData.places[p.id]).flatMap(p=>naisenData.places[p.id].map(x=>line(placeName(p.id)+(x.name?'　'+x.name:''), x.no)));
+  const other=naisenData.other.map(x=>line(x.name||'', x.no));
+  const body=sec(t('naisen.sec.people'),people)+sec(t('naisen.sec.places'),places)+sec(t('naisen.sec.other'),other);
+  el.innerHTML=`<div class="modal-title" style="margin-bottom:4px">${esc(t('naisen.list'))}</div>
+    <div style="max-height:60vh;overflow-y:auto">${body || `<div style="font-size:0.85em;color:var(--text2);padding:12px 0">${esc(t('naisen.empty'))}</div>`}</div>
+    <button type="button" class="myplace-btn" style="width:100%;min-height:44px;margin-top:12px" onclick="closeModal('naisen-modal-backdrop')">${esc(t('common.close'))}</button>`;
+  openModal('naisen-modal-backdrop');
+}
 // 早退の欄（メンバーの小窓。休みと同じく本人と管理者。2026-11-20）。付いていれば取り消し、無ければ時刻（初めは今の時刻）＋「早退にする」
 function earlyControlsHtml(userId){
   const et=earlyTimeOf(userId);
