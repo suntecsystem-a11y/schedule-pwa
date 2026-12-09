@@ -276,8 +276,8 @@
   // ----- 活動ごとの設計書（構造は docs/設計書の雛形.md。データは開発状況の design）-----
   const designOf = () => { const s = st.data && st.data.status; return (s && s.design) || null; };
   const cardIdOf = (n) => { const x = items().find((i) => i.act === String(n)); return x ? x.id : -1; };
-  // 8項目（設計書の雛形 0.4）：入口／必要要件／範囲／ルールと例外／データの流れ／完了条件と定着の指標／変えてはいけないもの／画面
-  const SEC = ['入口', '必要要件', '範囲', 'ルールと例外', 'データの流れ', '完了条件と定着の指標', '変えてはいけないもの', '画面（ビフォー／アフター）'];
+  // 7項目（設計書の雛形 0.5）：入口／必要要件／範囲／ルールと例外／データの流れ／完了条件と定着の指標／変えてはいけないもの（画面は「ビフォー／アフター比較」のタブが持つ）
+  const SEC = ['入口', '必要要件', '範囲', 'ルールと例外', 'データの流れ', '完了条件と定着の指標', '変えてはいけないもの'];
   function pageBody(p) {
     const hd = (k) => '<h3><span>' + (k + 1) + '</span>' + SEC[k] + '</h3>';
     const none = '<li class="dm-mute">（まだ書いていない）</li>';
@@ -285,7 +285,7 @@
     const ck = (f) => (f ? ' <span class="dm-ck">要確認</span>' : '');
     const li = (x) => { const o = typeof x === 'string' ? { t: x } : x; return '<li>' + esc(o.t) + ck(o.check) + '</li>'; };
     const ul = (a) => '<ul>' + ((a || []).length ? a.map(li).join('') : none) + '</ul>';
-    const e = p.entry || [], r = p.req || {}, dt = p.data || {}, sc = p.screen || {}, sp = p.scope || {}, dn = p.done || {};
+    const e = p.entry || [], r = p.req || {}, dt = p.data || {}, sp = p.scope || {}, dn = p.done || {};
     let h = '<div class="dm-dsec">' + hd(0) + (e.length ? '<table class="dm-tb"><tr><th>入口</th><th>どこに出るか</th><th>使える人</th></tr>' + e.map((x) => '<tr><td>' + esc(x.in) + '</td><td>' + esc(x.where) + '</td><td>' + esc(x.who) + ck(x.check) + '</td></tr>').join('') + '</table>' : '<div class="dm-mute">なし</div>') + '</div>';
     h += '<div class="dm-dsec">' + hd(1) + '<div class="dm-pb">誰の何の問題を解決するか</div><ul>' + ((r.problem || []).map((x) => '<li><b>' + esc(x.who) + '</b>：' + esc(x.text) + ck(x.check) + '</li>').join('') || none) + '</ul><div class="dm-pb">できること</div>' + ul(r.can) + '</div>';
     h += '<div class="dm-dsec">' + hd(2) + '<div class="dm-pb">やる</div>' + ul(sp.do) + '<div class="dm-pb">やらない</div>' + ul(sp.dont) + '</div>';
@@ -297,7 +297,6 @@
       + ((dt.notes || []).map((x) => '<p class="dm-mute">' + esc(x) + '</p>').join('')) + '</div>';
     h += '<div class="dm-dsec">' + hd(5) + '<div class="dm-pb">完了条件</div>' + ul(dn.cond) + '<div class="dm-pb">定着の指標</div>' + ul(dn.metric) + '<div class="dm-pb">確認日</div>' + ul(dn.when) + '<div class="dm-pb">声の受け手と期限</div>' + ul(dn.voice) + '</div>';
     h += '<div class="dm-dsec">' + hd(6) + ul(p.keep) + '</div>';
-    h += '<div class="dm-dsec">' + hd(7) + '<div class="dm-dba"><div><b>ビフォー（本番の今）</b><div class="dm-dsh">' + esc(sc.before || 'なし') + '</div></div><div><b>アフター（目指す形）</b><div class="dm-dsh">' + esc(sc.after || 'なし') + '</div></div></div></div>';
     return h;
   }
   function designView() {
