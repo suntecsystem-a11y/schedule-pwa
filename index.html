@@ -6995,6 +6995,8 @@ async function haloRefresh(){
   const jobs=[
     loadEvents({force:true,quiet:true,...(tab!=='calendar'?{centerDate:new Date()}:{})}),
     checkApprovalNotifs(),
+    // 休日マスタ（231）も読み直す。fresh で Worker の30分の控えも使わない（2026-12-10。来年の大黒の休みが出なかった）
+    api('getHolidays',{fresh:true},null,{quiet:true}).then(h=>{ if(Array.isArray(h)){ allHolidays=h; filterHolidays(); } }),
   ];
   if(tab==='home') jobs.push(loadNotices(), loadPlaces(true));
   if(tab==='team') jobs.push(loadPlaces(true), loadLunch(true));
