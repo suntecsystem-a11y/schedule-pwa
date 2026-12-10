@@ -258,13 +258,19 @@ function clearSess(){ localStorage.removeItem(SESS_KEY); }
 const inc = (e,ds) => ds>=(e.startDate||e.date) && ds<=(e.endDate||e.date);
 const isMine = e => !e.busy;
 const userName = id => { const u=USERS.find(x=>String(x.id)===String(id)); return u ? (u.dispName||u.name) : String(id); };
-const isHoliday = ds => { const d=new Date(ds+'T00:00:00'); return d.getDay()===0||d.getDay()===6||holidays.some(h=>h.date===ds); };
+// 自分の拠点の休日だけを見る（2026-12-10。前は休日マスタの全部の行を見ていて、大黒だけの休みが本社・茨城の人にも出ていた）。
+// 拠点は組織名で決める（「大黒製造」が入っていれば大黒、ほかは本社・茨城）。本体の index.html の _holidaySiteOf・_isHolidayFor と同じ決まり
+const mySite = () => String((me&&me.dept)||'').indexOf('大黒製造')>=0 ? '大黒' : '本社・茨城';
+const forMySite = h => { const sites=[].concat(h.sites||[]).map(String); if(!sites.length) return true;
+  return mySite()==='大黒' ? sites.some(x=>x.indexOf('大黒')>=0) : sites.some(x=>/本社|茨城/.test(x)); };
+const myHoliday = ds => holidays.find(h=>h.date===ds && forMySite(h));
+const isHoliday = ds => { const d=new Date(ds+'T00:00:00'); return d.getDay()===0||d.getDay()===6||!!myHoliday(ds); };
 // カレンダー用：会社の休日（comp＝背景も色付け）と、出す名前（会社の休日名→なければ国民の祝日名）
 const _natCache = {};
 const holidayOf = ds => {
   const y = Number(ds.slice(0,4));
   const nat = (_natCache[y] || (_natCache[y] = jpNationalHolidays(y))).get(ds) || '';
-  const c = holidays.find(h=>h.date===ds);
+  const c = myHoliday(ds);
   return { comp: !!c, name: (c && c.name) || nat || (c ? '休日' : '') };
 };
 
@@ -325,6 +331,8 @@ async function startApp(){
   loadAbsence();
 }
 async function reloadAll(){
+  // 休日マスタも読み直す（fresh で Worker の控えも使わない。本体の更新ボタンと同じ。2026-12-10）
+  api('getHolidays',{fresh:true},{silent:true}).then(h=>{ if(Array.isArray(h)){ holidays=h; renderCal(); } }).catch(()=>{});
   _loadedRange=''; await loadEvents(true); renderCal(); loadSafety();
   if(bentoVisible()) loadBento(); if(tab==='board') loadBoard(); if(tab==='more') renderMore();
 }
