@@ -67,7 +67,7 @@
       '.dm-lbx{background:#fff;border:1px solid #9aa7a0;border-radius:6px;padding:6px 8px;font-size:.85em;line-height:1.45;color:#222;overflow-wrap:anywhere}.dm-lbx.ds{border-style:dashed}.dm-lbx b{display:block}.dm-lbx span{color:#555}.dm-lar{text-align:center;font-size:.78em;color:#6b7a70;line-height:1.2}.dm-llg{font-size:.78em;color:var(--dmt2);margin-top:6px}@media(max-width:720px){.dm-lg{grid-template-columns:1fr!important}}',
       '.dm-shh{margin:20px 0 0;padding-top:10px;border-top:2px solid var(--dmb);font-weight:700;font-size:.95em}.dm-kv{display:flex;gap:8px;font-size:.88em;margin:4px 0}.dm-kv b{flex:none;width:8.4em;color:var(--dmt2);font-weight:600}.dm-mute{color:var(--dmt2)}.dm-pb{font-weight:600}',
       '.dm-tb{width:100%;border-collapse:collapse;font-size:.8em}.dm-tb th,.dm-tb td{border:1px solid var(--dmb);padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.dm-tb th{background:var(--bg2,#f3f4f6);white-space:nowrap}.dm-tb td:nth-child(-n+2){white-space:nowrap}',
-      '.dm-sec{border-top:1px solid var(--dmb);padding:2px 0}.dm-sec:first-child{border-top:0}.dm-sh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--dmt);font:inherit;font-weight:800;font-size:.95em;padding:8px 8px;border-radius:8px;cursor:pointer}.dm-sh:hover{background:rgba(127,127,127,.12)}.dm-sh b{font-size:.7em;color:var(--dmt2);width:1em}.dm-sh small{margin-left:auto;font-weight:600;color:var(--dmt2);font-size:.8em}.dm-sec.cur>.dm-sh{color:#2f6fed}.dm-sb{padding:0 0 6px 6px}.dm-svg{overflow-x:auto;border:1px solid var(--dmb);border-radius:6px;background:#fff;margin:8px 0}.dm-svg svg{display:block;min-width:1200px}.dm-tb.dm-tr{table-layout:fixed}.dm-tb.dm-tr th:nth-child(1){width:11em}.dm-tb.dm-tr th:nth-child(3){width:16em}.dm-tb.dm-tr td{white-space:normal;overflow-wrap:anywhere}.dm-tb.dm-tr td:nth-child(3){font-size:.92em;color:var(--dmt2)}',
+      '.dm-ut{display:flex;gap:4px;border-bottom:1px solid var(--dmb);margin:0 0 12px}.dm-utb{border:0;background:none;color:var(--dmt2);font:inherit;font-weight:700;font-size:.95em;padding:8px 16px 9px;margin-bottom:-1px;border-bottom:3px solid transparent;cursor:pointer}.dm-utb:hover{color:var(--dmt)}.dm-utb.on{color:#2f6fed;border-bottom-color:#2f6fed}.dm-utb small{margin-left:8px;font-weight:600;font-size:.8em;color:var(--dmt2)}.dm-sec{border-top:1px solid var(--dmb);padding:2px 0}.dm-sec:first-child{border-top:0}.dm-sh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--dmt);font:inherit;font-weight:800;font-size:.95em;padding:8px 8px;border-radius:8px;cursor:pointer}.dm-sh:hover{background:rgba(127,127,127,.12)}.dm-sh b{font-size:.7em;color:var(--dmt2);width:1em}.dm-sh small{margin-left:auto;font-weight:600;color:var(--dmt2);font-size:.8em}.dm-sec.cur>.dm-sh{color:#2f6fed}.dm-sb{padding:0 0 6px 6px}.dm-svg{overflow-x:auto;border:1px solid var(--dmb);border-radius:6px;background:#fff;margin:8px 0}.dm-svg svg{display:block;min-width:1200px}.dm-tb.dm-tr{table-layout:fixed}.dm-tb.dm-tr th:nth-child(1){width:11em}.dm-tb.dm-tr th:nth-child(3){width:16em}.dm-tb.dm-tr td{white-space:normal;overflow-wrap:anywhere}.dm-tb.dm-tr td:nth-child(3){font-size:.92em;color:var(--dmt2)}',
       '.dm-tk{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.86em;padding:5px 0;border-bottom:1px solid var(--dmb)}.dm-tk:last-of-type{border-bottom:0}.dm-tkt{font-weight:600}',
       '.dm-pop{position:fixed;inset:2vh 2vw;background:var(--bg,#f6f7f9);color:var(--dmt);border-radius:14px;z-index:3001;display:flex;flex-direction:column;padding:12px 14px;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.3)}.dm-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}',
       '.dm-cmp{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;align-items:start}.dm-mn{display:flex;flex-direction:column;gap:5px}.dm-mi{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:8px 10px;font-size:.85em;cursor:pointer;text-align:left;color:var(--dmt)}.dm-mi.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-mi i{font-style:normal;margin-left:6px;font-size:.7em;background:#fff3d6;color:#8a5200;border-radius:6px;padding:0 5px}',
@@ -349,8 +349,7 @@
       nav += '<div class="sy' + (has ? '' : ' emp') + '">' + esc(s.sys) + '</div>';
       if (!has) { nav += '<div class="em">これから活動を決めて並べる</div>'; return; }
       s.tabs.forEach((t) => {
-        if (t.tab) nav += '<div class="tb">' + esc(t.tab) + '</div>';
-        (t.acts || []).forEach((a) => { nav += '<button class="dm-da' + (active && st.dp === a.n ? ' on' : '') + '" onclick="DevManage.dp(' + a.n + ')"><span><i class="dm-dd' + (pages[a.n] ? ' w' : '') + '"></i>' + esc(a.name) + '</span><small>#' + a.n + '</small></button>'; });
+        (t.acts || []).forEach((a) => { nav += '<button class="dm-da' + (active && st.dp === a.n ? ' on' : '') + '" onclick="DevManage.dp(' + a.n + ')"><span><i class="dm-dd' + (pages[a.n] ? ' w' : '') + '"></i>' + esc(a.name) + '</span><small>' + (t.tab ? esc(t.tab) + ' ・ ' : '') + '#' + a.n + '</small></button>'; });
       });
     });
     const p = pages[cur.a.n], cid = cardIdOf(cur.a.n);
@@ -360,10 +359,9 @@
   function docsView() {
     const secs = [['files', '全社の設計書'], ['pages', '活動ごとの設計書'], ['net', 'ネットワーク']];
     const sel = st.sel === 'page' ? 'pages' : st.sel === 'net' ? 'net' : 'files';
-    const F = filesParts(false, sel === 'files'), N = filesParts(true, sel === 'net'), P = designParts(sel === 'pages');
-    const part = { files: F, net: N, pages: P };
-    const nav = secs.map(([k, ttl]) => '<div class="dm-sec' + (sel === k ? ' cur' : '') + '"><button class="dm-sh" onclick="DevManage.tog(\'' + k + '\')"><b>' + (st.op[k] ? '▼' : '▶') + '</b>' + ttl + '<small>' + (part[k].n == null ? '' : part[k].n) + '</small></button>' + (st.op[k] ? '<div class="dm-sb">' + part[k].nav + '</div>' : '') + '</div>').join('');
-    return '<div class="dm-dsg"><div class="dm-dnav">' + nav + '</div>' + part[sel].pg + '</div>';
+    const part = { files: filesParts(false, sel === 'files'), pages: designParts(sel === 'pages'), net: filesParts(true, sel === 'net') };
+    const ut = '<div class="dm-ut">' + secs.map(([k, ttl]) => '<button class="dm-utb' + (sel === k ? ' on' : '') + '" onclick="DevManage.cat(\'' + k + '\')">' + ttl + '<small>' + (part[k].n == null ? '' : part[k].n) + '</small></button>').join('') + '</div>';
+    return ut + '<div class="dm-dsg"><div class="dm-dnav">' + part[sel].nav + '</div>' + part[sel].pg + '</div>';
   }
   // 左に設計書の一覧（まとまりごと）、右に選んだ設計書の本文。「活動ごとの設計書」と同じ作り
   const dlo = {};
@@ -382,11 +380,11 @@
       if (body == null) loadDoc(st.doc);
     }
     let nav = '', g = '';
-    docs.forEach((d) => { if (d.g !== g) { g = d.g; if (!net) nav += '<div class="tb">' + esc(g) + '</div>'; } nav += '<button class="dm-da' + (active && st.doc === d.i ? ' on' : '') + '" onclick="DevManage.doc(' + d.i + ')"><span>' + nm(d) + '</span><small>版 ' + esc(d.v) + '</small></button>'; });
+    docs.forEach((d) => { if (d.g !== g) { g = d.g; if (!net) nav += '<div class="sy">' + esc(g) + '</div>'; } nav += '<button class="dm-da' + (active && st.doc === d.i ? ' on' : '') + '" onclick="DevManage.doc(' + d.i + ')"><span>' + nm(d) + '</span><small>版 ' + esc(d.v) + '</small></button>'; });
     const pg = !active ? '' : '<div class="dm-dpg"><div class="dm-crm">' + (net ? 'ネットワーク' : '全社の設計書') + ' ／ ' + esc(cur.g) + ' ／ ' + nm(cur) + '</div><h2>' + nm(cur) + '</h2><div class="dm-chips"><span class="dm-chip">版 ' + esc(cur.v) + '</span></div><p class="dm-mute">' + esc(cur.d) + '</p><div class="dm-doc" style="border:0;padding:0;background:none">' + (body == null ? '<p>読み込んでいます…</p>' : mdToHtml(body)) + '</div></div>';
     return { n: docs.length, nav, pg };
   }
-  function openDoc(i) { const d = ((st.data && st.data.docs) || [])[i]; st.doc = i; st.sel = d && d.g === 'ネットワーク' ? 'net' : 'doc'; st.op = { files: st.sel === 'doc', pages: false, net: st.sel === 'net' }; draw(); loadDoc(i); }
+  function openDoc(i) { const d = ((st.data && st.data.docs) || [])[i]; st.doc = i; st.sel = d && d.g === 'ネットワーク' ? 'net' : 'doc'; draw(); loadDoc(i); }
 
   // ===== ビフォー／アフター比較（ポップアップ） =====
   const CMENU = [['ホーム', 'home', 'home', ''], ['カレンダー', 'calendar', 'calendar', ''], ['在席・当番', 'team', 'team', ''], ['チャット', null, 'chat', '追加'], ['申請', 'apply', 'apply', ''], ['マイページ', 'mypage', 'mypage', ''], ['設備予約', 'rooms', 'rooms', ''], ['問い合わせ', 'inquiry', 'inquiry', ''], ['タスク', 'tasks', 'tasks', ''], ['eラーニング → 学ぶ・読む', 'elearning', 'learn', '名称変更'], ['設定', 'settings', 'settings', ''], ['管理', 'admin', 'admin', ''], ['経営（役員報告｜経営管理）', 'keiei', 'keiei', ''], ['HALO Lite（個人スマホ）', 'lite', 'lite', '']];
@@ -525,7 +523,8 @@
     doc: openDoc,
     dview: (v) => { st.dview = v; st.doc = -1; draw(); },
     dcat: (c) => { st.dcat = c; st.doc = -1; draw(); },
-    dp: (n) => { st.dp = n; st.sel = 'page'; st.op = { files: false, pages: true, net: false }; draw(); scrollTo(0, 0); },
+    dp: (n) => { st.dp = n; st.sel = 'page'; draw(); scrollTo(0, 0); },
+    cat: (k) => { st.sel = k === 'pages' ? 'page' : k === 'net' ? 'net' : 'doc'; if (k !== 'pages') st.doc = -1; draw(); scrollTo(0, 0); },
     tog: (k) => { const was = st.op[k]; st.op = { files: false, pages: false, net: false }; st.op[k] = !was; draw(); },
     compare: openCompare, closePop,
     mode: (m) => { cmp.mode = m; modeBar(); renderCmp(); },
