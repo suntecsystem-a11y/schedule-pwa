@@ -25,7 +25,7 @@
   const FLOW = STAGES.map((x) => x.k);
   const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'frev' : s === 'check' ? 'partial' : 'all');
   const stageOf = (i) => (FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
-  const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0 };
+  const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = (d) => (d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '');
@@ -67,7 +67,7 @@
       '.dm-lbx{background:#fff;border:1px solid #9aa7a0;border-radius:6px;padding:6px 8px;font-size:.85em;line-height:1.45;color:#222;overflow-wrap:anywhere}.dm-lbx.ds{border-style:dashed}.dm-lbx b{display:block}.dm-lbx span{color:#555}.dm-lar{text-align:center;font-size:.78em;color:#6b7a70;line-height:1.2}.dm-llg{font-size:.78em;color:var(--dmt2);margin-top:6px}@media(max-width:720px){.dm-lg{grid-template-columns:1fr!important}}',
       '.dm-shh{margin:20px 0 0;padding-top:10px;border-top:2px solid var(--dmb);font-weight:700;font-size:.95em}.dm-kv{display:flex;gap:8px;font-size:.88em;margin:4px 0}.dm-kv b{flex:none;width:8.4em;color:var(--dmt2);font-weight:600}.dm-mute{color:var(--dmt2)}.dm-pb{font-weight:600}',
       '.dm-tb{width:100%;border-collapse:collapse;font-size:.8em}.dm-tb th,.dm-tb td{border:1px solid var(--dmb);padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.dm-tb th{background:var(--bg2,#f3f4f6);white-space:nowrap}.dm-tb td:nth-child(-n+2){white-space:nowrap}',
-      '.dm-svg{overflow-x:auto;border:1px solid var(--dmb);border-radius:6px;background:#fff;margin:8px 0}.dm-svg svg{display:block;min-width:1200px}.dm-tb.dm-tr{table-layout:fixed}.dm-tb.dm-tr th:nth-child(1){width:11em}.dm-tb.dm-tr th:nth-child(3){width:16em}.dm-tb.dm-tr td{white-space:normal;overflow-wrap:anywhere}.dm-tb.dm-tr td:nth-child(3){font-size:.92em;color:var(--dmt2)}',
+      '.dm-sec{border-top:1px solid var(--dmb);padding:2px 0}.dm-sec:first-child{border-top:0}.dm-sh{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--dmt);font:inherit;font-weight:800;font-size:.95em;padding:8px 8px;border-radius:8px;cursor:pointer}.dm-sh:hover{background:rgba(127,127,127,.12)}.dm-sh b{font-size:.7em;color:var(--dmt2);width:1em}.dm-sh small{margin-left:auto;font-weight:600;color:var(--dmt2);font-size:.8em}.dm-sec.cur>.dm-sh{color:#2f6fed}.dm-sb{padding:0 0 6px 6px}.dm-svg{overflow-x:auto;border:1px solid var(--dmb);border-radius:6px;background:#fff;margin:8px 0}.dm-svg svg{display:block;min-width:1200px}.dm-tb.dm-tr{table-layout:fixed}.dm-tb.dm-tr th:nth-child(1){width:11em}.dm-tb.dm-tr th:nth-child(3){width:16em}.dm-tb.dm-tr td{white-space:normal;overflow-wrap:anywhere}.dm-tb.dm-tr td:nth-child(3){font-size:.92em;color:var(--dmt2)}',
       '.dm-tk{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.86em;padding:5px 0;border-bottom:1px solid var(--dmb)}.dm-tk:last-of-type{border-bottom:0}.dm-tkt{font-weight:600}',
       '.dm-pop{position:fixed;inset:2vh 2vw;background:var(--bg,#f6f7f9);color:var(--dmt);border-radius:14px;z-index:3001;display:flex;flex-direction:column;padding:12px 14px;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.3)}.dm-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}',
       '.dm-cmp{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;align-items:start}.dm-mn{display:flex;flex-direction:column;gap:5px}.dm-mi{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:8px 10px;font-size:.85em;cursor:pointer;text-align:left;color:var(--dmt)}.dm-mi.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-mi i{font-style:normal;margin-left:6px;font-size:.7em;background:#fff3d6;color:#8a5200;border-radius:6px;padding:0 5px}',
@@ -336,9 +336,9 @@
     h += '<div class="dm-dsec">' + hd(6) + ul(p.keep) + '</div>';
     return h;
   }
-  function designView() {
+  function designParts(active) {
     const D = designOf();
-    if (!D || !(D.tree || []).length) return '<div class="dm-empty">活動ごとの設計書がまだ置かれていません（scripts/devstatus-put.mjs）</div>';
+    if (!D || !(D.tree || []).length) return { nav: '<div class="em">活動ごとの設計書がまだ置かれていません</div>', pg: '<div class="dm-empty">活動ごとの設計書がまだ置かれていません（scripts/devstatus-put.mjs）</div>' };
     const pages = D.pages || {};
     const flat = D.tree.flatMap((s) => (s.tabs || []).flatMap((t) => (t.acts || []).map((a) => ({ s: s.sys, t: t.tab, a }))));
     let cur = flat.find((x) => x.a.n === st.dp);
@@ -350,19 +350,20 @@
       if (!has) { nav += '<div class="em">これから活動を決めて並べる</div>'; return; }
       s.tabs.forEach((t) => {
         if (t.tab) nav += '<div class="tb">' + esc(t.tab) + '</div>';
-        (t.acts || []).forEach((a) => { nav += '<button class="dm-da' + (st.dp === a.n ? ' on' : '') + '" onclick="DevManage.dp(' + a.n + ')"><span><i class="dm-dd' + (pages[a.n] ? ' w' : '') + '"></i>' + esc(a.name) + '</span><small>#' + a.n + '</small></button>'; });
+        (t.acts || []).forEach((a) => { nav += '<button class="dm-da' + (active && st.dp === a.n ? ' on' : '') + '" onclick="DevManage.dp(' + a.n + ')"><span><i class="dm-dd' + (pages[a.n] ? ' w' : '') + '"></i>' + esc(a.name) + '</span><small>#' + a.n + '</small></button>'; });
       });
     });
     const p = pages[cur.a.n], cid = cardIdOf(cur.a.n);
     const pg = '<div class="dm-dpg"><div class="dm-crm">' + esc(cur.s) + (cur.t ? ' ／ ' + esc(cur.t) : '') + ' ／ ' + esc(cur.a.name) + '</div><h2>' + esc(cur.a.name) + '</h2><div class="dm-chips"><span class="dm-chip">945の活動 #' + cur.a.n + '</span><span class="dm-chip">' + esc(p ? (p.state || '記入済み') : '未記入') + '</span>' + (cid >= 0 ? '<button class="dm-chip" onclick="DevManage.open(' + cid + ')">開発管理のカードを見る →</button>' : '') + '</div>' + pageBody(p) + '</div>';
-    return '<div class="dm-dsg"><div class="dm-dnav">' + nav + '<p class="dm-mute" style="font-size:.76em;margin:8px">● 中身あり　○ 枠だけ</p></div>' + pg + '</div>';
+    return { n: flat.length, nav: nav + '<p class="dm-mute" style="font-size:.76em;margin:6px 8px">● 中身あり　○ 枠だけ</p>', pg };
   }
   function docsView() {
-    const top = '<div class="dm-chips"><button class="dm-chip ' + (st.dcat === 'sys' ? 'on' : '') + '" onclick="DevManage.dcat(\'sys\')">システム</button><button class="dm-chip ' + (st.dcat === 'net' ? 'on' : '') + '" onclick="DevManage.dcat(\'net\')">ネットワーク</button></div>';
-    if (st.dcat === 'net') return top + filesView(true);
-    const sw = top + '<div class="dm-chips"><button class="dm-chip ' + (st.dview === 'files' ? 'on' : '') + '" onclick="DevManage.dview(\'files\')">全社の設計書</button><button class="dm-chip ' + (st.dview === 'pages' ? 'on' : '') + '" onclick="DevManage.dview(\'pages\')">活動ごとの設計書</button></div>';
-    if (st.dview === 'pages') return sw + designView();
-    return sw + filesView();
+    const secs = [['files', '全社の設計書'], ['pages', '活動ごとの設計書'], ['net', 'ネットワーク']];
+    const sel = st.sel === 'page' ? 'pages' : st.sel === 'net' ? 'net' : 'files';
+    const F = filesParts(false, sel === 'files'), N = filesParts(true, sel === 'net'), P = designParts(sel === 'pages');
+    const part = { files: F, net: N, pages: P };
+    const nav = secs.map(([k, ttl]) => '<div class="dm-sec' + (sel === k ? ' cur' : '') + '"><button class="dm-sh" onclick="DevManage.tog(\'' + k + '\')"><b>' + (st.op[k] ? '▼' : '▶') + '</b>' + ttl + '<small>' + (part[k].n == null ? '' : part[k].n) + '</small></button>' + (st.op[k] ? '<div class="dm-sb">' + part[k].nav + '</div>' : '') + '</div>').join('');
+    return '<div class="dm-dsg"><div class="dm-dnav">' + nav + '</div>' + part[sel].pg + '</div>';
   }
   // 左に設計書の一覧（まとまりごと）、右に選んだ設計書の本文。「活動ごとの設計書」と同じ作り
   const dlo = {};
@@ -371,18 +372,21 @@
     dlo[i] = 1;
     api('getDevDoc', { i }, '', { quiet: true }).then((r) => { st.docs[i] = r.md; draw(); }).catch((e) => { st.docs[i] = '読み込めませんでした：' + ((e && e.message) || ''); draw(); });
   }
-  function filesView(net) {
-    const all = (st.data && st.data.docs) || [], docs = all.filter((d) => (d.g === 'ネットワーク') === !!net);
-    if (!docs.length) return '<div class="dm-empty">設計書がまだ置かれていません（scripts/devmanage-put.mjs）</div>';
-    if (st.doc < 0 || !all[st.doc] || (all[st.doc].g === 'ネットワーク') !== !!net) st.doc = docs[0].i;
-    const cur = all[st.doc], body = st.docs[st.doc], nm = (d) => esc(d.f.replace(/_/g, ' '));
-    if (body == null) loadDoc(st.doc);
+  function filesParts(net, active) {
+    const all = (st.data && st.data.docs) || [], docs = all.filter((d) => (d.g === 'ネットワーク') === !!net), nm = (d) => esc(d.f.replace(/_/g, ' '));
+    if (!docs.length) return { n: 0, nav: '<div class="em">まだ置かれていません</div>', pg: '<div class="dm-empty">設計書がまだ置かれていません（scripts/devmanage-put.mjs）</div>' };
+    let cur = null, body = null;
+    if (active) {
+      if (st.doc < 0 || !all[st.doc] || (all[st.doc].g === 'ネットワーク') !== !!net) st.doc = docs[0].i;
+      cur = all[st.doc]; body = st.docs[st.doc];
+      if (body == null) loadDoc(st.doc);
+    }
     let nav = '', g = '';
-    docs.forEach((d) => { if (d.g !== g) { g = d.g; nav += '<div class="sy">' + esc(g) + '</div>'; } nav += '<button class="dm-da' + (st.doc === d.i ? ' on' : '') + '" onclick="DevManage.doc(' + d.i + ')"><span>' + nm(d) + '</span><small>版 ' + esc(d.v) + '</small></button>'; });
-    const pg = '<div class="dm-dpg"><div class="dm-crm">' + esc(cur.g) + ' ／ ' + nm(cur) + '</div><h2>' + nm(cur) + '</h2><div class="dm-chips"><span class="dm-chip">版 ' + esc(cur.v) + '</span></div><p class="dm-mute">' + esc(cur.d) + '</p><div class="dm-doc" style="border:0;padding:0;background:none">' + (body == null ? '<p>読み込んでいます…</p>' : mdToHtml(body)) + '</div></div>';
-    return '<div class="dm-dsg"><div class="dm-dnav">' + nav + '</div>' + pg + '</div>';
+    docs.forEach((d) => { if (d.g !== g) { g = d.g; if (!net) nav += '<div class="tb">' + esc(g) + '</div>'; } nav += '<button class="dm-da' + (active && st.doc === d.i ? ' on' : '') + '" onclick="DevManage.doc(' + d.i + ')"><span>' + nm(d) + '</span><small>版 ' + esc(d.v) + '</small></button>'; });
+    const pg = !active ? '' : '<div class="dm-dpg"><div class="dm-crm">' + (net ? 'ネットワーク' : '全社の設計書') + ' ／ ' + esc(cur.g) + ' ／ ' + nm(cur) + '</div><h2>' + nm(cur) + '</h2><div class="dm-chips"><span class="dm-chip">版 ' + esc(cur.v) + '</span></div><p class="dm-mute">' + esc(cur.d) + '</p><div class="dm-doc" style="border:0;padding:0;background:none">' + (body == null ? '<p>読み込んでいます…</p>' : mdToHtml(body)) + '</div></div>';
+    return { n: docs.length, nav, pg };
   }
-  function openDoc(i) { st.doc = i; draw(); loadDoc(i); }
+  function openDoc(i) { const d = ((st.data && st.data.docs) || [])[i]; st.doc = i; st.sel = d && d.g === 'ネットワーク' ? 'net' : 'doc'; st.op = { files: st.sel === 'doc', pages: false, net: st.sel === 'net' }; draw(); loadDoc(i); }
 
   // ===== ビフォー／アフター比較（ポップアップ） =====
   const CMENU = [['ホーム', 'home', 'home', ''], ['カレンダー', 'calendar', 'calendar', ''], ['在席・当番', 'team', 'team', ''], ['チャット', null, 'chat', '追加'], ['申請', 'apply', 'apply', ''], ['マイページ', 'mypage', 'mypage', ''], ['設備予約', 'rooms', 'rooms', ''], ['問い合わせ', 'inquiry', 'inquiry', ''], ['タスク', 'tasks', 'tasks', ''], ['eラーニング → 学ぶ・読む', 'elearning', 'learn', '名称変更'], ['設定', 'settings', 'settings', ''], ['管理', 'admin', 'admin', ''], ['経営（役員報告｜経営管理）', 'keiei', 'keiei', ''], ['HALO Lite（個人スマホ）', 'lite', 'lite', '']];
@@ -521,7 +525,8 @@
     doc: openDoc,
     dview: (v) => { st.dview = v; st.doc = -1; draw(); },
     dcat: (c) => { st.dcat = c; st.doc = -1; draw(); },
-    dp: (n) => { st.dp = n; draw(); scrollTo(0, 0); },
+    dp: (n) => { st.dp = n; st.sel = 'page'; st.op = { files: false, pages: true, net: false }; draw(); scrollTo(0, 0); },
+    tog: (k) => { const was = st.op[k]; st.op = { files: false, pages: false, net: false }; st.op[k] = !was; draw(); },
     compare: openCompare, closePop,
     mode: (m) => { cmp.mode = m; modeBar(); renderCmp(); },
     go: go2, set: setOpt, reset: resetBoth, sync: () => { cmp.sync = !cmp.sync; bar(); },
