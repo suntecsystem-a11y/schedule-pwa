@@ -112,7 +112,7 @@
     const D = st.data || {}, S = D.status;
     let h = '<div class="dm"><div class="dm-head"><h2>🛠 開発管理</h2><span class="dm-upd">' + (S && S.updated ? '一覧の更新 ' + esc(S.updated) : '') + '</span>'
       + [['board', 'かんばん'], ['docs', '設計書']].map((a) => '<button class="dm-vb ' + (st.view === a[0] ? 'on' : '') + '" onclick="DevManage.view(\'' + a[0] + '\')">' + a[1] + '</button>').join('')
-      + '<button class="dm-vb" onclick="DevManage.compare()">◧ ビフォー／アフター比較</button><span class="dm-sp"></span><button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
+      + '<span class="dm-sp"></span><button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
     if (st.view === 'docs') { b.innerHTML = h + docsView() + '</div>'; return; }
     const wk = D.worker || {};
     h += '<div class="dm-strip"><span>本番 Worker の最後のデプロイ：<b>' + (wk.deployedAt ? esc(String(wk.deployedAt).slice(0, 16).replace('T', ' ')) : 'わかりません') + '</b></span>'
@@ -360,7 +360,7 @@
     const secs = [['files', '全社の設計書'], ['pages', '活動ごとの設計書'], ['net', 'ネットワーク']];
     const sel = st.sel === 'page' ? 'pages' : st.sel === 'net' ? 'net' : 'files';
     const part = { files: filesParts(false, sel === 'files'), pages: designParts(sel === 'pages'), net: filesParts(true, sel === 'net') };
-    const ut = '<div class="dm-ut">' + secs.map(([k, ttl]) => '<button class="dm-utb' + (sel === k ? ' on' : '') + '" onclick="DevManage.cat(\'' + k + '\')">' + ttl + '<small>' + (part[k].n == null ? '' : part[k].n) + '</small></button>').join('') + '</div>';
+    const ut = '<div class="dm-ut">' + secs.map(([k, ttl]) => '<button class="dm-utb' + (sel === k ? ' on' : '') + '" onclick="DevManage.cat(\'' + k + '\')">' + ttl + '<small>' + (part[k].n == null ? '' : part[k].n) + '</small></button>').join('') + '<button class="dm-utb" onclick="DevManage.compare()">◧ 画面の設計図（ビフォー／アフター）</button></div>';
     return ut + '<div class="dm-dsg"><div class="dm-dnav">' + part[sel].nav + '</div>' + part[sel].pg + '</div>';
   }
   // 左に設計書の一覧（まとまりごと）、右に選んだ設計書の本文。「活動ごとの設計書」と同じ作り
