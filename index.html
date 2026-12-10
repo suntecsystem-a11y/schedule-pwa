@@ -4940,7 +4940,7 @@ function renderYakuinTab(reload,date){
 // 前の「開発状況」タブを広げたもの：かんばん・設計書・設計図のビフォー／アフター比較。画面の中身は devmanage.js。
 // 一覧・設計書・設計図は Worker（getDevManage・getDevDoc・getUiImage）が本人確認をしてから返す。このリポジトリ（公開）には中身を置かない。
 // 見える人を広げるときは、ここと Worker の worker/src/devmanage.js の DEVMANAGE_ALLOWED_IDS を同じ値にする（1002＝外部の方）。
-const DEVSTATUS_ALLOWED_IDS=['81','90','100','1002'];
+const DEVSTATUS_ALLOWED_IDS=['81','90','91','100','1002'];  // 91＝出海さん（2026-12-10 永野さん指示。Worker の DEVMANAGE_ALLOWED_IDS と同じ値）
 function devStatusAllowed(){return !!(currentUser&&DEVSTATUS_ALLOWED_IDS.includes(String(currentUser.id)));}
 function renderDevStatusTab(reload){if(window.DevManage)DevManage.render(reload);}
 function renderTasksTab(){
@@ -15694,6 +15694,6 @@ async function initPushNotifications(opts) {
 </script>
 <script src="peer-memo.js"></script>
 <script src="halo-design.js?v=16"></script>
-<script src="devmanage.js?v=13"></script>
+<script src="devmanage.js?v=14"></script>
 </body>
 </html>
