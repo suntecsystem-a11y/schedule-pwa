@@ -1872,11 +1872,11 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
           <div id="ev-approver-all" style="display:none;font-size:0.85em;color:var(--text2);padding:4px 0">役員全員に承認依頼が届きます（どなたか1人が承認・却下すると決まります）</div>
         </div>
       </div>
-      <!-- 在宅申請理由（在宅選択時のみ表示） -->
+      <!-- 申請理由（在宅・休日出勤のときだけ表示。休日出勤は 2026-12-10 から・役員以外は必須。本人と承認できる人だけに見える） -->
       <div class="ev-row" id="remote-reason-row" style="display:none">
         <div class="ev-row-icon">📝</div>
         <div class="ev-row-content">
-          <div class="ev-row-label">申請理由</div>
+          <div class="ev-row-label" id="ev-remote-reason-label">申請理由</div>
           <textarea id="ev-remote-reason" rows="2" placeholder="在宅勤務の理由を入力" style="width:100%;padding:8px;border:1.5px solid var(--border);border-radius:8px;font-size:0.88em;font-family:inherit;resize:vertical;background:white;color:var(--text)"></textarea>
         </div>
       </div>
@@ -2404,7 +2404,7 @@ ja:{
 'common.error':'エラーが発生しました','common.timeout':'⚠️ 通信がタイムアウトしました',
 // 種別
 'type.room':'会議室','type.meeting':'打ち合わせ','type.out':'外出','type.trip':'出張',
-'type.leave':'休暇','type.rest':'休み','type.early':'早退','type.remote':'在宅','type.visit':'来社','type.work':'作業','type.other':'その他','type.holidaywork':'休日出勤','ev.hw.newbuilding':'新棟を利用しますか？','ev.hw.yes':'はい','ev.hw.no':'いいえ','ev.hw.newbuilding.required':'新棟を利用するか（はい・いいえ）を選んでください','ev.hw.notholiday':'この日は休日ではないため、休日出勤は登録できません','ev.approver.hw':'承認者','ev.approver.hw.all':'役員全員に承認依頼が届きます（どなたか1人が承認・却下すると決まります）','refresh.btn':'最新にする','refresh.done':'最新にしました','refresh.fail':'一部を読み込めませんでした。もう一度お試しください','ev.outing.place':'外出先','ev.outing.none':'選ばない','detail.newbuilding':'新棟の利用','detail.outing.place':'外出先',
+'type.leave':'休暇','type.rest':'休み','type.early':'早退','type.remote':'在宅','type.visit':'来社','type.work':'作業','type.other':'その他','type.holidaywork':'休日出勤','ev.hw.newbuilding':'新棟を利用しますか？','ev.hw.yes':'はい','ev.hw.no':'いいえ','ev.hw.newbuilding.required':'新棟を利用するか（はい・いいえ）を選んでください','ev.hw.notholiday':'この日は休日ではないため、休日出勤は登録できません','ev.reason':'申請理由','ev.reason.ph.remote':'在宅勤務の理由を入力','ev.reason.ph.hw':'休日出勤の理由を入力（本人と役員だけに見えます）','ev.hw.reason.required':'休日出勤の申請理由を入力してください','ev.approver.hw':'承認者','ev.approver.hw.all':'役員全員に承認依頼が届きます（どなたか1人が承認・却下すると決まります）','refresh.btn':'最新にする','refresh.done':'最新にしました','refresh.fail':'一部を読み込めませんでした。もう一度お試しください','ev.outing.place':'外出先','ev.outing.none':'選ばない','detail.newbuilding':'新棟の利用','detail.outing.place':'外出先',
 'type.busy':'会議中','type.present':'在席','type.lunch':'休憩中','team.lunch.until':'{t}まで',
 // ホーム
 'home.today.schedule':'📅 今日の予定','home.room.avail':'🏢 会議室の空き',
@@ -2822,7 +2822,7 @@ vi:{
 'common.offline.short':'📵 Ngoại tuyến',
 'common.error':'Đã xảy ra lỗi','common.timeout':'⚠️ Kết nối quá thời gian',
 'type.room':'Phòng họp','type.meeting':'Họp','type.out':'Ra ngoài','type.trip':'Công tác',
-'type.leave':'Nghỉ phép','type.rest':'Nghỉ','type.early':'Về sớm','type.remote':'Tại nhà','type.visit':'Đến công ty','type.work':'Công việc','type.other':'Khác','type.holidaywork':'Làm ngày nghỉ','ev.hw.newbuilding':'Có sử dụng tòa nhà mới không?','ev.hw.yes':'Có','ev.hw.no':'Không','ev.hw.newbuilding.required':'Vui lòng chọn có sử dụng tòa nhà mới hay không','ev.hw.notholiday':'Ngày này không phải ngày nghỉ nên không thể đăng ký làm ngày nghỉ','ev.approver.hw':'Người phê duyệt','ev.approver.hw.all':'Yêu cầu phê duyệt được gửi đến tất cả ban giám đốc (chỉ cần một người phê duyệt hoặc từ chối)','refresh.btn':'Cập nhật','refresh.done':'Đã cập nhật','refresh.fail':'Không tải được một phần. Vui lòng thử lại','ev.outing.place':'Nơi đi','ev.outing.none':'Không chọn','detail.newbuilding':'Tòa nhà mới','detail.outing.place':'Nơi đi',
+'type.leave':'Nghỉ phép','type.rest':'Nghỉ','type.early':'Về sớm','type.remote':'Tại nhà','type.visit':'Đến công ty','type.work':'Công việc','type.other':'Khác','type.holidaywork':'Làm ngày nghỉ','ev.hw.newbuilding':'Có sử dụng tòa nhà mới không?','ev.hw.yes':'Có','ev.hw.no':'Không','ev.hw.newbuilding.required':'Vui lòng chọn có sử dụng tòa nhà mới hay không','ev.hw.notholiday':'Ngày này không phải ngày nghỉ nên không thể đăng ký làm ngày nghỉ','ev.reason':'Lý do đăng ký','ev.reason.ph.remote':'Nhập lý do làm việc tại nhà','ev.reason.ph.hw':'Nhập lý do làm ngày nghỉ (chỉ bạn và ban giám đốc xem được)','ev.hw.reason.required':'Vui lòng nhập lý do làm ngày nghỉ','ev.approver.hw':'Người phê duyệt','ev.approver.hw.all':'Yêu cầu phê duyệt được gửi đến tất cả ban giám đốc (chỉ cần một người phê duyệt hoặc từ chối)','refresh.btn':'Cập nhật','refresh.done':'Đã cập nhật','refresh.fail':'Không tải được một phần. Vui lòng thử lại','ev.outing.place':'Nơi đi','ev.outing.none':'Không chọn','detail.newbuilding':'Tòa nhà mới','detail.outing.place':'Nơi đi',
 'type.busy':'Đang họp','type.present':'Có mặt','type.lunch':'Nghỉ trưa','team.lunch.until':'đến {t}',
 'home.today.schedule':'📅 Lịch hôm nay','home.room.avail':'🏢 Phòng họp trống',
 'home.car.avail':'🚗 Xe trống (hôm nay)','home.notice':'📢 Thông báo',
@@ -3220,7 +3220,7 @@ ne:{
 'common.offline.short':'📵 अफलाइन',
 'common.error':'त्रुटि भयो','common.timeout':'⚠️ जडान समय सकियो',
 'type.room':'बैठक कोठा','type.meeting':'बैठक','type.out':'बाहिर','type.trip':'व्यापार यात्रा',
-'type.leave':'बिदा','type.rest':'आराम','type.early':'चाँडै घर','type.remote':'घरबाट काम','type.visit':'कार्यालय भ्रमण','type.work':'काम','type.other':'अन्य','type.holidaywork':'बिदाको दिन काम','ev.hw.newbuilding':'नयाँ भवन प्रयोग गर्नुहुन्छ?','ev.hw.yes':'हो','ev.hw.no':'होइन','ev.hw.newbuilding.required':'नयाँ भवन प्रयोग गर्ने कि नगर्ने छान्नुहोस्','ev.hw.notholiday':'यो दिन बिदा होइन, त्यसैले बिदाको दिन काम दर्ता गर्न सकिँदैन','ev.approver.hw':'स्वीकृतकर्ता','ev.approver.hw.all':'सबै निर्देशकहरूलाई स्वीकृति अनुरोध पठाइन्छ (कुनै एक जनाले स्वीकृत वा अस्वीकृत गरेपछि निर्णय हुन्छ)','refresh.btn':'अद्यावधिक गर्नुहोस्','refresh.done':'अद्यावधिक भयो','refresh.fail':'केही भाग लोड गर्न सकिएन। फेरि प्रयास गर्नुहोस्','ev.outing.place':'बाहिर जाने ठाउँ','ev.outing.none':'नछान्ने','detail.newbuilding':'नयाँ भवन','detail.outing.place':'बाहिर जाने ठाउँ',
+'type.leave':'बिदा','type.rest':'आराम','type.early':'चाँडै घर','type.remote':'घरबाट काम','type.visit':'कार्यालय भ्रमण','type.work':'काम','type.other':'अन्य','type.holidaywork':'बिदाको दिन काम','ev.hw.newbuilding':'नयाँ भवन प्रयोग गर्नुहुन्छ?','ev.hw.yes':'हो','ev.hw.no':'होइन','ev.hw.newbuilding.required':'नयाँ भवन प्रयोग गर्ने कि नगर्ने छान्नुहोस्','ev.hw.notholiday':'यो दिन बिदा होइन, त्यसैले बिदाको दिन काम दर्ता गर्न सकिँदैन','ev.reason':'आवेदनको कारण','ev.reason.ph.remote':'घरबाट काम गर्ने कारण लेख्नुहोस्','ev.reason.ph.hw':'बिदाको दिन काम गर्ने कारण लेख्नुहोस् (तपाईं र निर्देशकहरूले मात्र देख्न सक्नुहुन्छ)','ev.hw.reason.required':'बिदाको दिन काम गर्ने कारण लेख्नुहोस्','ev.approver.hw':'स्वीकृतकर्ता','ev.approver.hw.all':'सबै निर्देशकहरूलाई स्वीकृति अनुरोध पठाइन्छ (कुनै एक जनाले स्वीकृत वा अस्वीकृत गरेपछि निर्णय हुन्छ)','refresh.btn':'अद्यावधिक गर्नुहोस्','refresh.done':'अद्यावधिक भयो','refresh.fail':'केही भाग लोड गर्न सकिएन। फेरि प्रयास गर्नुहोस्','ev.outing.place':'बाहिर जाने ठाउँ','ev.outing.none':'नछान्ने','detail.newbuilding':'नयाँ भवन','detail.outing.place':'बाहिर जाने ठाउँ',
 'type.busy':'बैठकमा','type.present':'उपस्थित','type.lunch':'खाना विश्राम','team.lunch.until':'{t} सम्म',
 'home.today.schedule':'📅 आजको तालिका','home.room.avail':'🏢 खाली कोठा',
 'home.car.avail':'🚗 खाली गाडी (आज)','home.notice':'📢 सूचना',
@@ -4493,14 +4493,16 @@ function _mergeToday(fetchedMonths){
     }
   });
 }
-// 在宅の申請理由は予定（getEvents）には載らない（2026-11-19。健康のことが入りうるため）。
+// 在宅・休日出勤の申請理由は予定（getEvents）には載らない（2026-11-19。健康のことが入りうるため。休日出勤は 2026-12-10 から）。
 // 自分の在宅・自分が承認者の在宅・承認できそうな申請中の在宅があるときだけ、Worker に取りに行って重ねる。
 // 見てよいかの最終判断は Worker（getRemoteReasons）がする
 async function _attachRemoteReasons(list, rangeStart, rangeEnd){
   if(!currentUser) return;
   const me=String(currentUser.id);
   const mayApprove=!!currentUser.role&&currentUser.role!=='一般';
-  const need=list.some(e=>e.type==='在宅'&&(String(e.userId)===me||String(e.approvedBy)===me||(mayApprove&&e.approvalStatus==='申請中'&&!e.approvedBy)));
+  const exec=isExecUser(currentUser);
+  const need=list.some(e=>(e.type==='在宅'&&(String(e.userId)===me||String(e.approvedBy)===me||(mayApprove&&e.approvalStatus==='申請中'&&!e.approvedBy)))
+    ||(e.type===HOLIDAY_WORK&&(String(e.userId)===me||exec))); // 休日出勤は本人と役員（2026-12-10）
   if(!need) return;
   try{
     const reasons=await api('getRemoteReasons',{rangeStart,rangeEnd},undefined,{quiet:true})||{};
@@ -9881,7 +9883,12 @@ function onTypeChange(){
   const _apl=document.getElementById('ev-approver-label');
   if(_apl)_apl.innerHTML=hwAll?esc(t('ev.approver.hw')):t('ev.approver')+' <span style="color:#e53935;font-size:0.8em">'+t('ev.approver.required')+'</span>';
   if(needsApprover)renderApproverSelect(typ);
-  document.getElementById('remote-reason-row').style.display=typ==='在宅'?'flex':'none';
+  document.getElementById('remote-reason-row').style.display=typ==='在宅'||hwAll?'flex':'none';
+  // 休日出勤の申請理由（2026-12-10）。役員本人は承認なしなので出さない（hwAll＝役員以外の休日出勤）
+  const _rrl=document.getElementById('ev-remote-reason-label');
+  if(_rrl)_rrl.innerHTML=esc(t('ev.reason'))+(hwAll?' <span style="color:#e53935;font-size:0.8em">'+esc(t('ev.approver.required'))+'</span>':'');
+  const _rrt=document.getElementById('ev-remote-reason');
+  if(_rrt)_rrt.placeholder=t(hwAll?'ev.reason.ph.hw':'ev.reason.ph.remote');
   document.getElementById('outing-place-row').style.display=typ==='外出'?'flex':'none';
   document.getElementById('newbuilding-row').style.display=typ===HOLIDAY_WORK?'flex':'none';
   if(typ===HOLIDAY_WORK) document.getElementById('repeat-row').style.display='none';
@@ -10649,6 +10656,13 @@ async function doSaveEvent(){
   if(type===HOLIDAY_WORK&&!_isHolidayFor(_evOwner(),date)){showToast(t('ev.hw.notholiday'));return}
   const newBuilding=type===HOLIDAY_WORK?_evNewBuilding():'';
   if(type===HOLIDAY_WORK&&!newBuilding){showToast(t('ev.hw.newbuilding.required'));return}
+  // 休日出勤の申請理由（2026-12-10）。役員以外は必須。承認済みのまま直すとき・他人の予定を直すとき（理由が見えないことがある）は Worker が元の理由を残すので、ここでは止めない
+  const _rrVal=(type==='在宅'||type===HOLIDAY_WORK)?document.getElementById('ev-remote-reason').value.trim():'';
+  if(type===HOLIDAY_WORK&&!isExecUser(currentUser)&&!_rrVal){
+    const _ex=editingId?events.find(e=>e.id===editingId):null;
+    const _keep=_ex&&_ex.type===HOLIDAY_WORK&&(_ex.approvalStatus==='承認済'||String(_ex.userId)!==String(currentUser.id));
+    if(!_keep){showToast(t('ev.hw.reason.required'));return}
+  }
   if(type==='会議室'&&!selectedRoom){showToast(t('ev.room.required'));return}
   const _useRoom=ROOM_TYPES.includes(type)&&!!selectedRoom;
   if(_useRoom&&!roomsOn(date).some(r=>r.id===selectedRoom)){showToast('この日付では、選んだ会議室を予約できません（11/3以降は新棟の会議室を選んでください）');return}
@@ -10681,7 +10695,7 @@ async function doSaveEvent(){
     rentals:isRental?[...selectedRentals]:[],
     rentalStart, rentalEnd, rentalStartTime, rentalEndTime,
     rentalPurpose:selectedRentals.length?document.getElementById('ev-rental-purpose').value.trim():'',
-    remoteReason:type==='在宅'?document.getElementById('ev-remote-reason').value.trim():'',
+    remoteReason:_rrVal,
     newBuilding, outingPlace:type==='外出'?document.getElementById('ev-outing-place').value:'',
     memo:document.getElementById('ev-memo').value.trim(),
     userId:editingId?(events.find(e=>e.id===editingId)?.userId||currentUser.id):currentUser.id,
@@ -10804,7 +10818,7 @@ function openDetail(id){
       ${e.rentalPurpose?`<tr><td style="color:var(--text2);padding:7px 0">使用目的</td><td>${esc(e.rentalPurpose)}</td></tr>`:''}
       ${e.type==='休日出勤'&&e.newBuilding?`<tr><td style="color:var(--text2);padding:7px 0">${t('detail.newbuilding')}</td><td>${esc(e.newBuilding)}</td></tr>`:''}
       ${e.type==='外出'&&e.outingPlace?`<tr><td style="color:var(--text2);padding:7px 0">${t('detail.outing.place')}</td><td>${esc(e.outingPlace)}</td></tr>`:''}
-      ${e.remoteReason&&(String(e.userId)===String(currentUser.id)||String(e.approvedBy)===String(currentUser.id)||canApprove)?`<tr><td style="color:var(--text2);padding:7px 0">申請理由</td><td>${esc(e.remoteReason)}</td></tr>`:''}
+      ${e.remoteReason&&(String(e.userId)===String(currentUser.id)||String(e.approvedBy)===String(currentUser.id)||canApprove||(e.type===HOLIDAY_WORK&&isExecUser(currentUser)))?`<tr><td style="color:var(--text2);padding:7px 0">${esc(t('ev.reason'))}</td><td>${esc(e.remoteReason)}</td></tr>`:''}
       ${safeTeamsUrl(e.teamsUrl)?`<tr><td style="color:var(--text2);padding:7px 0">📹 Teams</td><td><a href="${esc(safeTeamsUrl(e.teamsUrl))}" target="_blank" rel="noopener" style="color:var(--primary);font-size:0.9em">会議に参加</a></td></tr>`:''}
       ${e.memo?`<tr><td style="color:var(--text2);padding:7px 0">${t('detail.memo')}</td><td>${esc(e.memo)}</td></tr>`:''}
       ${GAS_URL&&(e.people||[]).length?`<tr id="minutes-row" style="display:none"><td style="color:var(--text2);padding:7px 0;vertical-align:top">📝 議事録</td><td id="minutes-box"></td></tr>`:''}
