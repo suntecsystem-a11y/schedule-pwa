@@ -25,7 +25,7 @@
   const FLOW = STAGES.map((x) => x.k);
   const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'frev' : s === 'check' ? 'partial' : 'all');
   const stageOf = (i) => (FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
-  const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dp: 0 };
+  const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0 };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = (d) => (d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '');
@@ -67,7 +67,7 @@
       '.dm-lbx{background:#fff;border:1px solid #9aa7a0;border-radius:6px;padding:6px 8px;font-size:.85em;line-height:1.45;color:#222;overflow-wrap:anywhere}.dm-lbx.ds{border-style:dashed}.dm-lbx b{display:block}.dm-lbx span{color:#555}.dm-lar{text-align:center;font-size:.78em;color:#6b7a70;line-height:1.2}.dm-llg{font-size:.78em;color:var(--dmt2);margin-top:6px}@media(max-width:720px){.dm-lg{grid-template-columns:1fr!important}}',
       '.dm-shh{margin:20px 0 0;padding-top:10px;border-top:2px solid var(--dmb);font-weight:700;font-size:.95em}.dm-kv{display:flex;gap:8px;font-size:.88em;margin:4px 0}.dm-kv b{flex:none;width:8.4em;color:var(--dmt2);font-weight:600}.dm-mute{color:var(--dmt2)}.dm-pb{font-weight:600}',
       '.dm-tb{width:100%;border-collapse:collapse;font-size:.8em}.dm-tb th,.dm-tb td{border:1px solid var(--dmb);padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.dm-tb th{background:var(--bg2,#f3f4f6);white-space:nowrap}.dm-tb td:nth-child(-n+2){white-space:nowrap}',
-      '.dm-tb.dm-tr{table-layout:fixed}.dm-tb.dm-tr th:nth-child(1){width:11em}.dm-tb.dm-tr th:nth-child(3){width:16em}.dm-tb.dm-tr td{white-space:normal;overflow-wrap:anywhere}.dm-tb.dm-tr td:nth-child(3){font-size:.92em;color:var(--dmt2)}',
+      '.dm-svg{overflow-x:auto;border:1px solid var(--dmb);border-radius:6px;background:#fff;margin:8px 0}.dm-svg svg{display:block;min-width:1200px}.dm-tb.dm-tr{table-layout:fixed}.dm-tb.dm-tr th:nth-child(1){width:11em}.dm-tb.dm-tr th:nth-child(3){width:16em}.dm-tb.dm-tr td{white-space:normal;overflow-wrap:anywhere}.dm-tb.dm-tr td:nth-child(3){font-size:.92em;color:var(--dmt2)}',
       '.dm-tk{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.86em;padding:5px 0;border-bottom:1px solid var(--dmb)}.dm-tk:last-of-type{border-bottom:0}.dm-tkt{font-weight:600}',
       '.dm-pop{position:fixed;inset:2vh 2vw;background:var(--bg,#f6f7f9);color:var(--dmt);border-radius:14px;z-index:3001;display:flex;flex-direction:column;padding:12px 14px;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.3)}.dm-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}',
       '.dm-cmp{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;align-items:start}.dm-mn{display:flex;flex-direction:column;gap:5px}.dm-mi{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:8px 10px;font-size:.85em;cursor:pointer;text-align:left;color:var(--dmt)}.dm-mi.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-mi i{font-style:normal;margin-left:6px;font-size:.7em;background:#fff3d6;color:#8a5200;border-radius:6px;padding:0 5px}',
@@ -293,7 +293,7 @@
     const L = src.split('\n'); let h = '', i = 0, ul = false; const cu = () => { if (ul) { h += '</ul>'; ul = false; } };
     while (i < L.length) {
       const l = L[i];
-      if (l.startsWith('```')) { cu(); const isFig = l.trim() === '```図', isLay = l.trim() === '```層図', bl = []; let b = ''; i++; while (i < L.length && !L[i].startsWith('```')) { b += L[i] + '\n'; bl.push(L[i]); i++; } i++; h += isFig ? fig(bl) : isLay ? layerFig(bl) : '<pre>' + esc(b) + '</pre>'; continue; }
+      if (l.startsWith('```')) { cu(); const isFig = l.trim() === '```図', isLay = l.trim() === '```層図', isSvg = l.trim() === '```svg', bl = []; let b = ''; i++; while (i < L.length && !L[i].startsWith('```')) { b += L[i] + '\n'; bl.push(L[i]); i++; } i++; h += isFig ? fig(bl) : isLay ? layerFig(bl) : isSvg ? '<div class="dm-svg">' + b + '</div>' : '<pre>' + esc(b) + '</pre>'; continue; }
       if (l.startsWith('|') && i + 1 < L.length && /^\|[\s:|-]+\|?$/.test(L[i + 1])) {
         cu(); const hd = l.split('|').slice(1, -1); h += '<table><tr>' + hd.map((c) => '<th>' + inl(c.trim()) + '</th>').join('') + '</tr>'; i += 2;
         while (i < L.length && L[i].startsWith('|')) { h += '<tr>' + L[i].split('|').slice(1, -1).map((c) => '<td>' + inl(c.trim()) + '</td>').join('') + '</tr>'; i++; }
@@ -358,7 +358,9 @@
     return '<div class="dm-dsg"><div class="dm-dnav">' + nav + '<p class="dm-mute" style="font-size:.76em;margin:8px">● 中身あり　○ 枠だけ</p></div>' + pg + '</div>';
   }
   function docsView() {
-    const sw = '<div class="dm-chips"><button class="dm-chip ' + (st.dview === 'files' ? 'on' : '') + '" onclick="DevManage.dview(\'files\')">全社の設計書</button><button class="dm-chip ' + (st.dview === 'pages' ? 'on' : '') + '" onclick="DevManage.dview(\'pages\')">活動ごとの設計書</button></div>';
+    const top = '<div class="dm-chips"><button class="dm-chip ' + (st.dcat === 'sys' ? 'on' : '') + '" onclick="DevManage.dcat(\'sys\')">システム</button><button class="dm-chip ' + (st.dcat === 'net' ? 'on' : '') + '" onclick="DevManage.dcat(\'net\')">ネットワーク</button></div>';
+    if (st.dcat === 'net') return top + filesView(true);
+    const sw = top + '<div class="dm-chips"><button class="dm-chip ' + (st.dview === 'files' ? 'on' : '') + '" onclick="DevManage.dview(\'files\')">全社の設計書</button><button class="dm-chip ' + (st.dview === 'pages' ? 'on' : '') + '" onclick="DevManage.dview(\'pages\')">活動ごとの設計書</button></div>';
     if (st.dview === 'pages') return sw + designView();
     return sw + filesView();
   }
@@ -369,11 +371,11 @@
     dlo[i] = 1;
     api('getDevDoc', { i }, '', { quiet: true }).then((r) => { st.docs[i] = r.md; draw(); }).catch((e) => { st.docs[i] = '読み込めませんでした：' + ((e && e.message) || ''); draw(); });
   }
-  function filesView() {
-    const docs = (st.data && st.data.docs) || [];
+  function filesView(net) {
+    const all = (st.data && st.data.docs) || [], docs = all.filter((d) => (d.g === 'ネットワーク') === !!net);
     if (!docs.length) return '<div class="dm-empty">設計書がまだ置かれていません（scripts/devmanage-put.mjs）</div>';
-    if (st.doc < 0 || !docs[st.doc]) st.doc = 0;
-    const cur = docs[st.doc], body = st.docs[st.doc], nm = (d) => esc(d.f.replace(/_/g, ' '));
+    if (st.doc < 0 || !all[st.doc] || (all[st.doc].g === 'ネットワーク') !== !!net) st.doc = docs[0].i;
+    const cur = all[st.doc], body = st.docs[st.doc], nm = (d) => esc(d.f.replace(/_/g, ' '));
     if (body == null) loadDoc(st.doc);
     let nav = '', g = '';
     docs.forEach((d) => { if (d.g !== g) { g = d.g; nav += '<div class="sy">' + esc(g) + '</div>'; } nav += '<button class="dm-da' + (st.doc === d.i ? ' on' : '') + '" onclick="DevManage.doc(' + d.i + ')"><span>' + nm(d) + '</span><small>版 ' + esc(d.v) + '</small></button>'; });
@@ -518,6 +520,7 @@
     open: openItem, closeItem,
     doc: openDoc,
     dview: (v) => { st.dview = v; st.doc = -1; draw(); },
+    dcat: (c) => { st.dcat = c; st.doc = -1; draw(); },
     dp: (n) => { st.dp = n; draw(); scrollTo(0, 0); },
     compare: openCompare, closePop,
     mode: (m) => { cmp.mode = m; modeBar(); renderCmp(); },
