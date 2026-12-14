@@ -25,6 +25,10 @@
   const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'frev' : s === 'check' ? 'partial' : 'all');
   // 機能レビューとUIレビューは1つの列「レビューを行う（機能・UI）」にまとめた（2026-12-15 永野さん）。データの stage（frev／urev）は変えず、カードに「機能」「UI」の印を出す
   const stageOf = (i) => (i.stage === 'frev' || i.stage === 'urev' ? 'review' : FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
+  // 各箱の「やること（動詞）・判断材料・次へ進む条件・承認する人」は、開発状況 JSON の flow が正本（2026-12-15 永野さん）
+  const flowOf = (k) => { const f = st.data && st.data.status && st.data.status.flow; return (f && f.stages && f.stages[k]) || null; };
+  const apLine = (k) => { const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
+  const ulx = (a) => (a && a.length ? '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<div class="dm-mute">（まだ決めていない）</div>');
   const revKind = (i) => (i.stage === 'frev' ? '機能' : i.stage === 'urev' ? 'UI' : '');
   const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
@@ -47,6 +51,7 @@
       '.dm-rb{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:9px 6px;cursor:pointer;color:var(--dmt);text-align:center}.dm-rb span{display:block;font-size:.78em;color:var(--dmt2)}.dm-rb.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-rb.on span{opacity:.75}',
       '.dm-steps{display:flex;gap:4px;flex-wrap:wrap}.dm-st{flex:1;min-width:70px;text-align:center;font-size:11px;padding:5px 4px;border-radius:6px;background:#eceff3;color:#6b7280}.dm-st.on{background:var(--c);color:#fff;font-weight:700}.dm-st.past{background:#fff;color:var(--c);border:1px solid var(--c)}',
       '.dm-cols{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,minmax(130px,1fr));gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
+      '.dm-chk{cursor:pointer}.dm-ap{font-size:.74em;color:var(--dmt2);margin:-2px 2px 6px}.dm-sf h4{margin:14px 0 4px}.dm-sf ul{margin:0;padding-left:1.2em}' +
       '.dm-col{background:rgba(127,127,127,.10);border-radius:12px;padding:8px;border-top:4px solid var(--c);min-height:100px}',
       '.dm-ch{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:.9em}.dm-ch i{font-style:normal;background:var(--dms);border-radius:10px;padding:0 8px;font-size:.85em;color:var(--dmt2)}',
       '.dm-card{overflow-wrap:anywhere;background:var(--dms);border:1px solid var(--dmb);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer}.dm-card:hover{border-color:var(--dmp)}',
@@ -136,7 +141,7 @@
         show = st.doneAll ? sorted : sorted.slice(0, 5);
         more = '<div class="dm-more" onclick="DevManage.doneAll()">' + (st.doneAll ? '閉じる' : '古いもの ' + (l.length - 5) + '件を見る') + '</div>';
       }
-      return '<div class="dm-col" style="--c:' + s.c + '"><div class="dm-ch"><b>' + s.t + '</b><i>' + l.length + '</i></div>' + (show.map((i) => card(i, s)).join('') || '<div class="dm-empty">なし</div>') + more + '</div>';
+      return '<div class="dm-col" style="--c:' + s.c + '"><div class="dm-ch dm-chk" title="押すと、この箱の条件と承認する人が出ます" onclick="DevManage.stage(\'' + s.k + '\')"><b>' + s.t + '</b><i>' + l.length + '</i></div>' + (apLine(s.k) ? '<div class="dm-ap">' + esc(apLine(s.k)) + '</div>' : '') + (show.map((i) => card(i, s)).join('') || '<div class="dm-empty">なし</div>') + more + '</div>';
     }).join('');
     b.innerHTML = h + '</div></div></div>';
   }
@@ -167,6 +172,7 @@
       + (i.area ? '<span class="dm-area">' + esc(i.area) + '</span>' : '') + (i.who ? '<span>担当 ' + esc(whoName(i.who)) + '</span>' : '') + (i.date ? '<span>' + md(i.date) + '</span>' : '') + '</div>'
       + (i.desc ? '<h4>機能の説明</h4><div class="dm-bx">' + esc(i.desc) + '</div>' : '')
       + '<h4>流れ</h4><div class="dm-steps">' + flowHtml(i) + '</div>'
+      + (flowOf(i.stage) ? '<h4>この箱の承認と条件</h4><div class="dm-bx dm-sf"><b>承認する人</b>' + ulx(flowOf(i.stage).approver) + '<b>次へ進む条件</b>' + ulx(flowOf(i.stage).cond) + '<div class="dm-mute">承認の記録は、下の「レビュー記録」の欄に残します。</div></div>' : '')
       + (i.where ? '<h4>いまの状態</h4><div class="dm-bx">' + esc(i.where) + '</div>' : '') + (i.next ? '<h4>次にやること</h4><div class="dm-bx">' + esc(i.next) + '</div>' : '')
       + '<div id="dm-tasks">' + tasksBox(i) + '</div>'
       + sheetHtml(i) + '</div>';
@@ -229,6 +235,16 @@
     const hs = (s.history || []).map((r) => '<tr><td>' + esc(r.v) + '</td><td>' + esc(r.date) + '</td><td>' + esc(r.what) + '</td><td>' + esc(r.why) + '</td><td>' + esc(r.ok) + '</td></tr>').join('');
     h += sec('仕様変更履歴（理由も残す）', hs ? '<div class="dm-bx"><table class="dm-tb"><tr><th>版</th><th>日付</th><th>変更内容</th><th>変更の理由</th><th>確認</th></tr>' + hs + '</table></div>' : '');
     return h;
+  }
+  function stageInfo(k) {
+    const t = STAGES.find((x) => x.k === k), f = flowOf(k); if (!t) return;
+    const el = document.createElement('div'); el.id = 'dm-drw';
+    el.innerHTML = '<div class="dm-ov" onclick="DevManage.closeItem()"></div><div class="dm dm-dr dm-sf"><button class="x" onclick="DevManage.closeItem()">×</button><h2>' + esc(t.t) + '</h2>'
+      + (f ? (f.check ? '<div class="dm-mute">中身は Claude の案です（要確認）。12/15 の #970 で決めます。</div>' : '')
+        + '<h4>やること</h4><div class="dm-bx">' + esc(f.verb || '') + '</div>'
+        + '<h4>判断材料</h4>' + ulx(f.judge) + '<h4>次へ進む条件</h4>' + ulx(f.cond) + '<h4>承認する人</h4>' + ulx(f.approver)
+        : '<div class="dm-mute">この箱の条件は、まだ入っていません。</div>') + '</div>';
+    closeItem(); document.body.appendChild(el);
   }
   function closeItem() { const e = document.getElementById('dm-drw'); if (e) e.remove(); }
 
@@ -522,7 +538,7 @@
     who: (w) => { st.who = w; draw(); },
     area: (a) => { st.area = a; draw(); },
     doneAll: () => { st.doneAll = !st.doneAll; draw(); },
-    open: openItem, closeItem,
+    open: openItem, closeItem, stage: stageInfo,
     doc: openDoc,
     dview: (v) => { st.dview = v; st.doc = -1; draw(); },
     dcat: (c) => { st.dcat = c; st.doc = -1; draw(); },
