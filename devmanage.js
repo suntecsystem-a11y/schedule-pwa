@@ -2,7 +2,7 @@
  * 開発の状況（かんばん）・設計書・設計図のビフォー／アフター比較を、開発に関わる人だけが見る。
  * このファイルは公開リポジトリに置くので、中身（一覧・設計書・設計図）は入れない。
  * 中身は Worker（devmanage.js：getDevManage・getDevDoc・getUiImage）が本人確認をしてから返す。
- * index.html の renderDevStatusTab から DevManage.render() を呼ぶ。見るだけ（書き込みは無い）。
+ * index.html の renderDevStatusTab から DevManage.render() を呼ぶ。かんばんのカードは、ドラッグ＆ドロップで次の箱にだけ動かせる（承認つき。2026-12-15）。
  */
 (function () {
   'use strict';
@@ -34,7 +34,7 @@
   const apLine = (k) => { const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
   const ulx = (a) => (a && a.length ? '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<div class="dm-mute">（まだ決めていない）</div>');
   const revKind = (i) => (i.stage === 'urev' ? 'UI' : i.stage === 'frev' || (!i.stage && i.state === 'ready') ? '機能' : '');
-  const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
+  const st = { sel2: null, data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = (d) => (d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '');
@@ -62,6 +62,10 @@
       '.dm-card .t{font-weight:700;font-size:.9em;line-height:1.4;margin-bottom:4px}',
       '.dm-meta{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:.78em;color:var(--dmt2)}.dm-area{border:1px solid var(--dmb);border-radius:6px;padding:0 6px}',
       '.dm-tag{border-radius:6px;padding:0 6px;font-weight:700}',
+      '.dm-card[draggable=true]{cursor:grab}.dm-card.drag{opacity:.45}.dm-col.ok{outline:2px dashed var(--c);outline-offset:-3px;background:rgba(80,160,255,.12)}.dm-col.ng{opacity:.55}',
+      '.dm-wait{margin:4px 0;padding:4px 6px;border-radius:6px;background:#fff3d6;color:#8a5200;font-size:.8em;font-weight:700;line-height:1.4}.dm-wait .b{display:flex;gap:4px;margin-top:4px}.dm-wait button{border:1px solid #c98a1a;background:#fff;color:#8a5200;border-radius:10px;padding:0 8px;font-size:.95em;cursor:pointer}',
+      '.dm-dz{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9999;padding:14px 28px;border:3px dashed #2e8b57;border-radius:14px;background:#e9f8ef;color:#1f6b41;font-weight:700}.dm-dz.ok{background:#c9efd8}',
+      '.dm-mw{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}.dm-mb{background:var(--dms,#fff);color:var(--dmt,#222);border-radius:12px;padding:18px 20px;max-width:420px;width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3)}.dm-mb p{margin:0 0 10px;line-height:1.6}.dm-mb textarea{width:100%;box-sizing:border-box;min-height:64px;margin-bottom:8px}.dm-mb .r{display:flex;gap:8px;justify-content:flex-end}.dm-mb button{border:1px solid var(--dmb);border-radius:8px;padding:6px 14px;cursor:pointer;background:var(--dms);color:inherit}.dm-mb button.p{background:#2563eb;border-color:#2563eb;color:#fff}',
       '.dm-nx{margin-top:6px;background:var(--bg2);border-radius:8px;padding:5px 9px;font-size:.82em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.dm-nx b{color:var(--c);margin-right:6px}',
       '.dm-c2{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.8em;margin-top:5px}.dm-cbtn.s{margin-top:0;width:auto;padding:1px 8px;font-size:.78em;font-weight:700;flex:none}',
       '.dm-cbtn{margin-top:8px;width:100%;border:1px solid var(--dmb);background:rgba(47,111,237,.08);color:var(--dmp);border-radius:8px;padding:5px 8px;font-size:.8em;cursor:pointer}',
@@ -112,7 +116,7 @@
   }
   function items() {
     const s = st.data && st.data.status;
-    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, area: i.area, stage: stageOf(i), rev: revKind(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null }));
+    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, area: i.area, stage: stageOf(i), rev: revKind(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null, pend: i.pending || null }));
   }
   const filtered = () => items().filter((i) => (!st.who || i.who === st.who) && (!st.area || i.area === st.area));
 
@@ -134,6 +138,8 @@
     h += '<div class="dm-chips"><span class="dm-lb">分野</span>' + ['', ...areas].map((a) => '<button class="dm-chip ' + (st.area === a ? 'on' : '') + '" data-a="' + esc(a) + '" onclick="DevManage.area(this.dataset.a)">' + (a ? esc(a) : 'すべて') + '</button>').join('') + '</div>';
     const whos = [...new Set(all.map((i) => i.who).filter(Boolean))];
     const cnt = (w) => (w === '' ? base.length : base.filter((i) => i.who === w).length);
+    const mine = pendingForMe(all);
+    if (mine.length) h += '<div class="dm-wait" style="font-size:.9em;padding:8px 10px;margin-bottom:8px">あなたの承認待ちが ' + mine.length + ' 件あります：' + mine.map((x) => esc(x.title)).join('、') + '（カードの「承認」「差し戻す」を押してください）</div>';
     h += '<div class="dm-yw"><div class="dm-rail"><div class="dm-lb">担当者</div>' + ['', ...whos].map((w) => '<button class="dm-rb ' + (st.who === w ? 'on' : '') + '" data-w="' + esc(w) + '" onclick="DevManage.who(this.dataset.w)">' + (w ? esc(whoName(w)) : '全員') + '<span>' + cnt(w) + '件</span></button>').join('') + '</div><div class="dm-cols">';
     const list = filtered();
     h += STAGES.map((s) => {
@@ -145,7 +151,7 @@
         show = st.doneAll ? sorted : sorted.slice(0, 5);
         more = '<div class="dm-more" onclick="DevManage.doneAll()">' + (st.doneAll ? '閉じる' : '古いもの ' + (l.length - 5) + '件を見る') + '</div>';
       }
-      return '<div class="dm-col" style="--c:' + s.c + '"><div class="dm-ch dm-chk" title="押すと、この箱の条件と承認する人が出ます" onclick="DevManage.stage(\'' + s.k + '\')"><b>' + s.t + '</b><i>' + l.length + '</i></div>' + (apLine(s.k) ? '<div class="dm-ap">' + esc(apLine(s.k)) + '</div>' : '') + (show.map((i) => card(i, s)).join('') || '<div class="dm-empty">なし</div>') + more + '</div>';
+      return '<div class="dm-col" data-k="' + s.k + '" ondragover="DevManage.over(event,this)" ondragleave="DevManage.leave(this)" ondrop="DevManage.drop(event,\'' + s.k + '\')" style="--c:' + s.c + '"><div class="dm-ch dm-chk" title="押すと、この箱の条件と承認する人が出ます" onclick="DevManage.stage(\'' + s.k + '\')"><b>' + s.t + '</b><i>' + l.length + '</i></div>' + (apLine(s.k) ? '<div class="dm-ap">' + esc(apLine(s.k)) + '</div>' : '') + (show.map((i) => card(i, s)).join('') || '<div class="dm-empty">なし</div>') + more + '</div>';
     }).join('');
     const dl = list.filter((i) => i.stage === 'done');
     const doneBox = st.showDone ? '<div class="dm-done"><h3>✓ 完了したもの（定着を確認したあと）<small>' + dl.length + '件</small></h3>' + (dl.length ? '<div class="dm-dg">' + dl.map((i) => card(i, DONE)).join('') + '</div>' : '<div class="dm-mute">まだありません。定着を確認すると、ここに入ります。</div>') + '</div>' : '';
@@ -154,12 +160,75 @@
   const tags = (i) => (i.rev ? '<span class="dm-tag" style="background:#efe8fb;color:#5b2fa6">' + i.rev + 'レビュー中</span>' : '') + (i.hold ? '<span class="dm-tag" style="background:#fde8e8;color:#9a3b3b">保留</span>' : '')
     + (i.mark ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">' + esc(i.mark) + '</span>' : '')
     + (i.chk ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">確認待ち</span>' : '');
+  // ===== ドラッグ＆ドロップで動かす（次の箱にだけ。承認つき。2026-12-15 永野さん）=====
+  // 動かせる先。Worker の STAGE_NEXT と同じ（判定は Worker でもする）
+  const NEXT = { inbox: ['study'], study: ['design'], design: ['build'], build: ['review'], review: ['prod'], prod: ['partial', 'all'], partial: ['all'], all: ['settle'], settle: ['done'] };
+  const me = () => String((st.data && st.data.me) || '');
+  const nm = (id) => ((st.data && st.data.names) || {})[id] || ('社員番号' + id);
+  const stName = (k) => (stageDef(k) || { t: k }).t;
+  const needOf = (k) => { const f = flowOf(k); return (f && f.approveIds) ? f.approveIds.map(String) : []; };
+  function pendingForMe(all) { return all.filter((x) => x.pend && x.pend.need.includes(me()) && !x.pend.ok.includes(me())); }
+  // カードの「承認待ち」の表示（誰の承認が残っているか。自分が承認者なら、ボタンも出す）
+  function waitHtml(i) {
+    const p = i.pend; if (!p) return '';
+    const left = p.need.filter((x) => !p.ok.includes(x)), mineLeft = left.includes(me());
+    return '<div class="dm-wait">⏳ 承認待ち：' + esc(left.map(nm).join('・')) + '（→ ' + esc(stName(p.to)) + 'へ）' + (p.ok.length ? '<br>承認済み：' + esc(p.ok.map(nm).join('・')) : '')
+      + '<div class="b">' + (mineLeft ? '<button onclick="event.stopPropagation();DevManage.decide(' + i.id + ',\'approve\')">承認</button><button onclick="event.stopPropagation();DevManage.decide(' + i.id + ',\'reject\')">差し戻す</button>' : '')
+      + (p.by === me() ? '<button onclick="event.stopPropagation();DevManage.cancel(' + i.id + ')">取り下げ</button>' : '') + '</div></div>';
+  }
+  let dragId = null;
+  function dstart(ev, id) {
+    const i = items()[id]; if (!i) return; dragId = id;
+    ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(id)); } catch (e) { /* noop */ }
+    ev.currentTarget.classList.add('drag');
+    const ok = NEXT[i.stage] || [];
+    document.querySelectorAll('.dm-col').forEach((c) => c.classList.add(ok.includes(c.dataset.k) ? 'ok0' : 'ng'));
+    if (ok.includes('done')) { const z = document.createElement('div'); z.id = 'dm-dz'; z.className = 'dm-dz'; z.textContent = '✓ ここに落とすと「完了」にします'; z.ondragover = (e) => { e.preventDefault(); z.classList.add('ok'); }; z.ondragleave = () => z.classList.remove('ok'); z.ondrop = (e) => { e.preventDefault(); dend(); ask(id, 'done'); }; document.body.appendChild(z); }
+  }
+  function dend() { dragId = null; document.querySelectorAll('.dm-col').forEach((c) => c.classList.remove('ok', 'ok0', 'ng')); document.querySelectorAll('.dm-card.drag').forEach((c) => c.classList.remove('drag')); const z = document.getElementById('dm-dz'); if (z) z.remove(); }
+  function over(ev, col) { if (dragId == null) return; const i = items()[dragId]; if (i && (NEXT[i.stage] || []).includes(col.dataset.k)) { ev.preventDefault(); col.classList.add('ok'); } }
+  function leave(col) { col.classList.remove('ok'); }
+  function drop(ev, k) {
+    ev.preventDefault(); const id = dragId; dend(); if (id == null) return;
+    const i = items()[id]; if (!i || !(NEXT[i.stage] || []).includes(k)) return;
+    ask(id, k);
+  }
+  function modal(html) { const w = document.createElement('div'); w.id = 'dm-mw'; w.className = 'dm-mw'; w.innerHTML = '<div class="dm-mb">' + html + '</div>'; document.body.appendChild(w); return w; }
+  function closeModal() { const w = document.getElementById('dm-mw'); if (w) w.remove(); }
+  // 動かした確認。承認が要る箱なら「承認を送りますか？」
+  function ask(id, to) {
+    const i = items()[id]; if (!i) return; const need = needOf(i.stage).filter((x) => x !== me());
+    const msg = need.length
+      ? '「' + esc(i.title) + '」を、<b>' + esc(stName(i.stage)) + '</b> から <b>' + esc(stName(to)) + '</b> へ動かします。<br><b>' + esc(need.map(nm).join('・')) + '</b> に承認を送りますか？<br><span class="dm-mute">承認がそろうまで、カードは今の箱に残り、「承認待ち」と出ます。</span>'
+      : '「' + esc(i.title) + '」を、<b>' + esc(stName(i.stage)) + '</b> から <b>' + esc(stName(to)) + '</b> へ動かしますか？<br><span class="dm-mute">この箱は承認が要らないため、すぐ動きます。</span>';
+    modal('<p>' + msg + '</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.send(' + id + ',\'' + to + '\')">' + (need.length ? '承認を送る' : '動かす') + '</button></div>');
+  }
+  function after(p, okMsg) {
+    return p.then((r) => { closeModal(); st.data = null; render(); return r; })
+      .catch((e) => { closeModal(); alert((e && e.message) || '失敗しました'); st.data = null; render(); });
+  }
+  function send(id, to) { const i = items()[id]; if (!i) return; const b = document.querySelector('#dm-mw .p'); if (b) { b.disabled = true; b.textContent = '送っています…'; } after(api('requestDevMove', { title: i.title, to }, '', { quiet: true })); }
+  function decide(id, d) {
+    const i = items()[id]; if (!i || !i.pend) return;
+    if (d === 'approve') { modal('<p>「' + esc(i.title) + '」を、<b>' + esc(stName(i.pend.to)) + '</b> へ進めることを承認しますか？</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.decide2(' + id + ',\'approve\')">承認する</button></div>'); return; }
+    modal('<p>「' + esc(i.title) + '」を差し戻します。理由を入力してください（依頼した人に残ります）。</p><textarea id="dm-why" placeholder="例：次へ進む条件の「○○」がまだです"></textarea><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.decide2(' + id + ',\'reject\')">差し戻す</button></div>');
+  }
+  function decide2(id, d) {
+    const i = items()[id]; if (!i) return; const t = document.getElementById('dm-why'); const note = t ? t.value.trim() : '';
+    if (d === 'reject' && !note) { alert('差し戻す理由を入力してください'); return; }
+    after(api('decideDevMove', { title: i.title, decision: d, note }, '', { quiet: true }));
+  }
+  function cancel(id) { const i = items()[id]; if (!i) return; modal('<p>「' + esc(i.title) + '」の承認依頼を取り下げますか？（元の箱のままです）</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.cancel2(' + id + ')">取り下げる</button></div>'); }
+  function cancel2(id) { const i = items()[id]; if (!i) return; after(api('cancelDevMove', { title: i.title }, '', { quiet: true })); }
+
   // 一覧のカードの表面は簡易版：題名・優先度・担当・開始日→期日・B/A。そのほかは詳細に出す（2026-11-26 永野さん）
   // 開始日・期日は、連動した945の活動の「開始日」「終了日」（Worker の acts）。未連動・未入力は「—」
   function card(i, s) {
     const p = PRI[i.pri], a = ((st.data && st.data.acts) || {})[i.act];
     const dt = a && (a.start || a.end) ? (a.start ? md(a.start) : '—') + ' → ' + (a.end ? md(a.end) : '—') : '日付なし';
-    return '<div class="dm-card" style="--c:' + s.c + ';--bg2:' + s.bg + '" onclick="DevManage.open(' + i.id + ')"><div class="t">' + esc(i.title) + '</div>'
+    const canDrag = !i.pend && ((NEXT[i.stage] || []).length > 0);
+    return '<div class="dm-card" ' + (canDrag ? 'draggable="true" ondragstart="DevManage.dstart(event,' + i.id + ')" ondragend="DevManage.dend()" ' : '') + 'style="--c:' + s.c + ';--bg2:' + s.bg + '" onclick="DevManage.open(' + i.id + ')"><div class="t">' + esc(i.title) + '</div>'
+      + waitHtml(i)
       + (i.rev ? '<div class="dm-c2"><span class="dm-tag" style="background:#efe8fb;color:#5b2fa6">' + i.rev + 'レビュー中</span></div>' : '')
       + '<div class="dm-c2"><span>' + (p ? '優先 <span class="dm-tag" style="background:' + p[1] + ';color:' + p[2] + '">' + p[0] + '</span>' : '<span class="dm-mute">優先 未判定</span>') + '</span><span>' + (i.who ? esc(whoName(i.who)) : '') + '</span></div>'
       + '<div class="dm-c2"><span class="dm-mute">' + esc(dt) + '</span><button class="dm-cbtn s" title="ビフォー／アフターを比べる" onclick="event.stopPropagation();DevManage.compare(' + i.id + ')">B/A</button></div></div>';
@@ -178,6 +247,7 @@
       + (i.area ? '<span class="dm-area">' + esc(i.area) + '</span>' : '') + (i.who ? '<span>担当 ' + esc(whoName(i.who)) + '</span>' : '') + (i.date ? '<span>' + md(i.date) + '</span>' : '') + '</div>'
       + (i.desc ? '<h4>機能の説明</h4><div class="dm-bx">' + esc(i.desc) + '</div>' : '')
       + '<h4>流れ</h4><div class="dm-steps">' + flowHtml(i) + '</div>'
+      + (i.pend ? '<h4>承認待ち</h4><div class="dm-bx">' + waitHtml(i) + '</div>' : ((NEXT[i.stage] || []).length ? '<h4>次の箱へ動かす</h4><div class="dm-bx">' + NEXT[i.stage].map((k) => '<button class="dm-chip" onclick="DevManage.closeItem();DevManage.ask(' + i.id + ',\'' + k + '\')">→ ' + esc(stName(k)) + '</button>').join(' ') + '<div class="dm-mute">スマホなど、ドラッグできないときはこちら。</div></div>' : ''))
       + (flowOf(i.stage) ? '<h4>この箱の承認と条件</h4><div class="dm-bx dm-sf"><b>承認する人</b>' + ulx(flowOf(i.stage).approver) + '<b>次へ進む条件</b>' + ulx(flowOf(i.stage).cond) + '<div class="dm-mute">承認の記録は、下の「レビュー記録」の欄に残します。</div></div>' : '')
       + (i.where ? '<h4>いまの状態</h4><div class="dm-bx">' + esc(i.where) + '</div>' : '') + (i.next ? '<h4>次にやること</h4><div class="dm-bx">' + esc(i.next) + '</div>' : '')
       + '<div id="dm-tasks">' + tasksBox(i) + '</div>'
@@ -546,6 +616,7 @@
     doneAll: () => { st.doneAll = !st.doneAll; draw(); },
     open: openItem, closeItem, stage: stageInfo,
     doneToggle: () => { st.showDone = !st.showDone; draw(); },
+    ask, dstart, dend, over, leave, drop, send, decide, decide2, cancel, cancel2, closeModal,
     doc: openDoc,
     dview: (v) => { st.dview = v; st.doc = -1; draw(); },
     dcat: (c) => { st.dcat = c; st.doc = -1; draw(); },
