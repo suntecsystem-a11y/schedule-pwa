@@ -8,23 +8,24 @@
   'use strict';
   const WHO = { '81': '永野', '90': '畑村', '91': '出海', '100': '日野', '1002': '江波' };
   const whoName = (w) => WHO[w] || (w ? String(w) : '担当なし');
-  // 流れ（2026-11-26 永野さん・江波さんの整理）：受付 → 検討 → 設計 → 機能レビュー → UIレビュー → 本番テスト → 部分リリース → 全体リリース → 定着。
+  // 流れ（2026-11-26 永野さん・江波さんの整理。2026-12-15 永野さんが列の名前を動詞に直し、レビューを1列にまとめた）：受付 → 優先順位を決める → 機能とUIを設計する → レビューを行う（機能・UI） → 本番テストを行う → 部分リリース → 全体リリース → 定着。
   // 段階は開発状況の各項目の stage で決める（無いときだけ、古い「状態」から仮に決める）。確認者・承認者は決まるまで画面に出さない。
   // 保留は印（hold）で表し、列にしない。mark は「作成中」「本番に出す前」などの一言の印。
   const STAGES = [
     { k: 'inbox', t: '受付', c: '#6b7280', bg: '#eceff3' },
-    { k: 'study', t: '検討', c: '#a16207', bg: '#fef3c7' },
-    { k: 'design', t: '設計', c: '#2f6fed', bg: '#e8f0ff' },
-    { k: 'frev', t: '機能レビュー', c: '#7c4dcc', bg: '#efe8fb' },
-    { k: 'urev', t: 'UIレビュー', c: '#a21caf', bg: '#fae8ff' },
-    { k: 'prod', t: '本番テスト', c: '#c2410c', bg: '#ffedd5' },
+    { k: 'study', t: '優先順位を決める', c: '#a16207', bg: '#fef3c7' },
+    { k: 'design', t: '機能とUIを設計する', c: '#2f6fed', bg: '#e8f0ff' },
+    { k: 'review', t: 'レビューを行う（機能・UI）', c: '#7c4dcc', bg: '#efe8fb' },
+    { k: 'prod', t: '本番テストを行う', c: '#c2410c', bg: '#ffedd5' },
     { k: 'partial', t: '部分リリース', c: '#0f8b8d', bg: '#dff4f4' },
     { k: 'all', t: '全体リリース', c: '#15803d', bg: '#dcfce7' },
-    { k: 'settle', t: '定着', c: '#0369a1', bg: '#e0f2fe' },
+    { k: 'settle', t: '定着を確認する', c: '#0369a1', bg: '#e0f2fe' },
   ];
   const FLOW = STAGES.map((x) => x.k);
   const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'frev' : s === 'check' ? 'partial' : 'all');
-  const stageOf = (i) => (FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
+  // 機能レビューとUIレビューは1つの列「レビューを行う（機能・UI）」にまとめた（2026-12-15 永野さん）。データの stage（frev／urev）は変えず、カードに「機能」「UI」の印を出す
+  const stageOf = (i) => (i.stage === 'frev' || i.stage === 'urev' ? 'review' : FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
+  const revKind = (i) => (i.stage === 'frev' ? '機能' : i.stage === 'urev' ? 'UI' : '');
   const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -45,7 +46,7 @@
       '.dm-yw{display:flex;gap:12px;align-items:flex-start}.dm-rail{display:flex;flex-direction:column;gap:6px;width:88px;flex:none}',
       '.dm-rb{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:9px 6px;cursor:pointer;color:var(--dmt);text-align:center}.dm-rb span{display:block;font-size:.78em;color:var(--dmt2)}.dm-rb.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-rb.on span{opacity:.75}',
       '.dm-steps{display:flex;gap:4px;flex-wrap:wrap}.dm-st{flex:1;min-width:70px;text-align:center;font-size:11px;padding:5px 4px;border-radius:6px;background:#eceff3;color:#6b7280}.dm-st.on{background:var(--c);color:#fff;font-weight:700}.dm-st.past{background:#fff;color:var(--c);border:1px solid var(--c)}',
-      '.dm-cols{flex:1;min-width:0;display:grid;grid-template-columns:repeat(9,minmax(118px,1fr));gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
+      '.dm-cols{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,minmax(130px,1fr));gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
       '.dm-col{background:rgba(127,127,127,.10);border-radius:12px;padding:8px;border-top:4px solid var(--c);min-height:100px}',
       '.dm-ch{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:.9em}.dm-ch i{font-style:normal;background:var(--dms);border-radius:10px;padding:0 8px;font-size:.85em;color:var(--dmt2)}',
       '.dm-card{overflow-wrap:anywhere;background:var(--dms);border:1px solid var(--dmb);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer}.dm-card:hover{border-color:var(--dmp)}',
@@ -102,7 +103,7 @@
   }
   function items() {
     const s = st.data && st.data.status;
-    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, area: i.area, stage: stageOf(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null }));
+    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, area: i.area, stage: stageOf(i), rev: revKind(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null }));
   }
   const filtered = () => items().filter((i) => (!st.who || i.who === st.who) && (!st.area || i.area === st.area));
 
@@ -139,7 +140,7 @@
     }).join('');
     b.innerHTML = h + '</div></div></div>';
   }
-  const tags = (i) => (i.hold ? '<span class="dm-tag" style="background:#fde8e8;color:#9a3b3b">保留</span>' : '')
+  const tags = (i) => (i.rev ? '<span class="dm-tag" style="background:#efe8fb;color:#5b2fa6">' + i.rev + 'レビュー中</span>' : '') + (i.hold ? '<span class="dm-tag" style="background:#fde8e8;color:#9a3b3b">保留</span>' : '')
     + (i.mark ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">' + esc(i.mark) + '</span>' : '')
     + (i.chk ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">確認待ち</span>' : '');
   // 一覧のカードの表面は簡易版：題名・優先度・担当・開始日→期日・B/A。そのほかは詳細に出す（2026-11-26 永野さん）
@@ -148,6 +149,7 @@
     const p = PRI[i.pri], a = ((st.data && st.data.acts) || {})[i.act];
     const dt = a && (a.start || a.end) ? (a.start ? md(a.start) : '—') + ' → ' + (a.end ? md(a.end) : '—') : '日付なし';
     return '<div class="dm-card" style="--c:' + s.c + ';--bg2:' + s.bg + '" onclick="DevManage.open(' + i.id + ')"><div class="t">' + esc(i.title) + '</div>'
+      + (i.rev ? '<div class="dm-c2"><span class="dm-tag" style="background:#efe8fb;color:#5b2fa6">' + i.rev + 'レビュー中</span></div>' : '')
       + '<div class="dm-c2"><span>' + (p ? '優先 <span class="dm-tag" style="background:' + p[1] + ';color:' + p[2] + '">' + p[0] + '</span>' : '<span class="dm-mute">優先 未判定</span>') + '</span><span>' + (i.who ? esc(whoName(i.who)) : '') + '</span></div>'
       + '<div class="dm-c2"><span class="dm-mute">' + esc(dt) + '</span><button class="dm-cbtn s" title="ビフォー／アフターを比べる" onclick="event.stopPropagation();DevManage.compare(' + i.id + ')">B/A</button></div></div>';
   }
