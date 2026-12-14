@@ -22,14 +22,14 @@
     { k: 'settle', t: '定着を確認する', c: '#0369a1', bg: '#e0f2fe' },
   ];
   const FLOW = STAGES.map((x) => x.k);
-  const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'frev' : s === 'check' ? 'partial' : 'all');
+  const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'review' : s === 'check' ? 'partial' : 'all');
   // 機能レビューとUIレビューは1つの列「レビューを行う（機能・UI）」にまとめた（2026-12-15 永野さん）。データの stage（frev／urev）は変えず、カードに「機能」「UI」の印を出す
   const stageOf = (i) => (i.stage === 'frev' || i.stage === 'urev' ? 'review' : FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
   // 各箱の「やること（動詞）・判断材料・次へ進む条件・承認する人」は、開発状況 JSON の flow が正本（2026-12-15 永野さん）
   const flowOf = (k) => { const f = st.data && st.data.status && st.data.status.flow; return (f && f.stages && f.stages[k]) || null; };
   const apLine = (k) => { const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
   const ulx = (a) => (a && a.length ? '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<div class="dm-mute">（まだ決めていない）</div>');
-  const revKind = (i) => (i.stage === 'frev' ? '機能' : i.stage === 'urev' ? 'UI' : '');
+  const revKind = (i) => (i.stage === 'frev' || (!FLOW.includes(i.stage) && i.state === 'ready') ? '機能' : i.stage === 'urev' ? 'UI' : '');
   const st = { data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
