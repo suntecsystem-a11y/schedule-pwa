@@ -4955,7 +4955,7 @@ async function tkLoad(scope,keep,fresh){
   try{
     const r=await api('getTasks',{scope:_tk.scope,fresh:fresh?1:0},'タスクを読み込み中...');
     _tk.me=r.me;_tk.canAll=r.canAll;_tk.scope=r.scope;_tk.error='';_tk.parents=r.parents||[];_tk.caps=r.caps||{};_tk.pmap={};_tk.parents.forEach(p=>{_tk.pmap[p.id]=p;});
-    _tk.todos=r.todos||[];
+    _tk.todos=r.todos||[];_tk.todoBoxes=r.todoBoxes||[];
     tkBuild(r.nodes);_tk.loaded=true;_tk.fresh=!keep;
   }catch(e){_tk.error=(e&&e.message)||String(e);}
   tkRender(!!keep);
@@ -5437,7 +5437,7 @@ const TK_DASH_CARDS=[
   ['notStartedSoon','開始3営業日','タスク','var(--blue)','開始3営業日前・未着手タスク']
 ];   // Todoは専用の「TODO」タブへ移した
 function tkDashSel(k){_tk.dashSel=k;tkRender(true);}
-// ===== TODOタブ（レコード種別「Todo」。日付や親を持たない「やれたらいいね」。見える範囲は、親のないタスクと同じ：本人・上長・役員） =====
+// ===== TODOタブ（レコード種別「Todo」。日付や親を持たない「やれたらいいね」。見える範囲：鍵（非公開）なしは社員全員、鍵付きは本人・社内関係者だけで、ほかの人には件数（箱）だけ。2026-12-14 永野さん決定） =====
 function tkTodoBar(){
   const people=[...new Set(tkPeople().concat((_tk.todos||[]).map(t=>t.who).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'ja'));
   const scopeBtns=tkScopeBtns(false);
@@ -5452,12 +5452,17 @@ function tkTodoHtml(){
   const all=_tk.todos||[];
   const terms=tkNorm(_tk.q).split(/\s+/).filter(Boolean);
   const hit=t=>{if(!terms.length)return true;const h=tkNorm(t.title)+' '+tkNorm(t.tag);return terms.every(w=>h.includes(w));};
-  const items=all.filter(t=>hit(t)&&tkWhoOK({who:t.who,co:[]})&&(!_tk.st||t.st===_tk.st)&&(_tk.done||t.st!=='完了'))
-    .map(t=>({id:t.id,type:'タスク',title:t.title,who:t.who,st:t.st,start:'',end:t.end||'',p:t.st==='完了'?100:0,parent:'',ch:[],hold:false,co:[]}));
+  const items=all.filter(t=>hit(t)&&(tkWmode()!=='mine'||t.who===_tk.me)&&tkWhoOK({who:t.who,co:[]})&&(!_tk.st||t.st===_tk.st)&&(_tk.done||t.st!=='完了'))
+    .map(t=>({id:t.id,type:'タスク',title:(t.priv?'🔒 ':'')+t.title,who:t.who,st:t.st,start:'',end:t.end||'',p:t.st==='完了'?100:0,parent:'',ch:[],hold:false,co:[]}));
   const list=tkDashFlat(items);
-  return '<div id="tk-dash"><div class="tkt-add"><input type="text" id="tkt-new" placeholder="TODOを入力して Enter（見えるのは、本人・同じ部署の上長・役員です）" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){event.preventDefault();tkTodoAdd()}">'
+  return '<div id="tk-dash"><div class="tkt-add"><input type="text" id="tkt-new" placeholder="TODOを入力して Enter（鍵をかけないものは、社員全員に見えます。鍵は開いたあとで付けられます）" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){event.preventDefault();tkTodoAdd()}">'
     +'<input type="date" id="tkt-end" title="期限（任意）"><button class="tk-btn tk-new" onclick="tkTodoAdd()">＋ 追加</button></div>'
-    +'<div class="tk-dp" style="margin-bottom:12px"><h4>TODO <small>'+items.length+'件</small></h4>'+(list||'<div class="ds">'+(all.length?'該当なし':'TODOはまだありません')+'</div>')+'</div></div>';
+    +tkTodoBoxes()+'<div class="tk-dp" style="margin-bottom:12px"><h4>TODO <small>'+items.length+'件</small></h4>'+(list||'<div class="ds">'+(all.length?'該当なし':'TODOはまだありません')+'</div>')+'</div></div>';
+}
+function tkTodoBoxes(){
+  const b=(_tk.todoBoxes||[]).filter(x=>tkWmode()!=='mine'&&tkWhoOK({who:x.who,co:[]}));
+  if(!b.length)return '';
+  return '<div class="ds" style="margin:0 0 8px">🔒 鍵がかかっていて、中身は見られないTODO：'+b.map(x=>tkEsc(tkDisp(x.who))+'さん '+x.n+'件').join('、')+'</div>';
 }
 function tkTodoFind(id){return (_tk.todos||[]).find(x=>String(x.id)===String(id));}
 async function tkTodoAdd(){
@@ -5495,7 +5500,9 @@ async function tkTodoOpen(id){
     +'<label>状態</label><select id="tktm-st">'+TK_STS.map(x=>'<option'+(x===t.st?' selected':'')+'>'+x+'</option>').join('')+'</select>'
     +'<label>期限（任意）</label><input type="date" id="tktm-end" value="'+tkEsc(r.end||'')+'">'
     +'<label>詳細・メモ</label><textarea id="tktm-detail" rows="5">'+tkEsc(r.detail||'')+'</textarea>'
-    +'<div class="btns"><button class="tk-btn tk-new" onclick="tkTodoSave()">保存</button><button class="tk-btn" onclick="tkTodoClose()">閉じる</button>'
+    +'<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="tktm-priv" '+(r.priv?'checked':'')+(r.canEdit?'':' disabled')+'> 🔒 鍵をかける（ほかの人には中身を見せず、件数だけ見せます）</label>'
+    +(r.canEdit?'':'<div class="ds" style="margin:6px 0">ほかの人のTODOなので、見るだけです（変更は本人だけ）。</div>')
+    +'<div class="btns">'+(r.canEdit?'<button class="tk-btn tk-new" onclick="tkTodoSave()">保存</button>':'')+'<button class="tk-btn" onclick="tkTodoClose()">閉じる</button>'
     +(r.canDelete?'<button class="tk-btn" style="margin-left:auto;color:var(--red)" onclick="tkTodoDelete()">削除</button>':'')+'</div>'
     +'<details><summary style="cursor:pointer;font-weight:700">タスクに昇格（日程と活動を決める）</summary>'
     +(acts.length?'<label>紐づける活動</label><input type="hidden" id="tktm-parent" value=""><button type="button" class="tk-btn" id="tktm-pick" style="width:100%;text-align:left" onclick="tkTodoPick()">🌳 施策・活動をツリーから選ぶ…</button>'
@@ -5503,6 +5510,7 @@ async function tkTodoOpen(id){
       +'<div class="btns"><button class="tk-btn tk-new" onclick="tkTodoPromote()">タスクにする</button></div>'
       :'<p class="tkt-note" style="margin-top:8px">タスクを追加できる活動がありません（活動の担当者・施策リーダー・管理者のみ追加できます）</p>')
     +'</details></div>';
+  if(!r.canEdit){const dt=m.querySelector('details');if(dt)dt.remove();}   // ほかの人のTODOは見るだけ
   document.body.appendChild(m);
 }
 
@@ -5582,8 +5590,9 @@ async function tkTodoSave(){
   const end=document.getElementById('tktm-end').value,detail=document.getElementById('tktm-detail').value;
   try{
     const st=document.getElementById('tktm-st').value;
-    await api('saveTask',{task:{id,type:'Todo',title,status:st,owner:t.who||_tk.me,end,tag:t.tag||'',parent:'',detail}},'保存中...');
-    t.title=title;t.end=end;t.st=st;
+    const priv=!!document.getElementById('tktm-priv').checked;
+    await api('saveTask',{task:{id,type:'Todo',title,status:st,owner:t.who||_tk.me,end,tag:t.tag||'',parent:'',detail,priv}},'保存中...');
+    t.title=title;t.end=end;t.st=st;t.priv=priv;
     tkTodoClose();tkRender(true);showToast('保存しました');
   }catch(e){showToast('保存に失敗：'+((e&&e.message)||e));}
 }
@@ -6729,7 +6738,7 @@ function tkManualHtml(){
   h+=sec('tree','7. 方針ツリー','<p>会社の方針から日々の活動までのつながり（基本方針→事業グループ→事業→事業カテゴリ→施策→施策方針→活動）を一望できます。</p>'+f6+f7
     +'<ul><li><b>ツリー表示／表形式</b>：表形式では、KPI・目標・実績・達成率も1行ずつ見られます。</li><li><b>横表示／縦表示</b>：ツリーの向き。</li><li><b>＋／－</b>：枝の開閉。最初は施策までを表示、「すべて展開」で活動まで開きます。</li><li><b>対象年度</b>：KPIの年度で絞り込み。</li><li>施策・活動のノードをクリックすると内容を開けます（上位の階層は管理者のみ編集可）。</li><li>管理者・役員は、上位の階層とKPIをすべて表示します。施策・活動は、役員は全体、管理者はほかの人と同じ条件で見える範囲だけです。一般の社員は、自分が見られる施策・活動と、その上の階層の名称だけが表示されます（上位のKPIは見えません）。</li></ul>');
   h+=sec('kanban','8. かんばん','<p>これから手を付けるタスクを、右のカレンダーに予定として入れていく画面です。期限（終了日）のあるタスクだけが並びます（期限のないものはTODOです）。</p><ul><li><b>列</b>：「タスク（予定なし）」を広く並べ、まだ予定を入れていないものを探しやすくしています。「タスク（予定あり）」は、初めは折りたたんであります（見出しをクリックで開閉）。完了の列は、状態を「完了」か「すべて」にしたときだけ出ます。終了日が近い順に並び、進行中のカードには「進行中」の印が付きます。カードをクリックすると内容を開けます。右にカレンダーが出ない狭い画面では、未着手／進行中の列になります。</li><li><b>予定に入れる</b>：自分のカードを、右のカレンダーの空いている枠へドラッグします。1時間の予定が入ります（昼休みや他の予定と重なるときは、確認が出ます）。入れた予定は、つまんで動かせます。マウスを乗せると出るボタンで、↗タスクを開く・−＋で1時間ずつ長さを変える・×取り消す、ができます。</li><li><b>日・週・月</b>：カレンダーの表示を切り替えます。月表示では、日付をクリックするとその日の日表示に移ります。幅は、境目をつかんで変えられます（ダブルクリックで元の幅）。</li><li><b>完了にする</b>：予定にマウスを乗せると出る「✓」で、そのタスクを完了にできます（確認が出ます）。完了したタスクの予定は、薄く表示されます。</li><li><b>作業時間を測る（日表示）</b>：予定の「▶」で測り始め、「■」で止めると、実績（分）が記録されます。同じ予定で何度か測ると、合計されます。画面の上に「計画」「実績」「差」が出るので、見積りとのずれが分かります。計測できるのは同時に1つで、画面を閉じても続きます（この端末の中に覚えています）。同じ時間に重ねたタスクは、分析では1回分の時間で数えます。</li></ul>'+note('予定を入れたタスクは、ガントの行にも「●」が付きます。予定を取り消すと、かんばんでは「タスク（予定なし）」に戻ります。'));
-  h+=sec('todo','9. TODO','<p>日付や親（施策・活動）を持たない、「やれたらいい」「忘れないように」というものを置く場所です。見えるのは、本人・同じ部署の上長・役員です（編集・削除は本人と管理者）。</p><ul><li><b>追加・完了</b>：入力して Enter で追加。チェックで完了、クリックで内容・状態・期限（任意）・メモを編集できます。ガント・かんばん・ダッシュボード・方針ツリーには出ません。</li><li><b>期限なし＝TODO</b>：タスクを終了日（期限）なしで保存すると、TODOとして保存されます（保存前に確認が出ます）。</li><li><b>タスクに昇格</b>：TODOの内容を開き、「タスクに昇格」を開きます。「🌳 施策・活動をツリーから選ぶ…」を押すと、施策→活動のツリーがポップアップで開きます。▶／▼で開閉、上の欄で名前を絞り込めます。紐づける活動をクリックすると選べます（選べるのは、タスクを追加する権限のある活動だけです）。そのうえで<b>終了日</b>（必須）と、必要なら開始日を入れて「タスクにする」を押します。</li></ul>');
+  h+=sec('todo','9. TODO','<p>日付や親（施策・活動）を持たない、「やれたらいい」「忘れないように」というものを置く場所です。鍵（非公開）をかけないものは、社員全員に見えます。鍵をかけたものは、本人と社内関係者だけが見られ、ほかの人には件数だけが出ます（TODOを開いて「🔒 鍵をかける」にチェック）。編集・削除は本人と管理者です。</p><ul><li><b>追加・完了</b>：入力して Enter で追加。チェックで完了、クリックで内容・状態・期限（任意）・メモを編集できます。ガント・かんばん・ダッシュボード・方針ツリーには出ません。</li><li><b>期限なし＝TODO</b>：タスクを終了日（期限）なしで保存すると、TODOとして保存されます（保存前に確認が出ます）。</li><li><b>タスクに昇格</b>：TODOの内容を開き、「タスクに昇格」を開きます。「🌳 施策・活動をツリーから選ぶ…」を押すと、施策→活動のツリーがポップアップで開きます。▶／▼で開閉、上の欄で名前を絞り込めます。紐づける活動をクリックすると選べます（選べるのは、タスクを追加する権限のある活動だけです）。そのうえで<b>終了日</b>（必須）と、必要なら開始日を入れて「タスクにする」を押します。</li></ul>');
   h+=sec('dash','10. ダッシュボード','<ul><li>完了したタスクは、状態を「完了」か「すべて」にしたときだけ、一覧にも件数にも含めます（初期の「未完了」では含めません）。</li><li>上のタイル（全タスク／遅延／終了3営業日／開始3営業日）をクリックすると、該当の一覧が下に出ます。ほかに、状態別の件数、施策別の進捗、担当者別の負荷が見られます。</li><li>上の「自分／すべて／メンバー／部門」「検索」「状態」の絞り込みが効きます。</li></ul>');
   h+=sec('rules','11. 期限なし・完了・超過の扱い','<ul><li><b>期限なし＝TODO</b>：終了日のないものはTODOとして保存されます（「保留」の状態は廃止しました）。超過・遅延・「終了3営業日」には含まれず、ガント・かんばんにも出ません。</li><li><b>完了した施策</b>：状態を「完了」か「すべて」にしない限り、配下ごと非表示になります。</li><li><b>完了したタスク</b>：状態を「完了」か「すべて」にしたときだけ表示します。</li><li><b>超過</b>：終了日を過ぎて、完了していないタスクは、赤で「超過」と表示されます。</li></ul>');
   h+=sec('perm','12. 見える範囲と編集できる範囲','<table class="mn-tb"><thead><tr><th></th><th>見える</th><th>編集・追加</th></tr></thead><tbody>'
