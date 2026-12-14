@@ -8,13 +8,14 @@
   'use strict';
   const WHO = { '81': '永野', '90': '畑村', '91': '出海', '100': '日野', '1002': '江波' };
   const whoName = (w) => WHO[w] || (w ? String(w) : '担当なし');
-  // 流れ（2026-11-26 永野さん・江波さんの整理。2026-12-15 永野さんが列の名前を動詞に直し、レビューを1列にまとめた）：受付 → 優先順位を決める → 機能とUIを設計する → レビューを行う（機能・UI） → 本番テストを行う → 部分リリース → 全体リリース → 定着。
+  // 流れ（2026-11-26 永野さん・江波さんの整理。2026-12-15 永野さんが列の名前を動詞に直し、レビューを1列にまとめた）：受付 → 優先順位を決める → 機能とUIを設計する → 構築する → レビューを行う（機能・UI） → 本番テストを行う → 部分リリース → 全体リリース → 定着。
   // 段階は開発状況の各項目の stage で決める（無いときだけ、古い「状態」から仮に決める）。確認者・承認者は決まるまで画面に出さない。
   // 保留は印（hold）で表し、列にしない。mark は「作成中」「本番に出す前」などの一言の印。
   const STAGES = [
     { k: 'inbox', t: '受付', c: '#6b7280', bg: '#eceff3' },
     { k: 'study', t: '優先順位を決める', c: '#a16207', bg: '#fef3c7' },
     { k: 'design', t: '機能とUIを設計する', c: '#2f6fed', bg: '#e8f0ff' },
+    { k: 'build', t: '構築する', c: '#0e7490', bg: '#cffafe' },
     { k: 'review', t: 'レビューを行う（機能・UI）', c: '#7c4dcc', bg: '#efe8fb' },
     { k: 'prod', t: '本番テストを行う', c: '#c2410c', bg: '#ffedd5' },
     { k: 'partial', t: '部分リリース', c: '#0f8b8d', bg: '#dff4f4' },
@@ -50,7 +51,7 @@
       '.dm-yw{display:flex;gap:12px;align-items:flex-start}.dm-rail{display:flex;flex-direction:column;gap:6px;width:88px;flex:none}',
       '.dm-rb{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:9px 6px;cursor:pointer;color:var(--dmt);text-align:center}.dm-rb span{display:block;font-size:.78em;color:var(--dmt2)}.dm-rb.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-rb.on span{opacity:.75}',
       '.dm-steps{display:flex;gap:4px;flex-wrap:wrap}.dm-st{flex:1;min-width:70px;text-align:center;font-size:11px;padding:5px 4px;border-radius:6px;background:#eceff3;color:#6b7280}.dm-st.on{background:var(--c);color:#fff;font-weight:700}.dm-st.past{background:#fff;color:var(--c);border:1px solid var(--c)}',
-      '.dm-cols{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,minmax(130px,1fr));gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
+      '.dm-cols{flex:1;min-width:0;display:grid;grid-template-columns:repeat(9,minmax(124px,1fr));gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
       '.dm-chk{cursor:pointer}.dm-ap{font-size:.74em;color:var(--dmt2);margin:-2px 2px 6px}.dm-sf h4{margin:14px 0 4px}.dm-sf ul{margin:0;padding-left:1.2em}' +
       '.dm-col{background:rgba(127,127,127,.10);border-radius:12px;padding:8px;border-top:4px solid var(--c);min-height:100px}',
       '.dm-ch{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:.9em}.dm-ch i{font-style:normal;background:var(--dms);border-radius:10px;padding:0 8px;font-size:.85em;color:var(--dmt2)}',
