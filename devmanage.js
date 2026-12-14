@@ -200,7 +200,7 @@
     const i = items()[id]; if (!i) return; const need = needOf(i.stage).filter((x) => x !== me());
     const msg = need.length
       ? '「' + esc(i.title) + '」を、<b>' + esc(stName(i.stage)) + '</b> から <b>' + esc(stName(to)) + '</b> へ動かします。<br><b>' + esc(need.map(nm).join('・')) + '</b> に承認を送りますか？<br><span class="dm-mute">承認がそろうまで、カードは今の箱に残り、「承認待ち」と出ます。</span>'
-      : '「' + esc(i.title) + '」を、<b>' + esc(stName(i.stage)) + '</b> から <b>' + esc(stName(to)) + '</b> へ動かしますか？<br><span class="dm-mute">この箱は承認が要らないため、すぐ動きます。</span>';
+      : '「' + esc(i.title) + '」を、<b>' + esc(stName(i.stage)) + '</b> から <b>' + esc(stName(to)) + '</b> へ動かしますか？<br><span class="dm-mute">' + (needOf(i.stage).length ? 'この箱の承認者はあなただけのため、すぐ動きます。' : 'この箱は承認が要らないため、すぐ動きます。') + '</span>';
     modal('<p>' + msg + '</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.send(' + id + ',\'' + to + '\')">' + (need.length ? '承認を送る' : '動かす') + '</button></div>');
   }
   function after(p, okMsg) {
