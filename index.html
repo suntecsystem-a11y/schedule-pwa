@@ -2168,8 +2168,8 @@ const ROOMS = [
   {id:'1階会議室', name:'本社1階会議室', building:'本社', floor:'1F', capacity:8, until:'2026-11-02'},
   {id:'2階会議室', name:'本社2階会議室', building:'本社', floor:'2F', capacity:4, until:'2026-11-02'},
   {id:'新棟2階', name:'新棟2階会議室', building:'新棟', floor:'2F', capacity:6, from:'2026-11-03'},
-  {id:'新棟3階第1会議室（東）', name:'新棟3階第1会議室（東）', building:'新棟', floor:'3F', capacity:4, from:'2026-11-03'},
-  {id:'新棟3階第2会議室（中央）', name:'新棟3階第2会議室（中央）', building:'新棟', floor:'3F', capacity:4, from:'2026-11-03'},
+  {id:'新棟3階第1会議室（東）', name:'MEETING_01（東）', building:'新棟', floor:'3F', capacity:4, from:'2026-11-03'},
+  {id:'新棟3階第2会議室（中央）', name:'MEETING_02（中央）', building:'新棟', floor:'3F', capacity:4, from:'2026-11-03'},
 ];
 const roomPlace = r => r.building + ' ' + r.floor;  // 建屋＋フロア（例：新棟 3F）
 const roomName = id => (ROOMS.find(r=>r.id===id)||{}).name || id || '';
@@ -8091,9 +8091,10 @@ const PLACES = [
   {id:'shinto-2f',      grp:'shinto', short:'2階'}, // 2026-11-06 追加（新棟2階は「2階」と「2階 会議室」の2部屋）
   // room は ROOMS の id。その会議室を押さえた予定がある人は、その時間はこの場所に出す
   {id:'shinto-2f-mtg',  grp:'shinto', short:'2階 会議室',          room:'新棟2階'},
-  {id:'shinto-3f-mtg1', grp:'shinto', short:'3階 第1会議室（東）',   room:'新棟3階第1会議室（東）'},
-  {id:'shinto-3f-mtg2', grp:'shinto', short:'3階 第2会議室（中央）', room:'新棟3階第2会議室（中央）'},
-  {id:'shinto-senmu',   grp:'shinto', short:'3階 専務室'}, // 専務室は新棟3階（2026-11-06 確認）
+  {id:'shinto-3f-mtg1', grp:'shinto', short:'MEETING_01（東）',   bare:true, room:'新棟3階第1会議室（東）'},
+  {id:'shinto-3f-mtg2', grp:'shinto', short:'MEETING_02（中央）', bare:true, room:'新棟3階第2会議室（中央）'},
+  {id:'shinto-senmu',   grp:'shinto', short:'EXECUTIVE OFFICE',   bare:true}, // 専務室は新棟3階（2026-11-06 確認）。表示名は 2026-12-16 から英語（id・room は変えない）
+  // bare:true … 名前に「新棟」を前に付けない（2026-12-16 ユーザー指定：MEETING_01（東）などは階・新棟なしで出す）
   {id:'ibaraki',        grp:'other',  short:'茨城工場'},
   {id:'daikoku',        grp:'other',  short:'大黒'},
   {id:'out',            grp:'other',  short:''}, // 外出中（名前は t('place.out')）
@@ -8164,7 +8165,7 @@ function placeAtMins(empId){
 function placeLabel(id){
   if(id==='out') return t('place.out');
   const p=PLACES.find(x=>x.id===id); if(!p) return '';
-  return PLACE_GRP_NAME[p.grp] ? PLACE_GRP_NAME[p.grp]+' '+p.short : p.short;
+  return PLACE_GRP_NAME[p.grp] && !p.bare ? PLACE_GRP_NAME[p.grp]+' '+p.short : p.short;
 }
 // 今日の場所（'' は「今日は場所なし」）が無ければいつもの場所。画面に無いコードは未設定として扱う
 function placeOf(empId){
@@ -8627,7 +8628,7 @@ function renderTeamMap(members){
     frame=document.createElement('iframe');
     frame.id='team-map-frame';
     frame.title=t('team.map.title');
-    frame.src='zaiseki-map.html?v=22'; // 2026-12-10 休みの枠にいた人（午後休など）が出勤したときも退勤済みの入口から（v=22）。2026-12-10 出勤した人は退勤済みの枠の入口から歩いて来る・見出しの下に内線の案内（v=21）。2026-12-09 人のカードに内線・部屋の名前を押すとその場所の内線（v=20）。2026-12-08 退勤済みの枠へ、枠の中を通らずに下の入口から入る（v=19）。「退勤済み」の枠を足した（v=18）。2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
+    frame.src='zaiseki-map.html?v=23'; // 2026-12-16 新棟3階の部屋の名前を MEETING_01（東）・MEETING_02（中央）・EXECUTIVE OFFICE に（v=23）。 2026-12-10 休みの枠にいた人（午後休など）が出勤したときも退勤済みの入口から（v=22）。2026-12-10 出勤した人は退勤済みの枠の入口から歩いて来る・見出しの下に内線の案内（v=21）。2026-12-09 人のカードに内線・部屋の名前を押すとその場所の内線（v=20）。2026-12-08 退勤済みの枠へ、枠の中を通らずに下の入口から入る（v=19）。「退勤済み」の枠を足した（v=18）。2026-12-01 今日の現在地が未設定の人に案内を出す（v=17）。2026-11-27 色に黄・髪に青（v=16）。2026-11-27 人のカード・着せ替えの小窓を、見えている範囲の真ん中に出す（v=15）。2026-11-26 新棟3階の専務室と第1会議室（東）を入れ替えた（v=14）。2026-11-25 着せ替えを増やした（髪型・帽子・服・装備・色。v=13）。2026-11-25 歩いている途中で別の場所を選ぶと元の場所に戻っていたのを直した（v=12）。2026-11-25 読み直しで場所が変わった人も歩いて移る（v=9）、歩いている間にマップの形が変わったら道を測り直す（v=10）、自分で選んで歩いたあともう一度歩かない（v=11）。2026-11-24 本社の倉庫をなくした（v=8）。2026-11-20 部屋の中の名前が2文字で「…」になるのを直した（v=7）。2026-11-17 休憩中のマス（v=2）、タブレットでも歩く（v=3・v=4 は縦向きも）、歩いている間は行き先の選択欄を止める（v=5）。2026-11-20 Codex の新版（着せ替え＝みんなの見た目も出す・扉・人数・スマホも10秒までで歩く。v=6）。古いマップが残らないよう直したら上げる
     frame.style.cssText='display:block;width:100%;height:900px;border:0;border-radius:var(--radius);background:#141c2c';
     wrap.appendChild(frame);
   }
@@ -9008,7 +9009,7 @@ function openNaisenList(){
   const sec=(title,rows)=>rows.length ? `<div class="place-grp">${esc(title)}</div>`+rows.join('') : '';
   // 人：社員の並び（USERS の順）。名簿にいない番号（退職など）は出さない
   const people=USERS.filter(u=>naisenOf(u.id)).map(u=>line(u.dispName||u.name, naisenOf(u.id)));
-  const placeName=id=>{ const p=PLACES.find(x=>x.id===id); return p ? ((PLACE_GRP_NAME[p.grp]||'')+' '+p.short).trim() : id; };
+  const placeName=id=>placeLabel(id)||id; // 「新棟」を付けない部屋（bare）も placeLabel と同じに（2026-12-16）
   const places=PLACES.filter(p=>naisenData.places[p.id]).flatMap(p=>naisenData.places[p.id].map(x=>line(placeName(p.id)+(x.name?'　'+x.name:''), x.no)));
   const other=naisenData.other.map(x=>line(x.name||'', x.no));
   const body=sec(t('naisen.sec.people'),people)+sec(t('naisen.sec.places'),places)+sec(t('naisen.sec.other'),other);

@@ -208,8 +208,8 @@ const ROOMS = [
   {id:'1階会議室', name:'本社1階会議室', until:'2026-11-02'},
   {id:'2階会議室', name:'本社2階会議室', until:'2026-11-02'},
   {id:'新棟2階', name:'新棟2階会議室', from:'2026-11-03'},
-  {id:'新棟3階第1会議室（東）', name:'新棟3階第1会議室（東）', from:'2026-11-03'},
-  {id:'新棟3階第2会議室（中央）', name:'新棟3階第2会議室（中央）', from:'2026-11-03'},
+  {id:'新棟3階第1会議室（東）', name:'MEETING_01（東）', from:'2026-11-03'},
+  {id:'新棟3階第2会議室（中央）', name:'MEETING_02（中央）', from:'2026-11-03'},
 ];
 const roomName = id => (ROOMS.find(r=>r.id===id)||{}).name || id || '';
 const roomOpenOn = (r, ds) => (!r.from||ds>=r.from) && (!r.until||ds<=r.until);
