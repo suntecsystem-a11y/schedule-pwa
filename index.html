@@ -5357,6 +5357,7 @@ function tkGanttHtml(){
   const R=_tk.range,dayW=_tk.dayW,today=tkToday();
   const days=tkDiff(R.start,R.end)+1,W=days*dayW;
   let mo='',dy='',we='',curM=-1,ms=0;
+  const hm={};(typeof holidays!=='undefined'&&holidays||[]).forEach(h=>{if(h&&h.date)hm[h.date]=h.name||'休日';});   // サンテック休日(231)。拠点は休日の拠点の設定に合わせる
   for(let i=0;i<=days;i++){
     const d=tkAddDays(R.start,i);
     const m=i<days?d.getFullYear()*12+d.getMonth():-2;
@@ -5365,11 +5366,12 @@ function tkGanttHtml(){
       curM=m;ms=i;
     }
     if(i<days){
-      const w=d.getDay()===0||d.getDay()===6;
+      const hn=hm[fmtDate(d)];
+      const w=d.getDay()===0||d.getDay()===6||!!hn;
       let label='';
       if(dayW>=20)label=d.getDate();else if(d.getDay()===1)label=d.getDate();
-      dy+='<div class="tk-dy'+(w&&dayW>=10?' we':'')+'" style="left:'+(i*dayW)+'px;width:'+dayW+'px">'+label+'</div>';
-      if(w)we+='<i style="left:'+(i*dayW)+'px;width:'+dayW+'px"></i>';
+      dy+='<div class="tk-dy'+(w&&dayW>=10?' we':'')+'"'+(hn?' title="'+tkEsc(hn)+'"':'')+' style="left:'+(i*dayW)+'px;width:'+dayW+'px">'+label+'</div>';
+      if(w)we+='<i'+(hn?' title="'+tkEsc(hn)+'"':'')+' style="left:'+(i*dayW)+'px;width:'+dayW+'px"></i>';
     }
   }
   let h='<div id="tk-wrap"><div id="tk-content" style="width:calc(var(--tk-leftw) + '+W+'px)">';
