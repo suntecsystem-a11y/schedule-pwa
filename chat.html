@@ -2094,11 +2094,19 @@ function setChHeader(ch) {
 // ---------- 会議（2026-12-16、段階 B-2。会議の Worker halo-meet・meet.html。設計書 12.） ----------
 // 部屋を作り、このチャンネルに参加用のリンクを送って、会議の画面を新しいタブで開く
 const MEET_API = params.get('api') === 'local' ? 'http://127.0.0.1:8790/' : 'https://halo-meet.suntec-halo.workers.dev/';
+// アプリとして入れた HALO（PC のアプリ・スマホのホーム画面）では、会議を同じ窓で開く。新しいタブにするとブラウザのタブで開き、
+// 出たあと HALO の窓に戻れない（2026-12-16 ユーザー指摘）。チャットは HALO の中の枠なので、窓（top）の見え方で決める
+function haloStandalone() {
+  try { const w = window.top; return w.matchMedia('(display-mode: standalone)').matches || w.matchMedia('(display-mode: window-controls-overlay)').matches || !!w.navigator.standalone; } catch { return false; }
+}
+function openMeetHere(url) { try { window.top.location.href = url; } catch { location.href = url; } }
+function isMeetLink(href) { try { const u = new URL(href, location.href); return u.origin === location.origin && /\/meet\.html$/.test(u.pathname) && u.searchParams.has('room'); } catch { return false; } }
 $('meetBtn').addEventListener('click', async () => {
   const ch = S.channels.find((c) => c.id === S.cur);
   if (!ch || isHaloCh(ch)) return;
   if (!confirm(tf('「{name}」で会議を始めますか？（ここに参加用のリンクを送ります）', { name: chTitle(ch) }))) return;
-  const w = window.open('', '_blank'); // 先に開いておく（あとから開くとポップアップとして止められる）
+  const here = haloStandalone();
+  const w = here ? null : window.open('', '_blank'); // 先に開いておく（あとから開くとポップアップとして止められる）
   try {
     const res = await fetch(MEET_API, { method: 'POST', body: JSON.stringify({ action: 'meetCreate', token: S.token, name: chTitle(ch), channelId: ch.id }) });
     const j = await res.json();
@@ -2106,6 +2114,7 @@ $('meetBtn').addEventListener('click', async () => {
     const url = new URL('meet.html?room=' + encodeURIComponent(j.data.roomId) + (params.get('api') === 'local' ? '&api=local' : ''), location.href).toString();
     const msg = { id: uid(), empId: S.me, body: tr('会議を始めました。このリンクから入れます') + '\n' + url, createdAt: Date.now(), mentions: [], reactions: [], files: [], _pending: true, _ch: ch.id };
     if (S.cur === ch.id) { S.msgs.push(msg); renderMsgs(true); }
+    if (here) { await sendMsg(msg); openMeetHere(url); return; } // 送り終えてから窓を移る（先に移ると送るのが止まる）
     sendMsg(msg);
     if (w) w.location.href = url; else location.assign(url);
   } catch (e) {
@@ -2700,6 +2709,9 @@ function onListClick(where) {
   return (e) => {
     const el = e.target.closest('.m');
     if (!el) return;
+    // 会議のリンクは、アプリとして入れた HALO では同じ窓で開く（新しいタブだと戻れない）
+    const meetA = e.target.closest('a[href]');
+    if (meetA && isMeetLink(meetA.href) && haloStandalone()) { e.preventDefault(); openMeetHere(meetA.href); return; }
     const m = findMsg(where, Number(el.dataset.seq) || 0, el.dataset.id);
     if (!m) return;
     if (m._failed) { sendMsg(m); return; } // 送れなかったものは、どこを押しても送り直す

@@ -279,7 +279,14 @@ $('lbJoin').onclick = () => join();
 $('byeAgain').onclick = () => { show('lobby'); openDevices(); };
 // HALO に戻る（2026-12-16 ユーザー指摘：ホーム画面に入れた HALO から開くと、戻り方が分からない）。
 // チャットから新しいタブで開いたときは、このタブを閉じれば元の HALO に戻る。閉じられないとき（リンクから直接開いた・同じ画面で開いた）は HALO を開く
+// アプリとして入れた HALO では、会議を同じ窓で開いている（chat.html）ので、前の画面（HALO）に戻る。戻れないときは HALO を開く
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || !!navigator.standalone;
 $('byeHome').onclick = () => {
+  if (STANDALONE) {
+    let fromHalo = false; try { fromHalo = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
+    if (fromHalo && history.length > 1) history.back(); else location.href = './';
+    return;
+  }
   try { window.close(); } catch {}
   setTimeout(() => { if (!window.closed) location.href = './'; }, 300);
 };
