@@ -155,6 +155,17 @@ const ENCODINGS = [
   { rid: 'h', scaleResolutionDownBy: 2, maxBitrate: 400000, maxFramerate: 24 },
   { rid: 'q', scaleResolutionDownBy: 4, maxBitrate: 150000, maxFramerate: 15 },
 ];
+// カメラが小さい（縦 540 未満。640×360・640×480 など）と、Chrome は一番小さい段を送らない。そのとき「小」を頼むと
+// Realtime は一番大きい段を返してしまう（2026-12-16 の試験で分かった）。そこで、小さいカメラは中・小の2段で出す
+// （そのままの大きさ＝中、半分＝小）。「大」を頼まれたら中が届く
+const ENCODINGS_LOW = [
+  { rid: 'h', maxBitrate: 500000, maxFramerate: 24 },
+  { rid: 'q', scaleResolutionDownBy: 2, maxBitrate: 150000, maxFramerate: 15 },
+];
+function encodingsFor(track) {
+  const h = (track.getSettings && track.getSettings().height) || 0;
+  return h && h < 540 ? ENCODINGS_LOW : ENCODINGS;
+}
 const PAGE_BIG = 9;   // 一覧に一度に並べる数（見えていない人の映像は受け取らない）
 const PAGE_SMALL = 4; // スマホ
 const STRIP_MAX = 5;  // 大きく見るときの、下の列の数
@@ -294,7 +305,7 @@ async function join() {
 async function publish() {
   const list = [];
   if (micTrack()) list.push({ tr: S.pc.addTransceiver(micTrack(), { direction: 'sendonly' }), trackName: 'mic', kind: 'audio' });
-  if (camTrack()) list.push({ tr: S.pc.addTransceiver(camTrack(), { direction: 'sendonly', sendEncodings: ENCODINGS }), trackName: 'cam', kind: 'video' });
+  if (camTrack()) list.push({ tr: S.pc.addTransceiver(camTrack(), { direction: 'sendonly', sendEncodings: encodingsFor(camTrack()) }), trackName: 'cam', kind: 'video' });
   if (!list.length) return; // 聞くだけ
   await S.pc.setLocalDescription(await S.pc.createOffer());
   const r = await api('meetPush', {
