@@ -248,6 +248,10 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
 .sheet button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 16px;font-size:15px;border-radius:10px}
 .sheet button:active{background:var(--surface-1)}
 .sheet .danger{color:var(--red)}
+/* スマホ：項目が多くても上に余白を残してスクロールにし、いちばん下に「閉じる」を置く（2026-12-16 ユーザー指摘：閉じるボタンがない） */
+@media(max-width:699px){.sheet{max-height:75vh;overflow-y:auto}}
+.sheet button.sheet-close{position:sticky;bottom:calc(-12px - env(safe-area-inset-bottom));text-align:center;font-weight:600;color:var(--text2);background:var(--surface);border-top:1px solid var(--border);border-radius:0;margin-top:4px}
+@media(min-width:700px){.sheet button.sheet-close{display:none}}
 .sheet button.cur{font-weight:700;color:var(--primary)}
 
 /* 投票・日程調整・ピン留め・保存・横の一覧（B-1、2026-11-19） */
@@ -2748,6 +2752,8 @@ document.addEventListener('click', (e) => { const b = e.target.closest('button')
 function showSheet() {
   const sh = $('sheet');
   sh.style.left = sh.style.top = sh.style.right = sh.style.bottom = '';
+  if (!sh.querySelector('.sheet-close')) sh.insertAdjacentHTML('beforeend', `<button type="button" class="sheet-close">${esc(tr('閉じる'))}</button>`);
+  sh.scrollTop = 0;
   sh.classList.remove('hidden');
   const rb = lastBtn && document.body.contains(lastBtn) ? lastBtn.getBoundingClientRect() : null;
   const near = !!rb && rb.width > 0 && window.matchMedia('(min-width:700px)').matches; // 見えていないボタンなら今までどおり右下
@@ -2763,6 +2769,8 @@ function showSheet() {
 }
 function closeSheet() { $('sheet').classList.add('hidden'); $('sheetBg').classList.add('hidden'); }
 $('sheetBg').addEventListener('click', closeSheet);
+// 「閉じる」は、それぞれのメニューの onclick より先に受けて、閉じるだけにする
+$('sheet').addEventListener('click', (e) => { if (e.target.closest('.sheet-close')) { e.stopPropagation(); closeSheet(); } }, true);
 
 $('emojiGrid').innerHTML = EMOJIS.map((e) => `<button type="button">${e}</button>`).join('');
 $('emojiGrid').addEventListener('click', (e) => {
