@@ -115,7 +115,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <!-- 出たあと -->
 <div class="card-wrap hidden" id="bye">
   <div class="card"><h1>会議から出ました</h1><p id="byeMsg">このタブは閉じてかまいません。</p>
-    <div class="row" style="margin-top:16px"><button class="btn main" id="byeAgain" type="button" style="margin-left:0">もう一度入る</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn main" id="byeAgain" type="button" style="margin-left:0">もう一度入る</button><button class="btn" id="byeHome" type="button">HALO に戻る</button></div>
   </div>
 </div>
 
@@ -277,6 +277,12 @@ $('stopRetry').onclick = () => location.reload();
 // ---------- 入る ----------
 $('lbJoin').onclick = () => join();
 $('byeAgain').onclick = () => { show('lobby'); openDevices(); };
+// HALO に戻る（2026-12-16 ユーザー指摘：ホーム画面に入れた HALO から開くと、戻り方が分からない）。
+// チャットから新しいタブで開いたときは、このタブを閉じれば元の HALO に戻る。閉じられないとき（リンクから直接開いた・同じ画面で開いた）は HALO を開く
+$('byeHome').onclick = () => {
+  try { window.close(); } catch {}
+  setTimeout(() => { if (!window.closed) location.href = './'; }, 300);
+};
 
 async function join() {
   $('lbJoin').disabled = true; $('lbErr').textContent = '';
