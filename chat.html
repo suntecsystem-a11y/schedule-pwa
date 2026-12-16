@@ -463,7 +463,7 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
   </aside>
 
   <section class="pane" id="main">
-    <div class="pane-head"><button id="back" class="txt-btn" type="button">‹ 一覧</button><span class="t" id="chName"></span><button class="pill" id="pinsBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>ピン留め</button><button class="pill" id="filesBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>ファイル</button><button class="pill" id="muteBtn" type="button"></button><button class="pill" id="moreBtn" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>その他</button><button class="pill" id="setBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button></div>
+    <div class="pane-head"><button id="back" class="txt-btn" type="button">‹ 一覧</button><span class="t" id="chName"></span><button class="pill hidden" id="meetBtn" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>会議</button><button class="pill" id="pinsBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>ピン留め</button><button class="pill" id="filesBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>ファイル</button><button class="pill" id="muteBtn" type="button"></button><button class="pill" id="moreBtn" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>その他</button><button class="pill" id="setBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button></div>
     <div class="list" id="msgs"></div>
     <div class="composer" id="mainComposer"></div>
     <div class="ro-note hidden" id="roNote">HALO からの通知です。ここには書き込めません（リアクション・確認しましたは付けられます）</div>
@@ -2087,7 +2087,32 @@ function setChHeader(ch) {
   if (ch && ch.kind === 'group') sub = tf('{n}人', { n: (ch.members || []).length });
   else if (ch && ch.kind === 'dm') sub = presText((ch.members || []).find((x) => x !== S.me) || '');
   $('chName').innerHTML = esc(chTitle(ch)) + (sub ? `<span class="sub">${esc(sub)}</span>` : '');
+  // 会議（2026-12-16、段階 B-2）：人が書けるチャンネル・会話だけ。HALO Lite には出さない（Worker も断る）
+  $('meetBtn').classList.toggle('hidden', !ch || LITE || isHaloCh(ch));
 }
+
+// ---------- 会議（2026-12-16、段階 B-2。会議の Worker halo-meet・meet.html。設計書 12.） ----------
+// 部屋を作り、このチャンネルに参加用のリンクを送って、会議の画面を新しいタブで開く
+const MEET_API = params.get('api') === 'local' ? 'http://127.0.0.1:8790/' : 'https://halo-meet.suntec-halo.workers.dev/';
+$('meetBtn').addEventListener('click', async () => {
+  const ch = S.channels.find((c) => c.id === S.cur);
+  if (!ch || isHaloCh(ch)) return;
+  if (!confirm(tf('「{name}」で会議を始めますか？（ここに参加用のリンクを送ります）', { name: chTitle(ch) }))) return;
+  const w = window.open('', '_blank'); // 先に開いておく（あとから開くとポップアップとして止められる）
+  try {
+    const res = await fetch(MEET_API, { method: 'POST', body: JSON.stringify({ action: 'meetCreate', token: S.token, name: chTitle(ch), channelId: ch.id }) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error === 'SESSION_EXPIRED' ? tr('ログインし直してください') : (j.error || tr('失敗しました')));
+    const url = new URL('meet.html?room=' + encodeURIComponent(j.data.roomId) + (params.get('api') === 'local' ? '&api=local' : ''), location.href).toString();
+    const msg = { id: uid(), empId: S.me, body: tr('会議を始めました。このリンクから入れます') + '\n' + url, createdAt: Date.now(), mentions: [], reactions: [], files: [], _pending: true, _ch: ch.id };
+    if (S.cur === ch.id) { S.msgs.push(msg); renderMsgs(true); }
+    sendMsg(msg);
+    if (w) w.location.href = url; else location.assign(url);
+  } catch (e) {
+    if (w) w.close();
+    alert(e.message || tr('失敗しました'));
+  }
+});
 
 /** 自分のメッセージの「既読 n」のもと（だれのものかは来ない）。HALO のチャンネルでは数えない */
 async function loadReadCounts(id) {
