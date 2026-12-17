@@ -13,6 +13,7 @@
   つなぎ先：会議の Worker（halo-meet）。?api=local で手元（wrangler dev の 127.0.0.1:8790）。
   映像と音声は Cloudflare Realtime（SFU）が配る。画質は3段（f 大・h 中・q 小）で出し、見えている人の分だけ受け取る。
   B-3 で足すもの：画面共有・手を挙げる・会議中のチャット・予定から入る・使った量の守り。
+  B-3 で足したもの：画面共有（12/17）・会議中のチャット・使った量の守り（12/17。受け取った量を2分ごとに Worker へ送る。9割で人の映像を小さく）。
 -->
 <style>
 :root{
@@ -85,12 +86,43 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .sharebar{margin:0 14px 8px;padding:6px 10px;border-radius:10px;background:#34403D;font-size:13px;display:flex;gap:10px;align-items:center}
 .sharebar b{color:#8FBF9F;font-weight:600}
 .sharebar button{margin-left:auto;border:0;border-radius:8px;padding:3px 10px;background:#B5624C;color:#fff}
+.smallbar{margin:0 14px 8px;padding:6px 10px;border-radius:10px;background:#4F4630;color:#F1E3C3;font-size:13px}
+#body{flex:1;min-height:0;display:flex;position:relative}
+#body #stage{flex:1;min-width:0}
+/* 会議中のチャット（B-3・2026-12-17） */
+#chatPane{width:300px;flex-shrink:0;display:flex;flex-direction:column;background:#26302D;border-radius:12px;margin:0 14px 8px 0;min-height:0}
+#chatPane .hd{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #34403D;font-size:14px;font-weight:600}
+#chatPane .hd button{margin-left:auto;border:1px solid #46534F;background:transparent;border-radius:8px;padding:3px 10px;font-size:12px;color:var(--tile-text)}
+#chatNote{font-size:11px;color:#B8C2BE;padding:8px 12px 0;line-height:1.6}
+#chatList{flex:1;min-height:0;overflow:auto;padding:2px 12px 8px}
+#chatList .emp{font-size:12px;color:#8E9A95;padding:20px 0;text-align:center}
+.cm{margin:9px 0;font-size:13px;line-height:1.55}
+.cm .w{font-size:11px;color:#B8C2BE}
+.cm .w b{color:var(--tile-text);font-weight:600;margin-right:6px}
+.cm .x{white-space:pre-wrap;word-break:break-word}
+.cm .x a{color:#8FBF9F}
+#chatPane .in{display:flex;gap:6px;padding:8px;border-top:1px solid #34403D}
+#chatIn{flex:1;resize:none;height:40px;border-radius:8px;border:1px solid #46534F;background:var(--stage);color:var(--tile-text);padding:7px 9px;font:inherit;font-size:13px}
+#chatSend{border:0;border-radius:8px;background:#8FBF9F;color:#1F2826;font-weight:600;padding:0 14px;font-size:13px}
+.bar button.chat.on{background:#8FBF9F;color:#1F2826;font-weight:600}
+.bar button .bdg{position:absolute;top:4px;right:10px;min-width:17px;padding:0 5px;border-radius:9px;background:#B5624C;color:#fff;font-size:10px;line-height:17px}
+.bar button{position:relative}
+#chatPop{position:absolute;left:14px;bottom:8px;max-width:min(340px,80%);background:#34403D;border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.35);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatPop b{font-weight:600;margin-right:6px}
+.lbuse{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:13px}
+.lbuse .gb{height:6px;background:var(--surface-1);border-radius:3px;overflow:hidden;margin:6px 0 5px}
+.lbuse .gb i{display:block;height:100%;background:var(--primary)}
+.lbuse.w .gb i{background:#C98A2B}
+.lbuse.r .gb i{background:var(--red)}
+.lbuse .s{font-size:12px;color:var(--text2);line-height:1.6}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#111816;color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
 .toast.show{opacity:1}
 @media (max-width:640px){
+  #chatPane{position:absolute;left:0;right:0;bottom:0;top:28%;width:auto;margin:0;border-radius:14px 14px 0 0;z-index:4;box-shadow:0 -6px 20px rgba(0,0,0,.35)}
   #strip{height:84px}
   #strip .tile{width:120px}
-  .bar button{min-width:60px;padding:8px 6px}
+  .bar{gap:6px;padding-left:8px;padding-right:8px}
+  .bar button{min-width:0;flex:1;max-width:84px;padding:8px 4px;white-space:nowrap;font-size:11px}
 }
 </style>
 </head>
@@ -115,6 +147,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
       <button class="btn main" id="lbJoin" type="button">入る</button>
     </div>
     <div class="err" id="lbErr"></div>
+    <div class="lbuse hidden" id="lbUse"></div>
   </div>
 </div>
 
@@ -134,15 +167,26 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   </div>
   <div class="sharebar hidden" id="shareBar"><b>画面を共有しています</b><span>全員に見えています</span><button type="button" id="shareStop">共有を止める</button></div>
   <div class="banner hidden" id="banner"><span id="bannerMsg"></span><button type="button" id="bannerBtn">入り直す</button></div>
-  <div id="stage">
-    <div id="grid"></div>
-    <div id="strip" class="hidden"></div>
-    <div class="pager hidden" id="pager"><button type="button" id="pgPrev">‹ 前</button><span id="pgText"></span><button type="button" id="pgNext">次 ›</button></div>
+  <div class="smallbar hidden" id="smallBar">今月の会議の量が多いため、映像を小さくしています。声と画面共有はそのままです</div>
+  <div id="body">
+    <div id="stage">
+      <div id="grid"></div>
+      <div id="strip" class="hidden"></div>
+      <div class="pager hidden" id="pager"><button type="button" id="pgPrev">‹ 前</button><span id="pgText"></span><button type="button" id="pgNext">次 ›</button></div>
+    </div>
+    <aside id="chatPane" class="hidden">
+      <div class="hd">会議中のチャット<button type="button" id="chatClose">閉じる</button></div>
+      <div id="chatNote"></div>
+      <div id="chatList"></div>
+      <div class="in"><textarea id="chatIn" maxlength="500" placeholder="メッセージ（Enter で送る）"></textarea><button type="button" id="chatSend">送る</button></div>
+    </aside>
+    <div id="chatPop" class="hidden"></div>
   </div>
   <div class="bar">
     <button type="button" id="micBtn"></button>
     <button type="button" id="camBtn"></button>
     <button type="button" class="share hidden" id="shareBtn"></button>
+    <button type="button" class="chat" id="chatBtn"></button>
     <button type="button" class="leave" id="leaveBtn"><svg class="i" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H4M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5"/></svg>出る</button>
   </div>
 </div>
@@ -183,6 +227,7 @@ const ICON = {
   micOff: '<svg class="i" viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 005.1 2.1M15 10V6a3 3 0 00-5.8-1M5 11a7 7 0 0011.5 5.4M19 11a7 7 0 01-.6 2.8M12 18v3M3 3l18 18"/></svg>',
   cam: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
   screen: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  chat: '<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
   camOff: '<svg class="i" viewBox="0 0 24 24"><path d="M16 16v1a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1h2M10 6h5a1 1 0 011 1v3l5-3v10M3 3l18 18"/></svg>',
 };
 
@@ -198,6 +243,9 @@ const S = {
   videoEls: new Map(),    // pid → <video>（並べ直しても作り直さない）
   focus: '', full: false, page: 0,
   level: new Map(),       // pid → 声の大きさの見張り
+  chat: [], chatOpen: false, unread: 0,        // 会議中のチャット（B-3）
+  small: false,           // 今月の量が9割をこえた：人の映像は小だけ（B-3）
+  rx: new Map(),          // 受け取った量（getStats の id → bytesReceived）。2分ごとに Worker へ送る
 };
 
 // ---------- 頼む ----------
@@ -240,8 +288,19 @@ async function start() {
   $('lbName').textContent = info.name;
   document.title = info.name + ' - HALO 会議';
   $('lbSub').textContent = info.count ? `今 ${info.count} 人が参加しています` : 'まだだれも入っていません';
+  showUsage(info.usage);
   show('lobby');
   await openDevices();
+}
+
+/** 今月の会議の量（81・90 番だけに返ってくる。B-3） */
+function showUsage(u) {
+  const el = $('lbUse');
+  if (!u) { el.classList.add('hidden'); return; }
+  el.className = 'lbuse' + (u.pct >= 90 ? ' r' : u.pct >= 80 ? ' w' : '');
+  el.innerHTML = `<b>今月の会議の量</b>　${u.gb.toLocaleString()}GB / ${u.limitGb.toLocaleString()}GB（${u.pct}％）`
+    + `<div class="gb"><i style="width:${Math.min(100, u.pct)}%"></i></div>`
+    + '<div class="s">各端末が受け取った量の合計です（81・90 番だけに見えます）。8割と100％で HALO 通知、9割から全部の会議の映像を小さくします。カメラは止めません。日本時間の毎月1日に0に戻ります</div>';
 }
 
 async function openDevices() {
@@ -306,7 +365,7 @@ async function join() {
   S.leaving = false;
   try {
     const j = await api('meetJoin');
-    S.pid = j.pid; S.room = j.room; S.me = j.me;
+    S.pid = j.pid; S.room = j.room; S.me = j.me; S.small = !!j.small;
     S.parts.clear(); S.pulled.clear(); S.byMid.clear(); S.media.clear(); S.videoEls.clear(); S.focus = ''; S.full = false; S.page = 0;
     S.pc = new RTCPeerConnection({ iceServers: j.iceServers, bundlePolicy: 'max-bundle' });
     S.pc.ontrack = onTrack;
@@ -317,7 +376,10 @@ async function join() {
     await neg(publish);
     openSocket();
     $('cName').textContent = S.room.name;
-    show('call'); callButtons(); render();
+    $('chatNote').textContent = 'この会議に入っている人だけに見えます。あとから入った人にも、それまでの分が見えます。'
+      + (S.room.channelId ? `会議が終わると「${S.room.name}」に残ります` : '会議が終わると消えます');
+    clearInterval(S.usageT); S.usageT = setInterval(() => reportUsage(), 120000);
+    show('call'); callButtons(); render(); renderChat();
   } catch (e) {
     if (e.message !== 'SESSION_EXPIRED') $('lbErr').textContent = e.message;
     cleanupCall();
@@ -358,9 +420,13 @@ function openSocket() {
 function sendMute() { if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ type: 'mute', cam: S.cam && !!camTrack(), mic: S.mic && !!micTrack() })); }
 
 function onEvent(m) {
+  if (m.type === 'chat') { onChat(m.msg); return; }
+  if (m.type === 'chatError') { toast(m.error); return; }
+  if (m.type === 'quality') { S.small = !!m.small; if (S.small) toast('今月の会議の量が多いため、映像を小さくします'); render(); scheduleSync(); return; }
   if (m.type === 'state') {
     S.parts.clear();
     for (const p of m.parts) S.parts.set(p.pid, p);
+    S.chat = Array.isArray(m.chat) ? m.chat : []; renderChat();
   } else if (m.type === 'join') {
     S.parts.set(m.part.pid, m.part);
     if (m.part.pid !== S.pid) toast(`${m.part.name} さんが入りました`);
@@ -412,6 +478,7 @@ function wanted() {
 }
 /** 画質の段：大きく見ている人は中（全画面なら大）、一覧は小。2人だけのときは中 */
 function ridFor(pid, vis) {
+  if (S.small) return 'q'; // 今月の量が9割をこえた（B-3）
   if (S.focus === pid) return S.full ? 'f' : 'h';
   if (!S.focus && vis.main.length <= 2) return 'h';
   return 'q';
@@ -525,6 +592,7 @@ function render() {
   $('gridBtn').classList.toggle('hidden', !S.focus || S.focus === 'S');
   $('gridBtn').textContent = sh ? '共有の画面に戻る' : '一覧に戻る';
   $('shareBar').classList.toggle('hidden', !S.screen);
+  $('smallBar').classList.toggle('hidden', !S.small);
   const grid = $('grid');
   const n = vis.main.length;
   const cols = S.focus ? 1 : n <= 1 ? 1 : n <= 4 ? 2 : 3;
@@ -650,6 +718,69 @@ function callButtons() {
   $('shareBtn').classList.toggle('hidden', !CAN_SHARE);
   $('shareBtn').innerHTML = ICON.screen + (S.screen ? '共有を止める' : '画面共有');
   $('shareBtn').classList.toggle('on', !!S.screen);
+  $('chatBtn').innerHTML = ICON.chat + 'チャット' + (S.unread && !S.chatOpen ? `<span class="bdg">${S.unread > 99 ? '99+' : S.unread}</span>` : '');
+  $('chatBtn').classList.toggle('on', S.chatOpen);
+}
+
+// ---------- 会議中のチャット（B-3・2026-12-17。会議の部屋が持ち、終わると元の会話に1件で残る） ----------
+const COARSE = matchMedia('(pointer:coarse)').matches;
+const linkify = (t) => esc(t).replace(/https?:\/\/[^\s<"']+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const hhmm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function renderChat() {
+  const box = $('chatList');
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  box.innerHTML = S.chat.length
+    ? S.chat.map((c) => `<div class="cm"><div class="w"><b>${esc(c.pid === S.pid ? '自分' : c.name)}</b>${hhmm(c.at)}</div><div class="x">${linkify(c.text)}</div></div>`).join('')
+    : '<div class="emp">まだ書き込みはありません</div>';
+  if (atEnd || !S.chatOpen) box.scrollTop = box.scrollHeight;
+}
+function onChat(msg) {
+  if (!msg || S.chat.some((c) => c.seq === msg.seq)) return;
+  S.chat.push(msg); renderChat();
+  if (msg.pid === S.pid || S.chatOpen) return;
+  S.unread++; callButtons();
+  if (document.fullscreenElement) return; // 全画面のあいだは出さない
+  const pop = $('chatPop');
+  pop.innerHTML = `<b>${esc(msg.name)}</b>${esc(msg.text.replace(/\s+/g, ' '))}`;
+  pop.classList.remove('hidden');
+  clearTimeout(onChat._t); onChat._t = setTimeout(() => pop.classList.add('hidden'), 4000);
+}
+function openChat(on) {
+  S.chatOpen = on; if (on) S.unread = 0;
+  $('chatPane').classList.toggle('hidden', !on); $('chatPop').classList.add('hidden');
+  callButtons(); render();
+  if (on) { const b = $('chatList'); b.scrollTop = b.scrollHeight; if (!COARSE) $('chatIn').focus(); }
+}
+function sendChat() {
+  const t = $('chatIn'), text = t.value.trim();
+  if (!text) return;
+  if (!S.ws || S.ws.readyState !== 1) { toast('送れませんでした（会議の接続を待っています）'); return; }
+  S.ws.send(JSON.stringify({ type: 'chat', text }));
+  t.value = ''; t.focus();
+}
+$('chatBtn').onclick = () => openChat(!S.chatOpen);
+$('chatClose').onclick = () => openChat(false);
+if (COARSE) $('chatIn').placeholder = 'メッセージ';
+$('chatPop').onclick = () => openChat(true);
+$('chatSend').onclick = () => sendChat();
+// Enter で送る・Shift+Enter で改行（スマホは改行。「送る」で送る）。変換中の Enter では送らない
+$('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !COARSE) { e.preventDefault(); sendChat(); } });
+
+// ---------- 使った量（B-3。受け取った量を2分ごとに会議の部屋へ送り、全部の会議で月ごとに数える） ----------
+/** 前に送ってから受け取った量。通信の上乗せ分として1割足す（多めに数える） */
+async function reportUsage() {
+  if (!S.pc || !S.ws || S.ws.readyState !== 1) return;
+  let add = 0;
+  try {
+    const st = await S.pc.getStats();
+    st.forEach((r) => {
+      if (r.type !== 'inbound-rtp' || !r.bytesReceived) return;
+      const last = S.rx.get(r.id) || 0;
+      if (r.bytesReceived > last) add += r.bytesReceived - last;
+      S.rx.set(r.id, r.bytesReceived);
+    });
+  } catch { return; }
+  if (add > 0 && S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ type: 'usage', bytes: Math.round(add * 1.1) }));
 }
 const CAN_SHARE = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !matchMedia('(pointer:coarse)').matches;
 /** 画面共有を始める（同時に1人。PC だけ。2026-12-17 B-3） */
@@ -707,20 +838,24 @@ $('copyBtn').onclick = async () => {
 function banner(msg) { $('bannerMsg').textContent = msg; $('banner').classList.remove('hidden'); }
 $('bannerBtn').onclick = async () => { $('banner').classList.add('hidden'); cleanupCall(); await join(); };
 
-function leave() {
+async function leave() {
   S.leaving = true;
+  $('leaveBtn').disabled = true;
+  await Promise.race([reportUsage(), new Promise((r) => setTimeout(r, 800))]);
+  $('leaveBtn').disabled = false;
   cleanup();
   show('bye');
 }
 function cleanupCall() {
   S.leaving = true;
   if (S.screen) { S.screen.onended = null; S.screen.stop(); } S.screen = null; S.screenTr = null;
-  clearInterval(S.pingT); clearInterval(levelT);
+  clearInterval(S.pingT); clearInterval(levelT); clearInterval(S.usageT);
   if (S.ws) { try { S.ws.close(1000, 'leave'); } catch {} S.ws = null; }
   if (S.pc) { try { S.pc.close(); } catch {} S.pc = null; }
   for (const pid of [...S.level.keys()]) stopLevel(pid);
   $('audios').innerHTML = ''; $('grid').innerHTML = ''; $('strip').innerHTML = '';
   S.pid = ''; S.pulled.clear(); S.byMid.clear(); S.media.clear(); S.videoEls.clear(); S.focus = '';
+  S.rx.clear(); S.chat = []; S.unread = 0; S.chatOpen = false; $('chatPane').classList.add('hidden'); $('chatPop').classList.add('hidden');
   chain = Promise.resolve();
 }
 function cleanup() {
