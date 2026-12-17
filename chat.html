@@ -204,6 +204,20 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
 #setMembers{max-height:40vh;overflow-y:auto;margin-top:8px;border-top:1px solid var(--border)}
 #setMembers div{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--surface-1);font-size:14px}
 #setMembers div span{flex:1}
+/* チャンネルの上のタブ（リンク）・Teams の取り込み（2026-12-17） */
+.ch-tabs{display:inline-flex;gap:6px}
+a.pill{text-decoration:none}
+a.file{text-decoration:none;color:inherit}
+.src-teams{color:var(--text2);border:1px solid var(--border);border-radius:4px;padding:0 4px;font-size:10px;margin-left:2px}
+#setTabs .set-h{font-weight:600;font-size:14px;margin-top:12px}
+#setTabs .set-sub{font-size:12px;color:var(--text2);margin:4px 0 6px}
+#setTabs .tab-row{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--surface-1);font-size:13px}
+#setTabs .tab-row span{flex:1;min-width:0}
+#setTabs .tab-row small{display:block;color:var(--text2);word-break:break-all}
+#setTabs .tab-add{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+#setTabs .tab-add .btn{align-self:flex-end}
+.tm-sum{font-size:13px;background:var(--surface-1);border-radius:8px;padding:8px 10px;margin:6px 0}
+.mg-tbl select{font:inherit;font-size:12px;padding:3px 4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);max-width:100%}
 #setMembers small{color:var(--text2)}
 #setMembers button{border:0;background:none;color:var(--red);font-size:12px}
 .btns.wrap{flex-wrap:wrap}
@@ -428,7 +442,7 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
   body.in-ch #main{display:flex}
   #back{display:inline-block}
   #thread,#panel{width:100%;border-left:0}
-  #pinsBtn,#filesBtn,#muteBtn{display:none}
+  #pinsBtn,#filesBtn,#muteBtn,#chTabs{display:none}
   #moreBtn{display:inline-block}
   .composer .vote-btn,.composer .ack-btn,.composer .req-btn,.composer .later-btn,.composer .fmt-btn{display:none}
   .composer .plus-btn{display:inline-block}
@@ -463,7 +477,7 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
   </aside>
 
   <section class="pane" id="main">
-    <div class="pane-head"><button id="back" class="txt-btn" type="button">‹ 一覧</button><span class="t" id="chName"></span><button class="pill hidden" id="meetBtn" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>会議</button><button class="pill" id="pinsBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>ピン留め</button><button class="pill" id="filesBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>ファイル</button><button class="pill" id="muteBtn" type="button"></button><button class="pill" id="moreBtn" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>その他</button><button class="pill" id="setBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button></div>
+    <div class="pane-head"><button id="back" class="txt-btn" type="button">‹ 一覧</button><span class="t" id="chName"></span><button class="pill hidden" id="meetBtn" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>会議</button><button class="pill" id="pinsBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>ピン留め</button><button class="pill" id="filesBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>ファイル</button><span id="chTabs" class="ch-tabs"></span><button class="pill" id="muteBtn" type="button"></button><button class="pill" id="moreBtn" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>その他</button><button class="pill" id="setBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button></div>
     <div class="list" id="msgs"></div>
     <div class="composer" id="mainComposer"></div>
     <div class="ro-note hidden" id="roNote">HALO からの通知です。ここには書き込めません（リアクション・確認しましたは付けられます）</div>
@@ -551,7 +565,7 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
   <div class="box">
     <h2>チャットの管理</h2>
     <p id="mgNote"></p>
-    <div class="mg-tabs"><button type="button" data-t="chg" class="on">直した・消したものを探す</button><button type="button" data-t="exp">書き出す</button><button type="button" data-t="arc">しまったもの</button><button type="button" data-t="use">使われ方</button></div>
+    <div class="mg-tabs"><button type="button" data-t="chg" class="on">直した・消したものを探す</button><button type="button" data-t="exp">書き出す</button><button type="button" data-t="arc">しまったもの</button><button type="button" data-t="use">使われ方</button><button type="button" data-t="teams">Teams から取り込む</button></div>
     <div id="mgChg" class="mg-form">
       <select id="mgCh" title="チャンネル"></select>
       <select id="mgWho" title="書いた人"></select>
@@ -565,9 +579,14 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
       <p id="mgExNote">Excel で開けるファイル（CSV）にします。消したメッセージも元の文で入ります。</p>
       <button type="button" class="btn primary" id="mgExGo">書き出す</button>
     </div>
+    <div id="mgTeams" class="mg-form hidden">
+      <select id="tmCh" title="取り込み先"></select>
+      <input type="file" id="tmFile" accept=".json,application/json" title="書き出したファイル">
+      <p id="tmNote"></p>
+    </div>
     <div class="mg-list" id="mgList"></div>
     <div class="err" id="mgErr"></div>
-    <div class="btns"><button type="button" class="btn primary" id="mgClose">閉じる</button></div>
+    <div class="btns"><button type="button" class="btn primary hidden" id="tmGo">取り込む</button><button type="button" class="btn primary" id="mgClose">閉じる</button></div>
   </div>
 </div>
 
@@ -676,6 +695,7 @@ textarea.in{flex:1;resize:none;overflow-y:hidden;max-height:160px;min-height:42p
     <div id="setNameRow"><input id="setName" class="field" maxlength="40"><button type="button" class="btn" id="setNameGo">名前を変える</button></div>
     <p id="setNote"></p>
     <div id="setMembers"></div>
+    <div id="setTabs"></div>
     <div class="err" id="setErr"></div>
     <div class="btns wrap"><button type="button" class="btn" id="setAdd">メンバーを足す</button><button type="button" class="btn" id="setLeave">抜ける</button><button type="button" class="btn" id="setHide">一覧から外す（自分だけ）</button><button type="button" class="btn danger" id="setArchive">しまう</button><button type="button" class="btn danger" id="setDelete">消す</button><button type="button" class="btn primary" id="setClose">閉じる</button></div>
   </div>
@@ -1585,8 +1605,11 @@ const isHaloCh = (c) => !!c && (c.kind === 'inbox' || c.kind === 'system' || c.k
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isGroupId = (id) => String(id).startsWith('g:'); // まとめて呼ぶメンション（g:d:部署名・g:r:主任以上。2026-11-27）
 const groupLabel = (id) => String(id).slice(4);
-const nameOf = (id) => { if (id === 'all') return '全員'; if (id === HALO) return 'HALO'; if (isGroupId(id)) return groupLabel(id); const u = S.users[id]; return u ? (u.dispName || u.name) : id; };
-const fullNameOf = (id) => { const u = S.users[id]; return u ? u.name : id; };
+const isTeamsId = (id) => String(id).startsWith('teams:'); // Teams から取り込んだ、HALO の人に結べなかった書き手（2026-12-17）
+/** 取り込んだ投稿の Teams の表示名を覚える（名前を出すところで使う） */
+function noteTeams(m) { if (m && m.meta && m.meta.src === 'teams' && m.meta.from && isTeamsId(m.empId)) (S.teamsNames ||= {})[m.empId] = m.meta.from; }
+const nameOf = (id) => { if (id === 'all') return '全員'; if (id === HALO) return 'HALO'; if (isTeamsId(id)) return (S.teamsNames && S.teamsNames[id]) || tr('Teams の人'); if (isGroupId(id)) return groupLabel(id); const u = S.users[id]; return u ? (u.dispName || u.name) : id; };
+const fullNameOf = (id) => { const u = S.users[id]; return u ? u.name : isTeamsId(id) ? nameOf(id) : id; };
 const pad = (n) => String(n).padStart(2, '0');
 const hm = (t) => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
@@ -2089,7 +2112,12 @@ function setChHeader(ch) {
   $('chName').innerHTML = esc(chTitle(ch)) + (sub ? `<span class="sub">${esc(sub)}</span>` : '');
   // 会議（2026-12-16、段階 B-2）：人が書けるチャンネル・会話だけ。HALO Lite には出さない（Worker も断る）
   $('meetBtn').classList.toggle('hidden', !ch || LITE || isHaloCh(ch));
+  // チャンネルの上のタブ（リンク）（2026-12-17）：SharePoint を新しいタブで開く
+  $('chTabs').innerHTML = chTabsOf(ch).map((t) => `<a class="pill" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer" title="${esc(t.url)}">${ICON_FOLDER}${esc(t.label)}</a>`).join('');
 }
+const ICON_FOLDER = '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg>';
+const isSpUrl = (u) => /^https:\/\/[a-z0-9-]+\.sharepoint\.com\//i.test(String(u || ''));
+const chTabsOf = (ch) => ((ch && Array.isArray(ch.tabs)) ? ch.tabs : []).filter((t) => t && isSpUrl(t.url));
 
 // ---------- 会議（2026-12-16、段階 B-2。会議の Worker halo-meet・meet.html。設計書 12.） ----------
 // 部屋を作り、このチャンネルに参加用のリンクを送って、会議の画面を新しいタブで開く
@@ -2159,6 +2187,7 @@ $('muteBtn').addEventListener('click', () => {
 
 // ---------- メッセージの表示 ----------
 function msgHtml(m, prev, where) {
+  noteTeams(m);
   const mine = m.empId === S.me;
   const halo = m.kind === 'halo';
   const day = !prev || ymd(prev.createdAt) !== ymd(m.createdAt) ? `<div class="day"><span>${ymd(m.createdAt)}</span></div>` : '';
@@ -2201,11 +2230,11 @@ function msgHtml(m, prev, where) {
       ${mine ? `<button data-act="edit" title="直す">${ICON.edit}</button><button data-act="del" title="消す">${ICON.del}</button>` : ''}
       ${m.seq ? `<button data-act="more" title="その他（あとで知らせる・タスクにする など）">${ICON.more}</button>` : ''}
     </div>`;
-  const status = m._failed ? tf('送れませんでした{err}（押すともう一度送ります）', { err: m._err ? '：' + tr(m._err) : '' }) : m._pending ? '送っています…' : hm(m.createdAt) + (m.editedAt && !m.deleted ? tr('・編集済み') : '')
+  const status = m._failed ? tf('送れませんでした{err}（押すともう一度送ります）', { err: m._err ? '：' + tr(m._err) : '' }) : m._pending ? '送っています…' : hm(m.createdAt) + (m.meta && m.meta.src === 'teams' ? '<span class="src-teams" title="' + esc(tr('Teams から取り込んだ投稿')) + '">Teams</span>' : '') + (m.editedAt && !m.deleted ? tr('・編集済み') : '')
     + (m.pinned && !m.deleted ? `・<span class="pin-mark">${tr('ピン留め')}</span>` : '') + (isSaved(m) && !m.deleted ? '・' + tr('保存済み') : '') + (m.meta && m.meta.remind && !m.deleted ? '・' + tr('予約で届いたもの') : '') + readHtml;
   return `${day}${unread}<div class="${cls}" data-seq="${m.seq || ''}" data-id="${esc(m.id)}">
     ${!mine && !sameWho ? `<div class="m-av">${avatarHtml(m.empId)}${presDot(m.empId)}</div><div class="who">${esc(nameOf(m.empId))}</div>` : ''}
-    <div class="bw">${acts}<div class="bub">${m.deleted ? (S.manage && m.seq ? `<button type="button" class="readlink" data-act="changes">${esc(tr('削除されました（元の文を見る）'))}</button>` : tr('削除されました')) : halo ? haloBody(m) : m.kind === 'vote' ? voteHtml(m) : (ack ? `<span class="ack-head">${esc(tr('確認してください'))}${ackDueHtml(m)}</span>` : '') + quote + fwdHtml(m) + renderBody(m) + reqHtml(m) + filesHtml(m)}</div></div>
+    <div class="bw">${acts}<div class="bub">${m.deleted ? (S.manage && m.seq ? `<button type="button" class="readlink" data-act="changes">${esc(tr('削除されました（元の文を見る）'))}</button>` : tr('削除されました')) : halo ? haloBody(m) : m.kind === 'vote' ? voteHtml(m) : (ack ? `<span class="ack-head">${esc(tr('確認してください'))}${ackDueHtml(m)}</span>` : '') + quote + fwdHtml(m) + renderBody(m) + reqHtml(m) + filesHtml(m) + teamsLinksHtml(m)}</div></div>
     ${reacts ? `<div class="reacts">${reacts}</div>` : ''}
     ${ackRow}
     ${replies}
@@ -2355,9 +2384,14 @@ $('forMeBtn').addEventListener('click', () => openPanel('forme'));
 $('reqBtn').addEventListener('click', () => openPanel('reqs'));
 $('moreBtn').addEventListener('click', () => {
   if (!S.cur) return;
-  const items = [['pins', 'ピン留め'], ['files', 'ファイル'], ['mute', $('muteBtn').textContent]];
-  $('sheet').innerHTML = items.map(([a, l]) => `<button data-a="${a}">${esc(l)}</button>`).join('');
-  $('sheet').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; closeSheet(); if (b.dataset.a === 'mute') $('muteBtn').click(); else openPanel(b.dataset.a); };
+  const tabs = chTabsOf(S.channels.find((c) => c.id === S.cur));
+  const items = [['pins', 'ピン留め'], ['files', 'ファイル'], ...tabs.map((t, i) => ['tab:' + i, t.label]), ['mute', $('muteBtn').textContent]];
+  $('sheet').innerHTML = items.map(([a, l]) => `<button data-a="${esc(a)}">${esc(l)}</button>`).join('');
+  $('sheet').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; closeSheet();
+    if (b.dataset.a.startsWith('tab:')) { const t = tabs[Number(b.dataset.a.slice(4))]; if (t) window.open(t.url, '_blank', 'noopener'); }
+    else if (b.dataset.a === 'mute') $('muteBtn').click(); else openPanel(b.dataset.a);
+  };
   showSheet();
 });
 $('panelList').addEventListener('click', async (e) => {
@@ -2544,6 +2578,12 @@ function filesHtml(m) {
       + (f.itemId && !LITE && canEditFile(f) ? `<button type="button" class="file-dl" data-edit="${esc(f.itemId)}" title="${esc(tr('Office で開いて直す（Microsoft 365 にログインして、ほかの人と一緒に直せます）'))}"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>` : '')
       + (f.itemId && !LITE ? `<button type="button" class="file-dl" data-dl="${esc(f.itemId)}" title="${esc(tr('ダウンロード'))}"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>` : '') + '</span>')).join('') + '</div>';
 }
+/** Teams から取り込んだ投稿の添付（SharePoint のリンクのまま。2026-12-17） */
+function teamsLinksHtml(m) {
+  const ls = m.meta && m.meta.src === 'teams' && Array.isArray(m.meta.links) ? m.meta.links.filter((l) => l && isSpUrl(l.url)) : [];
+  if (!ls.length) return '';
+  return '<div class="files">' + ls.map((l) => `<span class="file-row"><a class="file" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(tr('SharePoint で開きます'))}"><b>${esc(l.name || '')}</b><small>SharePoint</small></a></span>`).join('') + '</div>';
+}
 // Office で開いて直す（F-04。2026-11-26）：Word・Excel・PowerPoint の新しい形だけ。HALO Lite では出さない
 const canEditFile = (f) => /\.(docx|xlsx|pptx)$/i.test(String(f.name || ''));
 async function openEdit(itemId) {
@@ -2596,7 +2636,7 @@ const stampName = (id) => (S.stamps.find((x) => x.id === id) || {}).name || '';
 const previewText = (t) => (t === '削除されました' ? tr(t) : stripFmt(t)).replace(STAMP_RE, tr('[スタンプ]')).replace(/［画像\d+］/g, tr('[画像]'))
   .replace(/^\[(投票|日程調整|確認してください)\] /, (x, k) => tr('[' + k + ']') + ' ');
 /** メッセージの短い文（投票は頭に [投票] などを付ける） */
-const msgPreview = (m) => (m.kind === 'vote' ? tr(m.meta && m.meta.vote && m.meta.vote.mode === 'sched' ? '[日程調整]' : '[投票]') + ' ' : '')
+const msgPreview = (m) => (noteTeams(m), '') + (m.kind === 'vote' ? tr(m.meta && m.meta.vote && m.meta.vote.mode === 'sched' ? '[日程調整]' : '[投票]') + ' ' : '')
   + (m.meta && m.meta.ack ? tr('[確認してください]') + ' ' : '') + previewText(m.body || (m.files || []).map((f) => f.name).join('、'));
 /** スタンプ（:s_<id>:）を画像に。消されたスタンプは [スタンプ] のまま */
 function stampHtml(id, big) {
@@ -2942,7 +2982,10 @@ function mgTab(t) {
   document.querySelectorAll('.mg-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('mgChg').classList.toggle('hidden', t !== 'chg');
   $('mgExp').classList.toggle('hidden', t !== 'exp');
+  $('mgTeams').classList.toggle('hidden', t !== 'teams');
+  $('tmGo').classList.add('hidden');
   $('mgList').innerHTML = ''; $('mgErr').textContent = '';
+  if (t === 'teams') openTeamsImport();
   if (t === 'arc') loadArchived();
   if (t === 'use') loadUsage();
 }
@@ -3050,6 +3093,103 @@ $('mgExGo').addEventListener('click', async () => {
     $('mgList').innerHTML = `<div class="empty">${esc(tf('{n}件を書き出しました', { n }))}</div>`;
   } catch (e) { $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
   finally { $('mgExGo').disabled = false; }
+});
+
+// ---------- Teams のチャンネルの履歴の取り込み（2026-12-17。設計書 4-5-12。Worker の chat/teams.js） ----------
+// 書き出しの道具（scripts/teams-export.mjs）で作ったファイルを読み、書いた人を確かめてから、200通ずつ送る。
+// 取り込んだ投稿では通知・未読は出ない。同じファイルをもう一度入れても重ならない（id が同じものは飛ばす）
+const TEAMS_BATCH = 200;
+let TM = null; // { data, people: [{ id, name, count, empId, how }], channelId }
+function openTeamsImport() {
+  const list = S.channels.filter((c) => (c.kind === 'public' || c.kind === 'private') && !isHaloCh(c));
+  $('tmCh').innerHTML = `<option value="">${esc(tr('取り込み先のチャンネルを選ぶ'))}</option>` + list.map((c) => `<option value="${esc(c.id)}">${esc(chTitle(c))}</option>`).join('');
+  $('tmFile').value = '';
+  TM = null;
+  $('tmNote').textContent = tr('Teams の書き出しの道具（scripts/teams-export.mjs）で作ったファイルを選んでください。取り込んだ投稿では、通知・未読は出ません。同じファイルをもう一度入れても重なりません。Teams のチャンネルの「ファイル」は、チャンネルの設定の「チャンネルの上のタブ」で貼れます。');
+}
+const fiveYearsAgo = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 5); return d.getTime(); };
+$('tmFile').addEventListener('change', async () => {
+  const f = $('tmFile').files[0];
+  $('mgErr').textContent = ''; $('tmGo').classList.add('hidden'); TM = null;
+  if (!f) { $('mgList').innerHTML = ''; return; }
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || data.format !== 'halo-teams-export' || data.version !== 1 || !Array.isArray(data.messages) || !Array.isArray(data.people) || !/^[0-9a-z]{8,32}$/.test(String(data.key || ''))) throw new Error(tr('Teams の書き出しのファイルではありません'));
+    const cut = fiveYearsAgo();
+    const msgs = data.messages.filter((m) => m && Number.isFinite(m.at));
+    const use = msgs.filter((m) => m.at >= cut);
+    const times = use.map((m) => m.at);
+    const sum = {
+      total: use.length, replies: use.filter((m) => m.replyTo).length, old: msgs.length - use.length,
+      images: use.reduce((a, m) => a + (Number(m.images) || 0), 0), links: use.reduce((a, m) => a + ((m.links || []).length), 0),
+      from: times.length ? Math.min(...times) : 0, to: times.length ? Math.max(...times) : 0,
+    };
+    $('mgList').innerHTML = `<div class="more">${esc(tr('書いた人を確かめています…'))}</div>`;
+    const counts = {};
+    for (const m of use) counts[m.from] = (counts[m.from] || 0) + 1;
+    const ppl = data.people.filter((p) => p && counts[p.id]).map((p) => ({ id: String(p.id), name: String(p.name || ''), count: counts[p.id] }));
+    const channelId = $('tmCh').value || '';
+    if (!channelId) throw new Error(tr('先に取り込み先のチャンネルを選んでください'));
+    const r = await api('chatTeamsPeople', { channelId, people: ppl.map((p) => ({ id: p.id, name: p.name })) });
+    const sug = new Map((r.people || []).map((x) => [x.id, x]));
+    for (const p of ppl) { const x = sug.get(p.id) || {}; p.empId = x.empId || ''; p.how = x.how || ''; }
+    ppl.sort((a, b) => b.count - a.count);
+    TM = { data, sum, people: ppl, channelId };
+    renderTeamsImport();
+  } catch (e) { $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
+});
+$('tmCh').addEventListener('change', () => { if ($('tmFile').files[0]) $('tmFile').dispatchEvent(new Event('change')); });
+function renderTeamsImport() {
+  const { data, sum, people } = TM;
+  const users = Object.values(S.users).filter((u) => !isTeamsId(u.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ja'));
+  const how = { saved: '前に決めたもの', name: '名前が同じ', '': '' };
+  $('mgList').innerHTML = `<div class="tm-sum">${esc(tf('{file}：{n}通（返信 {r}）・{from} 〜 {to}', { file: $('tmFile').files[0].name, n: sum.total, r: sum.replies, from: sum.from ? ymd(sum.from) : '—', to: sum.to ? ymd(sum.to) : '—' }))}<br>`
+    + `${esc(tf('本文に貼った画像 {i}（「（画像）」と出します）・添付 {l}（SharePoint のリンクのまま）', { i: sum.images, l: sum.links }))}`
+    + (sum.old ? `<br>${esc(tf('5年より前の {n}通は入れません（残す期間の決まり）', { n: sum.old }))}` : '') + '</div>'
+    + `<div class="mg-h">${esc(tr('書いた人の確かめ（Teams の名前 → HALO の人）'))}</div>`
+    + `<table class="mg-tbl"><tr><th>${esc(tr('Teams の名前'))}</th><th>${esc(tr('通数'))}</th><th>${esc(tr('HALO の人'))}</th><th></th></tr>`
+    + people.map((p, i) => `<tr><td class="who">${esc(p.name || tr('（名前なし）'))}</td><td class="n">${p.count}</td>`
+      + `<td><select data-tm="${i}"><option value="">${esc(tr('（HALO の人なし。Teams の名前で出す）'))}</option>${users.map((u) => `<option value="${esc(u.id)}"${u.id === p.empId ? ' selected' : ''}>${esc(u.name)}　${esc(u.dept || '')}</option>`).join('')}</select></td>`
+      + `<td>${esc(tr(how[p.how] || ''))}</td></tr>`).join('') + '</table>'
+    + `<div class="mg-note">${esc(tr('退職した人・協力会社の人など、HALO にいない人は「HALO の人なし」のままにしてください。決めた結び付けは、次のチャンネルを入れるときにも使います。'))}</div>`;
+  $('tmGo').textContent = tf('{n}通を取り込む', { n: sum.total });
+  $('tmGo').classList.toggle('hidden', !sum.total);
+}
+$('mgList').addEventListener('change', (e) => {
+  const sel = e.target.closest('select[data-tm]');
+  if (!sel || !TM) return;
+  const p = TM.people[Number(sel.dataset.tm)];
+  if (p) { p.empId = sel.value; p.how = ''; }
+});
+$('tmGo').addEventListener('click', async () => {
+  if (!TM) return;
+  const { data, sum, people, channelId } = TM;
+  const ch = S.channels.find((c) => c.id === channelId);
+  if (!ch || $('tmCh').value !== channelId) { $('mgErr').textContent = tr('取り込み先のチャンネルを選び直してください'); return; }
+  if (!confirm(tf('「{ch}」に Teams の履歴 {n}通を取り込みますか？（通知・未読は出ません。今あるメッセージのあとに並びます）', { ch: chTitle(ch), n: sum.total }))) return;
+  const cut = fiveYearsAgo();
+  const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
+  const msgs = data.messages.filter((m) => m && Number.isFinite(m.at) && m.at >= cut)
+    .map((m) => ({ id: m.id, replyTo: m.replyTo || null, at: m.at, from: m.from, text: m.text || '', links: m.links || [], fromName: names[m.from] || '' }));
+  const base = { channelId, key: data.key };
+  $('tmGo').disabled = true; $('mgErr').textContent = '';
+  let added = 0, dup = 0, skipped = 0;
+  try {
+    await api('chatTeamsImport', { r: { ...base, step: 'begin', people: Object.fromEntries(people.map((p) => [p.id, p.empId || ''])), range: { from: sum.from, to: sum.to, total: sum.total }, teamsChannel: data.channel || '' } });
+    for (let i = 0; i < msgs.length; i += TEAMS_BATCH) {
+      $('mgList').innerHTML = `<div class="more">${esc(tf('取り込んでいます…（{i}/{all}）', { i: Math.min(i + TEAMS_BATCH, msgs.length), all: msgs.length }))}</div>`;
+      const r = await api('chatTeamsImport', { r: { ...base, step: 'msgs', msgs: msgs.slice(i, i + TEAMS_BATCH) } });
+      added += r.added; dup += r.dup; skipped += r.skipped + r.old;
+    }
+    await api('chatTeamsImport', { r: { ...base, step: 'end' } });
+    $('mgList').innerHTML = `<div class="empty">${esc(tf('{n}通を取り込みました', { n: added }) + (dup ? tf('（前に入れた {d}通は飛ばしました）', { d: dup }) : '') + (skipped ? tf('（入れられなかったもの {s}通）', { s: skipped }) : ''))}</div>`;
+    $('tmGo').classList.add('hidden');
+    TM = null;
+    await reloadChannels(true);
+    if (S.cur === channelId) openChannel(channelId);
+  } catch (e) {
+    $('mgErr').textContent = e.message + tr('（もう一度「取り込む」を押すと、入っていない分から続けます）');
+  } finally { $('tmGo').disabled = false; }
 });
 
 // 使われ方（K-06。2026-11-26）：まだ開いていない人・通知が届かない人を先に出す（声をかける相手が分かるように）
@@ -3920,6 +4060,8 @@ async function openSettings() {
     : ch.kind === 'group' ? 'グループの会話です。名前はメンバーなら誰でも変えられます（空にするとメンバーの名前に戻ります）。'
     : '招かれた人だけが見られます。名前・メンバーを変えられるのは、作った人と管理者です。') + nameNote;
   $('setMembers').innerHTML = '';
+  // チャンネルの上のタブ（2026-12-17）：足せるのは主任以上・作った人（管理者は Worker が通す）
+  renderSetTabs(ch, ['public', 'private', 'group'].includes(ch.kind) && (S.manage || ch.createdBy === S.me));
   $('chanSet').classList.remove('hidden');
   if (ch.kind === 'public') return;
   try {
@@ -3935,6 +4077,39 @@ async function openSettings() {
     $('setMembers').innerHTML = r.members.map((m) => `<div><span>${esc(fullNameOf(m.empId))} <small>${esc(S.users[m.empId]?.dept || '')}${m.role === 'owner' ? tr('・作った人') : ''}</small></span>${canMembers && m.empId !== S.me ? `<button type="button" data-rm="${esc(m.empId)}">外す</button>` : ''}</div>`).join('');
   } catch (e) { $('setErr').textContent = e.message; }
 }
+/** チャンネルの上のタブ（リンク）の一覧と足す欄（2026-12-17。SharePoint のアドレスだけ・5つまで） */
+function renderSetTabs(ch, can) {
+  const box = $('setTabs');
+  if (!can) { box.innerHTML = ''; return; }
+  const tabs = chTabsOf(ch);
+  box.innerHTML = `<div class="set-h">${esc(tr('チャンネルの上のタブ（リンク）'))}</div>`
+    + `<p class="set-sub">${esc(tr('Teams のチャンネルの「ファイル」（共有済み）などを開くリンクを、チャンネルの上に出します。SharePoint のアドレスだけ・5つまで。Teams の「ファイル」→「SharePoint で開く」で開いたページのアドレスを貼ってください。'))}</p>`
+    + tabs.map((t, i) => `<div class="tab-row"><span><b>${esc(t.label)}</b><small>${esc(t.url)}</small></span><button type="button" class="btn" data-tab-rm="${i}">${esc(tr('外す'))}</button></div>`).join('')
+    + (tabs.length < 5 ? `<div class="tab-add"><input id="tabLabel" class="field" maxlength="20" placeholder="${esc(tr('タブの名前（空なら「Teams のファイル」）'))}"><input id="tabUrl" class="field" placeholder="https://〜.sharepoint.com/…"><button type="button" class="btn" id="tabAddGo">${esc(tr('足す'))}</button></div>` : '');
+}
+async function saveTabs(tabs) {
+  const ch = S.channels.find((c) => c.id === S.cur);
+  if (!ch) return;
+  $('setErr').textContent = '';
+  try {
+    const r = await api('chatTabsSave', { channelId: ch.id, tabs });
+    ch.tabs = r.tabs;
+    setChHeader(ch);
+    renderSetTabs(ch, true);
+  } catch (e) { $('setErr').textContent = e.message; }
+}
+$('setTabs').addEventListener('click', (e) => {
+  const ch = S.channels.find((c) => c.id === S.cur);
+  if (!ch) return;
+  const tabs = chTabsOf(ch).map((t) => ({ label: t.label, url: t.url }));
+  const rm = e.target.closest('button[data-tab-rm]');
+  if (rm) { tabs.splice(Number(rm.dataset.tabRm), 1); saveTabs(tabs); return; }
+  if (e.target.closest('#tabAddGo')) {
+    const url = $('tabUrl').value.trim();
+    if (!isSpUrl(url)) { $('setErr').textContent = tr('SharePoint のアドレス（https://〜.sharepoint.com/…）を入れてください'); return; }
+    saveTabs([...tabs, { label: $('tabLabel').value.trim(), url }]);
+  }
+});
 $('setNameGo').addEventListener('click', async () => {
   try { await api('chatChannelSave', { id: S.cur, name: $('setName').value }); await reloadChannels(true); $('chanSet').classList.add('hidden'); }
   catch (e) { $('setErr').textContent = e.message; }
@@ -4059,7 +4234,9 @@ function connect() {
       if (mm.type === 'approval_request' && mm.result) tellHalo('eventsChanged');
     }
     // マイページで「確認」を押して、HALO 通知の結果の知らせが既読になった（2026-12-04。進めるだけ）
-    else if (p.type === 'readto') { const c = S.channels.find((x) => x.id === p.channelId); if (c && p.readSeq > (c.readSeq || 0)) applyUnread(p.channelId, p.readSeq); }
+    else if (p.type === 'readto') { const c = S.channels.find((x) => x.id === p.channelId); if (c && p.lastSeq > (c.lastSeq || 0)) c.lastSeq = p.lastSeq; if (c && p.readSeq > (c.readSeq || 0)) applyUnread(p.channelId, p.readSeq); }
+    // チャンネルの上のタブが変わった（2026-12-17）
+    else if (p.type === 'tabs') { const c = S.channels.find((x) => x.id === p.channelId); if (c) { c.tabs = p.tabs || []; if (p.channelId === S.cur) setChHeader(c); } }
     // チャットで結果の知らせを読んで、マイページのお知らせが消えた（2026-12-04）
     else if (p.type === 'notifs') tellHalo('notifsChanged');
     else if (p.type === 'channel') reloadChannels(true);
