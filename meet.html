@@ -81,11 +81,25 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .bar button.leave{background:#B5624C;color:#fff}
 .bar button.leave:hover{background:#9E5240}
 .bar button.share.on{background:#8FBF9F;color:#1F2826;font-weight:600}
+.bar button.bg.on{background:#8FBF9F;color:#1F2826;font-weight:600}
+.btn.on{background:#EEF3F0;border-color:var(--primary,#2E5E4E);color:var(--primary,#2E5E4E)}
+.preview .bgtag{position:absolute;right:10px;top:10px;background:rgba(20,26,24,.72);color:#E9EDEA;border-radius:6px;padding:1px 8px;font-size:12px}
 .tile.scr video{object-fit:contain;background:#000}
 .tile.me.scr video{transform:none}
 .sharebar{margin:0 14px 8px;padding:6px 10px;border-radius:10px;background:#34403D;font-size:13px;display:flex;gap:10px;align-items:center}
 .sharebar b{color:#8FBF9F;font-weight:600}
 .sharebar button{margin-left:auto;border:0;border-radius:8px;padding:3px 10px;background:#B5624C;color:#fff}
+/* 手を挙げる（B-3・2026-12-17） */
+.tile .hnd{position:absolute;left:8px;top:8px;background:#E8B04A;color:#2B2416;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
+.bar button.hand.on{background:#E8B04A;color:#2B2416;font-weight:600}
+.top button.hcnt{border-color:#E8B04A;color:#F4D9A0}
+#call{position:relative}
+#handList{position:absolute;right:14px;top:48px;z-index:5;width:260px;background:var(--surface);color:var(--text);border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:13px}
+#handList h2{font-size:13px;font-weight:600;margin-bottom:6px}
+#handList .r{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)}
+#handList .r b{width:18px;color:#A8731A}
+#handList .r button{margin-left:auto;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:2px 9px;font-size:12px}
+#handList .s{font-size:11px;color:var(--text2);margin-top:6px;line-height:1.6}
 .smallbar{margin:0 14px 8px;padding:6px 10px;border-radius:10px;background:#4F4630;color:#F1E3C3;font-size:13px}
 #body{flex:1;min-height:0;display:flex;position:relative}
 #body #stage{flex:1;min-width:0}
@@ -140,10 +154,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   <div class="card">
     <h1 id="lbName">会議</h1>
     <div class="sub" id="lbSub"></div>
-    <div class="preview"><video id="lbVideo" autoplay playsinline muted></video><div class="off hidden" id="lbOff">カメラは切っています</div></div>
+    <div class="preview"><video id="lbVideo" autoplay playsinline muted></video><div class="off hidden" id="lbOff">カメラは切っています</div><span class="bgtag hidden" id="lbBgTag">背景をぼかしています</span></div>
     <div class="row">
       <button class="btn" id="lbMic" type="button"></button>
       <button class="btn" id="lbCam" type="button"></button>
+      <button class="btn hidden" id="lbBg" type="button"></button>
       <button class="btn main" id="lbJoin" type="button">入る</button>
     </div>
     <div class="err" id="lbErr"></div>
@@ -161,10 +176,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <!-- 会議中 -->
 <div id="call" class="hidden">
   <div class="top">
-    <span class="nm" id="cName"></span><span class="cnt" id="cCount"></span><span class="sp"></span>
+    <span class="nm" id="cName"></span><span class="cnt" id="cCount"></span><button type="button" id="handCnt" class="hcnt hidden"></button><span class="sp"></span>
     <button type="button" id="copyBtn" class="wide">リンクをコピー</button>
     <button type="button" id="gridBtn" class="hidden">一覧に戻る</button>
   </div>
+  <div id="handList" class="hidden"></div>
   <div class="sharebar hidden" id="shareBar"><b>画面を共有しています</b><span>全員に見えています</span><button type="button" id="shareStop">共有を止める</button></div>
   <div class="banner hidden" id="banner"><span id="bannerMsg"></span><button type="button" id="bannerBtn">入り直す</button></div>
   <div class="smallbar hidden" id="smallBar">今月の会議の量が多いため、映像を小さくしています。声と画面共有はそのままです</div>
@@ -185,7 +201,9 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   <div class="bar">
     <button type="button" id="micBtn"></button>
     <button type="button" id="camBtn"></button>
+    <button type="button" class="bg hidden" id="bgBtn"></button>
     <button type="button" class="share hidden" id="shareBtn"></button>
+    <button type="button" class="hand" id="handBtn"></button>
     <button type="button" class="chat" id="chatBtn"></button>
     <button type="button" class="leave" id="leaveBtn"><svg class="i" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H4M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5"/></svg>出る</button>
   </div>
@@ -228,6 +246,8 @@ const ICON = {
   cam: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
   screen: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
   chat: '<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  bg: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5M3 4v2M3 10v2M21 4v2M21 10v2"/></svg>',
+  hand: '<svg class="i" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4.5a1.5 1.5 0 013 0V11M14 10.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7-2.5 0-4-1.2-5.3-3.2L3.8 13a1.4 1.4 0 012.2-1.7L8 13"/></svg>',
   camOff: '<svg class="i" viewBox="0 0 24 24"><path d="M16 16v1a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1h2M10 6h5a1 1 0 011 1v3l5-3v10M3 3l18 18"/></svg>',
 };
 
@@ -321,16 +341,21 @@ async function openDevices() {
     try { S.stream = await navigator.mediaDevices.getUserMedia({ audio }); S.cam = false; $('lbErr').textContent = 'カメラが使えないので、音声だけで入ります。'; }
     catch { S.stream = null; S.mic = false; S.cam = false; $('lbErr').textContent = 'カメラ・マイクが使えません（ブラウザの設定で許可してください）。聞くだけで入れます。'; }
   }
-  $('lbVideo').srcObject = S.stream;
+  if (BLUR.on && rawCam()) await blurBegin();
+  showPreview();
   $('lbOff').textContent = camTrack() ? 'カメラは切っています' : 'カメラは使えません';
   $('lbJoin').disabled = false;
   applyLocal(); lobbyButtons();
 }
+function showPreview() { const t = camTrack(); $('lbVideo').srcObject = t ? new MediaStream([t]) : null; }
 const micTrack = () => (S.stream ? S.stream.getAudioTracks()[0] : null);
-const camTrack = () => (S.stream ? S.stream.getVideoTracks()[0] : null);
+const rawCam = () => (S.stream ? S.stream.getVideoTracks()[0] : null);
+// ぼかしているときは、ぼかした映像（この PC の中で作ったもの）を出す
+const camTrack = () => (BLUR.out && BLUR.out.readyState === 'live' ? BLUR.out : rawCam());
 function applyLocal() {
   if (micTrack()) micTrack().enabled = S.mic;
-  if (camTrack()) camTrack().enabled = S.cam;
+  if (rawCam()) rawCam().enabled = S.cam;
+  if (BLUR.out) BLUR.out.enabled = S.cam;
 }
 function lobbyButtons() {
   $('lbMic').innerHTML = (S.mic ? ICON.mic + 'マイク 入' : ICON.micOff + 'マイク 切');
@@ -338,9 +363,11 @@ function lobbyButtons() {
   $('lbCam').innerHTML = (S.cam ? ICON.cam + 'カメラ 入' : ICON.camOff + 'カメラ 切');
   $('lbCam').classList.toggle('off', !S.cam); $('lbCam').disabled = !camTrack();
   $('lbOff').classList.toggle('hidden', S.cam && !!camTrack());
+  bgButtons();
 }
 $('lbMic').onclick = () => { S.mic = !S.mic; applyLocal(); lobbyButtons(); };
 $('lbCam').onclick = () => { S.cam = !S.cam; applyLocal(); lobbyButtons(); };
+$('lbBg').onclick = () => setBlur(!BLUR.on);
 $('stopRetry').onclick = () => location.reload();
 
 // ---------- 入る ----------
@@ -390,7 +417,7 @@ async function join() {
 async function publish() {
   const list = [];
   if (micTrack()) list.push({ tr: S.pc.addTransceiver(micTrack(), { direction: 'sendonly' }), trackName: 'mic', kind: 'audio' });
-  if (camTrack()) list.push({ tr: S.pc.addTransceiver(camTrack(), { direction: 'sendonly', sendEncodings: encodingsFor(camTrack()) }), trackName: 'cam', kind: 'video' });
+  if (camTrack()) { const tr = S.pc.addTransceiver(camTrack(), { direction: 'sendonly', sendEncodings: encodingsFor(rawCam()) }); S.camSender = tr.sender; list.push({ tr, trackName: 'cam', kind: 'video' }); }
   if (!list.length) return; // 聞くだけ
   await S.pc.setLocalDescription(await S.pc.createOffer());
   const r = await api('meetPush', {
@@ -439,6 +466,11 @@ function onEvent(m) {
     const p = S.parts.get(m.pid); if (p) p.tracks = m.tracks;
   } else if (m.type === 'mute') {
     const p = S.parts.get(m.pid); if (p) { p.cam = m.cam; p.mic = m.mic; }
+  } else if (m.type === 'hand') {
+    const p = S.parts.get(m.pid); if (!p) return;
+    p.hand = m.at || 0;
+    if (p.hand && m.pid !== S.pid) toast(`${p.name} さんが手を挙げました`);
+    callButtons();
   } else return;
   render(); scheduleSync();
 }
@@ -556,9 +588,16 @@ function dropMedia(key, kind) {
 // ---------- 並べる ----------
 const small = () => window.matchMedia('(max-width:640px)').matches;
 function order() {
-  // 自分が先、あとは入った順
-  return [...S.parts.values()].sort((a, b) => (a.pid === S.pid ? -1 : b.pid === S.pid ? 1 : (a.at || 0) - (b.at || 0)));
+  // 自分が先。次に手を挙げた人（挙げた順。人数が多くても1ページ目に出す）、あとは入った順
+  return [...S.parts.values()].sort((a, b) => {
+    if (a.pid === S.pid) return -1; if (b.pid === S.pid) return 1;
+    if (!!a.hand !== !!b.hand) return a.hand ? -1 : 1;
+    if (a.hand && b.hand) return a.hand - b.hand;
+    return (a.at || 0) - (b.at || 0);
+  });
 }
+/** 手を挙げている人（挙げた順） */
+const hands = () => [...S.parts.values()].filter((p) => p.hand).sort((a, b) => a.hand - b.hand);
 /** main＝大きく並べる人、strip＝下の列、all＝映像を受け取る人（見えている人だけ） */
 /** 画面を共有している人（自分なら S.pid）。いなければ '' */
 function sharer() {
@@ -593,6 +632,7 @@ function render() {
   $('gridBtn').textContent = sh ? '共有の画面に戻る' : '一覧に戻る';
   $('shareBar').classList.toggle('hidden', !S.screen);
   $('smallBar').classList.toggle('hidden', !S.small);
+  renderHands();
   const grid = $('grid');
   const n = vis.main.length;
   const cols = S.focus ? 1 : n <= 1 ? 1 : n <= 4 ? 2 : 3;
@@ -628,9 +668,11 @@ function fill(box, pids, isFocus) {
     } else if (v.parentNode) v.remove();
     const micOn = me ? S.mic && !!micTrack() : p.mic;
     const initial = String(p.name || '?').trim().charAt(0);
-    el.querySelectorAll('.ph,.lb,.fs').forEach((x) => x.remove());
+    el.querySelectorAll('.ph,.lb,.fs,.hnd').forEach((x) => x.remove());
+    const hn = p.hand ? hands().findIndex((x) => x.pid === pid) + 1 : 0;
     el.insertAdjacentHTML('beforeend',
       (track ? '' : `<div class="ph"><span>${esc(initial)}</span></div>`)
+      + (hn ? `<span class="hnd">手 ${hn}</span>` : '')
       + `<div class="lb">${micOn ? '' : ICON.micOff}${esc(p.name)}${me ? '（自分）' : ''}</div>`
       + (isFocus && !me ? `<button class="fs" type="button">${S.full ? '全画面をやめる' : '全画面'}</button>` : ''));
     const fs = el.querySelector('.fs'); if (fs) fs.onclick = (e) => { e.stopPropagation(); toggleFull(el); };
@@ -714,13 +756,38 @@ function callButtons() {
   $('micBtn').classList.toggle('off', !(S.mic && hasMic)); $('micBtn').disabled = !hasMic;
   $('camBtn').innerHTML = (S.cam && hasCam ? ICON.cam : ICON.camOff) + (hasCam ? (S.cam ? 'カメラ' : 'カメラ 切') : 'カメラなし');
   $('camBtn').classList.toggle('off', !(S.cam && hasCam)); $('camBtn').disabled = !hasCam;
+  bgButtons();
   // 画面共有は PC だけ（スマホのブラウザはできない）
   $('shareBtn').classList.toggle('hidden', !CAN_SHARE);
   $('shareBtn').innerHTML = ICON.screen + (S.screen ? '共有を止める' : '画面共有');
   $('shareBtn').classList.toggle('on', !!S.screen);
+  const up = !!((S.parts.get(S.pid) || {}).hand);
+  $('handBtn').innerHTML = ICON.hand + (up ? '手を下ろす' : '手を挙げる');
+  $('handBtn').classList.toggle('on', up);
   $('chatBtn').innerHTML = ICON.chat + 'チャット' + (S.unread && !S.chatOpen ? `<span class="bdg">${S.unread > 99 ? '99+' : S.unread}</span>` : '');
   $('chatBtn').classList.toggle('on', S.chatOpen);
 }
+
+// ---------- 手を挙げる（B-3・2026-12-17。下ろせるのは本人だけ。会議から出ると下りる） ----------
+let handOpen = false;
+function renderHands() {
+  const list = hands();
+  $('handCnt').classList.toggle('hidden', !list.length);
+  $('handCnt').textContent = `手を挙げている人 ${list.length}`;
+  if (!list.length) handOpen = false;
+  $('handList').classList.toggle('hidden', !handOpen);
+  if (!handOpen) return;
+  $('handList').innerHTML = '<h2>手を挙げている人（挙げた順）</h2>'
+    + list.map((p, i) => `<div class="r"><b>${i + 1}</b><span>${esc(p.pid === S.pid ? '自分' : p.name)}</span>${p.pid === S.pid ? '<button type="button" data-down="1">下ろす</button>' : ''}</div>`).join('')
+    + '<div class="s">手を下ろせるのは本人だけです。話しても自動では下りません</div>';
+}
+function setHand(up) {
+  if (!S.ws || S.ws.readyState !== 1) { toast('会議の接続を待っています'); return; }
+  S.ws.send(JSON.stringify({ type: 'hand', up }));
+}
+$('handBtn').onclick = () => setHand(!((S.parts.get(S.pid) || {}).hand));
+$('handCnt').onclick = () => { handOpen = !handOpen; renderHands(); };
+$('handList').onclick = (e) => { if (e.target.closest('[data-down]')) setHand(false); };
 
 // ---------- 会議中のチャット（B-3・2026-12-17。会議の部屋が持ち、終わると元の会話に1件で残る） ----------
 const COARSE = matchMedia('(pointer:coarse)').matches;
@@ -829,6 +896,7 @@ $('shareBtn').onclick = () => (S.screen ? stopShare() : startShare());
 $('shareStop').onclick = () => stopShare();
 $('micBtn').onclick = () => { S.mic = !S.mic; applyLocal(); callButtons(); sendMute(); render(); };
 $('camBtn').onclick = () => { S.cam = !S.cam; applyLocal(); callButtons(); sendMute(); render(); };
+$('bgBtn').onclick = () => setBlur(!BLUR.on);
 $('leaveBtn').onclick = () => leave();
 $('copyBtn').onclick = async () => {
   const url = location.origin + location.pathname + '?room=' + encodeURIComponent(ROOM);
@@ -846,6 +914,167 @@ async function leave() {
   cleanup();
   show('bye');
 }
+// ---------- 背景のぼかし（B-3・2026-12-17。PC だけ） ----------
+// 人と背景を分ける処理（MediaPipe の Selfie Segmenter）は、この PC のブラウザの中だけで行い、ぼかした映像だけを送る。
+// 部品は meet-blur/ に置いてあり、初めてぼかしを使うときだけ読み込む。
+// 映像のこま送りは MediaStreamTrackProcessor で受ける（タブが裏に回っても止まらない。Chrome・Edge）。使えないブラウザとスマホにはボタンを出さない
+const CAN_BLUR = !COARSE && typeof MediaStreamTrackProcessor === 'function' && typeof MediaStreamTrackGenerator === 'function'
+  && typeof OffscreenCanvas === 'function' && typeof VideoFrame === 'function';
+const BLUR_KEY = 'meet_blur';
+const BLUR_SLOW_MS = 70;      // 1こまの処理（ならした値）がこれより長い（1秒に14こま未満）状態が
+const BLUR_SLOW_FOR = 3000;   // これだけ続いたら止める
+const BLUR_GRACE = 2000;      // 始めてすぐ（部品の用意で1こま目が遅い）は数えない
+const BLUR_ERR_MAX = 30;      // 分けられないこまがこれだけ続いたら止めて知らせる（そのあいだは全体をぼかして出す）
+const BLUR = { on: CAN_BLUR && localStorage.getItem(BLUR_KEY) === '1', seg: null, loading: null, out: null, abort: null, busy: false, avg: 0, gen: 0, ts: 0, slowMs: BLUR_SLOW_MS };
+
+function blurLoad() {
+  if (BLUR.seg) return Promise.resolve(BLUR.seg);
+  if (!BLUR.loading) BLUR.loading = (async () => {
+    const base = new URL('meet-blur/', location.href).href;
+    const v = await import(base + 'vision_bundle.mjs');
+    const files = await v.FilesetResolver.forVisionTasks(base.replace(/\/$/, ''));
+    const make = (delegate) => v.ImageSegmenter.createFromOptions(files, {
+      baseOptions: { modelAssetPath: base + 'selfie_segmenter.tflite', delegate },
+      runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false,
+    });
+    // CPU（wasm）で分ける。小さいモデルなので数ミリ秒で済み、GPU から結果を読み戻す待ちも無い
+    BLUR.seg = await make('CPU');
+    return BLUR.seg;
+  })().catch((e) => { BLUR.loading = null; throw e; });
+  return BLUR.loading;
+}
+
+/** ぼかした映像を作り始める（BLUR.out） */
+async function blurBegin() {
+  const raw = rawCam(); if (!raw) return false;
+  blurEnd();
+  const gen = ++BLUR.gen;
+  BLUR.busy = true; bgButtons();
+  let seg;
+  try { seg = await blurLoad(); } catch (e) {
+    console.warn('[meet] blur load', e && e.message);
+    BLUR.busy = false; BLUR.on = false; localStorage.setItem(BLUR_KEY, '0'); bgButtons();
+    toast('この PC では背景のぼかしが使えません');
+    return false;
+  }
+  BLUR.busy = false;
+  if (gen !== BLUR.gen || !BLUR.on || rawCam() !== raw) { bgButtons(); return false; }
+  const proc = new MediaStreamTrackProcessor({ track: raw });
+  const outGen = new MediaStreamTrackGenerator({ kind: 'video' });
+  let cv = null, cx = null, pv = null, px = null;
+  const mc = new OffscreenCanvas(1, 1), mx = mc.getContext('2d');
+  let img = null, errs = 0;
+  BLUR.avg = 0;
+  const began = performance.now(); let slowSince = 0;
+  const ab = new AbortController(); BLUR.abort = ab;
+  const tf = new TransformStream({
+    transform(frame, ctl) {
+      const w = frame.displayWidth, h = frame.displayHeight;
+      // カメラを切っているあいだは分けずにそのまま流す（黒いこま）
+      if (!raw.enabled || !w || !h) { ctl.enqueue(frame); return; }
+      const t0 = performance.now();
+      try {
+        if (!cv || cv.width !== w || cv.height !== h) {
+          cv = new OffscreenCanvas(w, h); cx = cv.getContext('2d');
+          pv = new OffscreenCanvas(w, h); px = pv.getContext('2d');
+        }
+        // 分ける処理には、増え続ける時刻を渡す（カメラが替わっても戻らないよう、ページの時計を使う）
+        BLUR.ts = Math.max(BLUR.ts + 1, performance.now());
+        const r = seg.segmentForVideo(frame, BLUR.ts);
+        const m = r.confidenceMasks && r.confidenceMasks[0];
+        if (m) {
+          const mw = m.width, mh = m.height, a = m.getAsFloat32Array();
+          if (mc.width !== mw || mc.height !== mh) { mc.width = mw; mc.height = mh; img = null; }
+          if (!img) img = mx.createImageData(mw, mh);
+          const d = img.data;
+          for (let i = 0, j = 3; i < a.length; i++, j += 4) d[j] = a[i] * 255;
+          mx.putImageData(img, 0, 0);
+        }
+        if (r.close) r.close();
+        // 背景：全体をぼかして描く（ふちが薄くならないよう少し大きく）
+        const k = Math.max(8, Math.round(w / 60));
+        cx.globalCompositeOperation = 'source-over';
+        cx.filter = `blur(${k}px)`; cx.drawImage(frame, -k * 2, -k * 2, w + k * 4, h + k * 4);
+        cx.filter = 'none';
+        // 人：分けた形（ふちを少しなじませる）の中だけ、元の映像を重ねる
+        px.globalCompositeOperation = 'copy'; px.filter = `blur(${Math.max(2, Math.round(w / 320))}px)`;
+        px.drawImage(mc, 0, 0, w, h);
+        px.globalCompositeOperation = 'source-in'; px.filter = 'none';
+        px.drawImage(frame, 0, 0, w, h);
+        cx.drawImage(pv, 0, 0);
+        const out = new VideoFrame(cv, { timestamp: frame.timestamp });
+        frame.close();
+        ctl.enqueue(out);
+        errs = 0;
+      } catch (e) {
+        // 分けられなかったこまは、くっきりのまま出さず、全体をぼかして出す
+        if (++errs === 1 || errs % 30 === 0) console.warn('[meet] blur frame', errs, e && e.message);
+        let out = null;
+        try {
+          if (cx) {
+            const k = Math.max(8, Math.round(w / 60));
+            cx.globalCompositeOperation = 'source-over'; cx.filter = `blur(${k}px)`;
+            cx.drawImage(frame, -k * 2, -k * 2, w + k * 4, h + k * 4); cx.filter = 'none';
+            out = new VideoFrame(cv, { timestamp: frame.timestamp });
+          }
+        } catch {}
+        if (out) { frame.close(); ctl.enqueue(out); } else frame.close();
+        if (errs === BLUR_ERR_MAX && gen === BLUR.gen) {
+          setTimeout(() => { if (gen === BLUR.gen && BLUR.on) { setBlur(false); toast('背景のぼかしがうまく動かないので止めました'); } }, 0);
+        }
+        return;
+      }
+      const now = performance.now(), dt = now - t0;
+      BLUR.avg = BLUR.avg ? BLUR.avg * 0.9 + dt * 0.1 : dt;
+      if (now - began < BLUR_GRACE || BLUR.avg <= BLUR.slowMs) slowSince = 0;
+      else if (!slowSince) slowSince = now;
+      if (slowSince && now - slowSince > BLUR_SLOW_FOR && gen === BLUR.gen) {
+        slowSince = 0;
+        setTimeout(() => { if (gen === BLUR.gen && BLUR.on) { setBlur(false); toast('この PC では重いので、背景のぼかしを止めました'); } }, 0);
+      }
+    },
+  });
+  proc.readable.pipeThrough(tf, { signal: ab.signal }).pipeTo(outGen.writable, { signal: ab.signal }).catch(() => {});
+  BLUR.out = outGen;
+  BLUR.out.enabled = S.cam;
+  return true;
+}
+function blurEnd() {
+  BLUR.gen++;
+  if (BLUR.abort) { try { BLUR.abort.abort(); } catch {} BLUR.abort = null; }
+  if (BLUR.out) { try { BLUR.out.stop(); } catch {} BLUR.out = null; }
+  BLUR.busy = false;
+}
+/** ぼかしの入・切（選んだものは、この PC で覚える） */
+async function setBlur(on) {
+  if (!CAN_BLUR) return;
+  BLUR.on = on; localStorage.setItem(BLUR_KEY, on ? '1' : '0');
+  if (on) {
+    if (!(await blurBegin())) { bgButtons(); return; }
+    toast('背景をぼかしました。この PC で処理し、ぼかした映像だけを送ります');
+  } else blurEnd();
+  swapCam();
+}
+/** 出している映像を、今の camTrack() に差し替える */
+function swapCam() {
+  applyLocal();
+  showPreview();
+  if (S.camSender && camTrack()) S.camSender.replaceTrack(camTrack()).catch((e) => console.warn('[meet] replaceTrack', e && e.message));
+  bgButtons();
+  if (S.pc) render();
+}
+function bgButtons() {
+  const can = CAN_BLUR && !!rawCam();
+  for (const id of ['lbBg', 'bgBtn']) $(id).classList.toggle('hidden', !can);
+  if (!can) { $('lbBgTag').classList.add('hidden'); return; }
+  const on = BLUR.on && !!BLUR.out, dis = BLUR.busy || !S.cam;
+  $('lbBg').innerHTML = ICON.bg + (BLUR.busy ? '背景 準備中…' : (on ? '背景 ぼかす' : '背景 そのまま'));
+  $('lbBg').classList.toggle('on', on); $('lbBg').disabled = dis;
+  $('bgBtn').innerHTML = ICON.bg + (BLUR.busy ? 'ぼかしを準備中…' : (on ? 'ぼかしを止める' : '背景をぼかす'));
+  $('bgBtn').classList.toggle('on', on); $('bgBtn').disabled = dis;
+  $('lbBgTag').classList.toggle('hidden', !(on && S.cam));
+}
+
 function cleanupCall() {
   S.leaving = true;
   if (S.screen) { S.screen.onended = null; S.screen.stop(); } S.screen = null; S.screenTr = null;
@@ -854,12 +1083,15 @@ function cleanupCall() {
   if (S.pc) { try { S.pc.close(); } catch {} S.pc = null; }
   for (const pid of [...S.level.keys()]) stopLevel(pid);
   $('audios').innerHTML = ''; $('grid').innerHTML = ''; $('strip').innerHTML = '';
+  S.camSender = null;
   S.pid = ''; S.pulled.clear(); S.byMid.clear(); S.media.clear(); S.videoEls.clear(); S.focus = '';
+  handOpen = false; $('handList').classList.add('hidden');
   S.rx.clear(); S.chat = []; S.unread = 0; S.chatOpen = false; $('chatPane').classList.add('hidden'); $('chatPop').classList.add('hidden');
   chain = Promise.resolve();
 }
 function cleanup() {
   cleanupCall();
+  blurEnd();
   if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; }
   S.mic = true; S.cam = true;
 }
