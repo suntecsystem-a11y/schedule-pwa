@@ -79,6 +79,12 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .bar button.off{background:#5A3F37;color:#F2D2C7}
 .bar button.leave{background:#B5624C;color:#fff}
 .bar button.leave:hover{background:#9E5240}
+.bar button.share.on{background:#8FBF9F;color:#1F2826;font-weight:600}
+.tile.scr video{object-fit:contain;background:#000}
+.tile.me.scr video{transform:none}
+.sharebar{margin:0 14px 8px;padding:6px 10px;border-radius:10px;background:#34403D;font-size:13px;display:flex;gap:10px;align-items:center}
+.sharebar b{color:#8FBF9F;font-weight:600}
+.sharebar button{margin-left:auto;border:0;border-radius:8px;padding:3px 10px;background:#B5624C;color:#fff}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#111816;color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
 .toast.show{opacity:1}
 @media (max-width:640px){
@@ -126,6 +132,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <button type="button" id="copyBtn" class="wide">リンクをコピー</button>
     <button type="button" id="gridBtn" class="hidden">一覧に戻る</button>
   </div>
+  <div class="sharebar hidden" id="shareBar"><b>画面を共有しています</b><span>全員に見えています</span><button type="button" id="shareStop">共有を止める</button></div>
   <div class="banner hidden" id="banner"><span id="bannerMsg"></span><button type="button" id="bannerBtn">入り直す</button></div>
   <div id="stage">
     <div id="grid"></div>
@@ -135,6 +142,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   <div class="bar">
     <button type="button" id="micBtn"></button>
     <button type="button" id="camBtn"></button>
+    <button type="button" class="share hidden" id="shareBtn"></button>
     <button type="button" class="leave" id="leaveBtn"><svg class="i" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H4M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5"/></svg>出る</button>
   </div>
 </div>
@@ -174,6 +182,7 @@ const ICON = {
   mic: '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',
   micOff: '<svg class="i" viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 005.1 2.1M15 10V6a3 3 0 00-5.8-1M5 11a7 7 0 0011.5 5.4M19 11a7 7 0 01-.6 2.8M12 18v3M3 3l18 18"/></svg>',
   cam: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
+  screen: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
   camOff: '<svg class="i" viewBox="0 0 24 24"><path d="M16 16v1a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1h2M10 6h5a1 1 0 011 1v3l5-3v10M3 3l18 18"/></svg>',
 };
 
@@ -181,6 +190,7 @@ const S = {
   token: '', me: null, room: null, pid: '',
   stream: null, mic: true, cam: true,          // 自分のカメラ・マイク
   pc: null, ws: null, leaving: false,
+  screen: null, screenTr: null,               // 自分が共有している画面（B-3）
   parts: new Map(),       // pid → { pid, empId, name, tracks, cam, mic, at }
   pulled: new Map(),      // 'pid|trackName' → { mid, kind, rid }
   byMid: new Map(),       // mid → { pid, trackName, kind }
@@ -368,8 +378,24 @@ function onEvent(m) {
 }
 
 // ---------- 受け取る（見えている人の映像だけ。音声は全員） ----------
-let syncT = null;
-function scheduleSync() { clearTimeout(syncT); syncT = setTimeout(() => neg(sync).catch((e) => { if (e.message !== 'SESSION_EXPIRED') toast(e.message); }), 60); }
+let syncT = null, syncFail = 0;
+// 受け取りに失敗したら、2秒おいて3回まで頼み直す（入った直後は、自分の接続がつながる前で断られることがある。2026-12-17 機械の4人試験で見つけた）
+function scheduleSync(delay = 60) {
+  clearTimeout(syncT);
+  syncT = setTimeout(() => neg(sync).then(() => { syncFail = 0; }, (e) => {
+    if (e.message === 'SESSION_EXPIRED' || !S.pc) return;
+    if (++syncFail <= 3) { scheduleSync(2000); return; }
+    syncFail = 0; toast(e.message);
+  }), delay);
+}
+/** 自分の映像・音声の接続がつながるまで待つ（最長10秒）。Realtime はつながる前の受け取りを断る */
+function waitConnected(ms = 10000) {
+  return new Promise((res) => {
+    const t0 = Date.now();
+    const tick = () => { if (!S.pc || S.pc.connectionState === 'connected' || Date.now() - t0 > ms) res(); else setTimeout(tick, 100); };
+    tick();
+  });
+}
 
 function wanted() {
   const want = new Map();
@@ -378,6 +404,7 @@ function wanted() {
     if (p.pid === S.pid) continue;
     for (const t of p.tracks || []) {
       if (t.kind === 'audio') want.set(p.pid + '|' + t.trackName, { pid: p.pid, trackName: t.trackName, kind: 'audio' });
+      else if (t.kind === 'screen') want.set(p.pid + '|' + t.trackName, { pid: p.pid, trackName: t.trackName, kind: 'screen' });
       else if (t.kind === 'video' && p.cam && vis.all.includes(p.pid)) want.set(p.pid + '|' + t.trackName, { pid: p.pid, trackName: t.trackName, kind: 'video', rid: ridFor(p.pid, vis) });
     }
   }
@@ -392,6 +419,7 @@ function ridFor(pid, vis) {
 
 async function sync() {
   if (!S.pc) return;
+  if (S.pc.connectionState !== 'connected') { await waitConnected(); if (!S.pc) return; }
   const want = wanted();
   const close = [], update = [], add = [];
   for (const [key, cur] of S.pulled) {
@@ -440,6 +468,8 @@ function onTrack(ev) {
     a.srcObject = new MediaStream([ev.track]);
     a.play().catch(() => {});
     watchLevel(info.pid, ev.track);
+  } else if (info.kind === 'screen') {
+    m.screen = ev.track;
   } else {
     m.video = ev.track;
   }
@@ -449,7 +479,7 @@ function onTrack(ev) {
 function dropMedia(key, kind) {
   const pid = key.split('|')[0];
   const m = S.media.get(pid);
-  if (m) { if (kind === 'audio') m.audio = null; else m.video = null; }
+  if (m) { if (kind === 'audio') m.audio = null; else if (kind === 'screen') m.screen = null; else m.video = null; }
   if (kind === 'audio') {
     const a = document.querySelector(`audio[data-pid="${CSS.escape(pid)}"]`); if (a) a.remove();
     stopLevel(pid);
@@ -463,8 +493,18 @@ function order() {
   return [...S.parts.values()].sort((a, b) => (a.pid === S.pid ? -1 : b.pid === S.pid ? 1 : (a.at || 0) - (b.at || 0)));
 }
 /** main＝大きく並べる人、strip＝下の列、all＝映像を受け取る人（見えている人だけ） */
+/** 画面を共有している人（自分なら S.pid）。いなければ '' */
+function sharer() {
+  if (S.screen) return S.pid;
+  for (const p of S.parts.values()) if (p.pid !== S.pid && (p.tracks || []).some((t) => t.kind === 'screen')) return p.pid;
+  return '';
+}
 function visible() {
   const list = order().map((p) => p.pid);
+  if (sharer() && (!S.focus || S.focus === 'S')) {
+    const others = list.slice(0, STRIP_MAX);
+    return { main: ['S'], strip: others, all: others, pages: 1 };
+  }
   if (S.focus && list.includes(S.focus)) {
     const others = list.filter((x) => x !== S.focus).slice(0, STRIP_MAX);
     return { main: [S.focus], strip: others, all: [S.focus, ...others], pages: 1 };
@@ -480,12 +520,16 @@ function render() {
   if ($('call').classList.contains('hidden') && !S.pc) return;
   const vis = visible();
   $('cCount').textContent = `${S.parts.size}人`;
-  $('gridBtn').classList.toggle('hidden', !S.focus);
+  const sh = sharer();
+  if (!sh && S.focus === 'S') S.focus = '';
+  $('gridBtn').classList.toggle('hidden', !S.focus || S.focus === 'S');
+  $('gridBtn').textContent = sh ? '共有の画面に戻る' : '一覧に戻る';
+  $('shareBar').classList.toggle('hidden', !S.screen);
   const grid = $('grid');
   const n = vis.main.length;
   const cols = S.focus ? 1 : n <= 1 ? 1 : n <= 4 ? 2 : 3;
   grid.style.gridTemplateColumns = `repeat(${small() && !S.focus ? Math.min(cols, 2) : cols}, minmax(0,1fr))`;
-  fill(grid, vis.main, !!S.focus);
+  fill(grid, vis.main, !!S.focus || vis.main[0] === 'S');
   $('strip').classList.toggle('hidden', !vis.strip.length);
   fill($('strip'), vis.strip, false);
   $('pager').classList.toggle('hidden', vis.pages <= 1);
@@ -498,6 +542,7 @@ function fill(box, pids, isFocus) {
   const keep = new Map([...box.children].map((el) => [el.dataset.pid, el]));
   const frag = [];
   for (const pid of pids) {
+    if (pid === 'S') { const el = screenTile(keep.get('S'), isFocus); keep.delete('S'); if (el) frag.push(el); continue; }
     const p = S.parts.get(pid); if (!p) continue;
     let el = keep.get(pid);
     if (!el) { el = document.createElement('div'); el.className = 'tile'; el.dataset.pid = pid; el.onclick = () => onTile(pid); }
@@ -527,7 +572,30 @@ function fill(box, pids, isFocus) {
   frag.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
 }
 
+/** 共有の画面のタイル */
+function screenTile(el, isFocus) {
+  const sh = sharer(); if (!sh) return null;
+  const me = sh === S.pid, p = S.parts.get(sh) || {};
+  if (!el) { el = document.createElement('div'); el.className = 'tile scr'; el.dataset.pid = 'S'; el.onclick = () => onTile('S'); }
+  el.classList.toggle('me', me); el.classList.toggle('focus', isFocus);
+  const track = me ? S.screen : (S.media.get(sh) || {}).screen;
+  let v = S.videoEls.get('S');
+  if (!v) { v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.muted = true; S.videoEls.set('S', v); }
+  if (track) {
+    if (!v.srcObject || v.srcObject.getVideoTracks()[0] !== track) v.srcObject = new MediaStream([track]);
+    if (v.parentNode !== el) el.prepend(v);
+    v.play().catch(() => {});
+  } else if (v.parentNode) v.remove();
+  el.querySelectorAll('.ph,.lb,.fs').forEach((x) => x.remove());
+  el.insertAdjacentHTML('beforeend',
+    (track ? '' : '<div class="ph"><span>…</span></div>')
+    + `<div class="lb">${me ? '自分の画面（共有中）' : esc(p.name || '') + ' さんの画面'}</div>`
+    + (isFocus ? `<button class="fs" type="button">${S.full ? '全画面をやめる' : '全画面'}</button>` : ''));
+  const fs = el.querySelector('.fs'); if (fs) fs.onclick = (e) => { e.stopPropagation(); toggleFull(el); };
+  return el;
+}
 function onTile(pid) {
+  if (pid === 'S') { S.focus = 'S'; render(); return; }
   S.focus = S.focus === pid ? '' : pid; S.full = false;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   render(); scheduleSync();
@@ -578,7 +646,56 @@ function callButtons() {
   $('micBtn').classList.toggle('off', !(S.mic && hasMic)); $('micBtn').disabled = !hasMic;
   $('camBtn').innerHTML = (S.cam && hasCam ? ICON.cam : ICON.camOff) + (hasCam ? (S.cam ? 'カメラ' : 'カメラ 切') : 'カメラなし');
   $('camBtn').classList.toggle('off', !(S.cam && hasCam)); $('camBtn').disabled = !hasCam;
+  // 画面共有は PC だけ（スマホのブラウザはできない）
+  $('shareBtn').classList.toggle('hidden', !CAN_SHARE);
+  $('shareBtn').innerHTML = ICON.screen + (S.screen ? '共有を止める' : '画面共有');
+  $('shareBtn').classList.toggle('on', !!S.screen);
 }
+const CAN_SHARE = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !matchMedia('(pointer:coarse)').matches;
+/** 画面共有を始める（同時に1人。PC だけ。2026-12-17 B-3） */
+async function startShare() {
+  const sh = sharer();
+  if (sh && sh !== S.pid) { const p = S.parts.get(sh); toast(`${p ? p.name : 'ほかの人'} さんが共有中です。終わってから共有できます`); return; }
+  let st;
+  try { st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 15 } }, audio: false }); }
+  catch { return; } // 選ぶ画面で「キャンセル」
+  const track = st.getVideoTracks()[0]; if (!track || !S.pc) { st.getTracks().forEach((t) => t.stop()); return; }
+  if (sharer()) { track.stop(); toast('ほかの人が先に共有を始めました'); return; }
+  try { track.contentHint = 'detail'; } catch {}
+  track.onended = () => stopShare(); // ブラウザの「共有を停止」
+  S.screen = track; callButtons(); S.focus = 'S'; render();
+  try {
+    await neg(async () => {
+      const tr = S.pc.addTransceiver(track, { direction: 'sendonly', sendEncodings: [{ maxBitrate: 1500000, maxFramerate: 15 }] });
+      S.screenTr = tr;
+      await S.pc.setLocalDescription(await S.pc.createOffer());
+      const r = await api('meetPush', { offer: { type: 'offer', sdp: S.pc.localDescription.sdp }, tracks: [{ mid: tr.mid, trackName: 'screen', kind: 'screen' }] });
+      await S.pc.setRemoteDescription(r.answer);
+      if (r.failed && r.failed.length) throw new Error('画面を共有できませんでした');
+    });
+  } catch (e) { toast(e.message || '画面を共有できませんでした'); stopShare(); }
+}
+/** 画面共有を止める */
+async function stopShare() {
+  const track = S.screen, tr = S.screenTr;
+  if (!track && !tr) return;
+  S.screen = null; S.screenTr = null;
+  if (track) { track.onended = null; track.stop(); }
+  if (S.focus === 'S') S.focus = '';
+  callButtons(); render();
+  if (!tr || !S.pc) return;
+  await neg(async () => {
+    const mid = tr.mid;
+    try {
+      tr.stop();
+      await S.pc.setLocalDescription(await S.pc.createOffer());
+      const r = await api('meetClose', { mids: [mid], trackNames: ['screen'], offer: { type: 'offer', sdp: S.pc.localDescription.sdp } });
+      if (r.answer) await S.pc.setRemoteDescription(r.answer);
+    } catch { try { await api('meetClose', { mids: [mid], trackNames: ['screen'] }); } catch {} }
+  }).catch(() => {});
+}
+$('shareBtn').onclick = () => (S.screen ? stopShare() : startShare());
+$('shareStop').onclick = () => stopShare();
 $('micBtn').onclick = () => { S.mic = !S.mic; applyLocal(); callButtons(); sendMute(); render(); };
 $('camBtn').onclick = () => { S.cam = !S.cam; applyLocal(); callButtons(); sendMute(); render(); };
 $('leaveBtn').onclick = () => leave();
@@ -597,12 +714,13 @@ function leave() {
 }
 function cleanupCall() {
   S.leaving = true;
+  if (S.screen) { S.screen.onended = null; S.screen.stop(); } S.screen = null; S.screenTr = null;
   clearInterval(S.pingT); clearInterval(levelT);
   if (S.ws) { try { S.ws.close(1000, 'leave'); } catch {} S.ws = null; }
   if (S.pc) { try { S.pc.close(); } catch {} S.pc = null; }
   for (const pid of [...S.level.keys()]) stopLevel(pid);
   $('audios').innerHTML = ''; $('grid').innerHTML = ''; $('strip').innerHTML = '';
-  S.pid = ''; S.pulled.clear(); S.byMid.clear(); S.media.clear(); S.videoEls.clear();
+  S.pid = ''; S.pulled.clear(); S.byMid.clear(); S.media.clear(); S.videoEls.clear(); S.focus = '';
   chain = Promise.resolve();
 }
 function cleanup() {
