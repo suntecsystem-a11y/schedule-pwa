@@ -76,6 +76,7 @@ body.dragging-ch .dropzone{display:block}
 .ch.dragging{opacity:.45}
 .hid-row{display:flex;align-items:center;gap:8px;padding:6px 16px;font-size:13px;color:var(--text2)}
 .hid-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-arc button.danger{color:var(--red);border-color:var(--red)}
 .hid-row button,.mg-arc button{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:3px 10px;font:inherit;font-size:12px}
 .mg-arc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 4px;border-bottom:1px solid var(--surface-1)}
 .mg-arc .nm{flex:1;min-width:140px}
@@ -782,6 +783,15 @@ const LANG = (() => { try { const l = localStorage.getItem('sch_lang'); return l
 const I18N = {
   vi: {
     // チーム（2026-12-18）
+    "しまったチーム": "Đội đã cất",
+    "しまったチャンネル・会話": "Kênh・cuộc trò chuyện đã cất",
+    "チームごとしまってある": "Đã cất cùng cả đội",
+    "完全に消す": "Xóa vĩnh viễn",
+    "完全に消しました": "Đã xóa vĩnh viễn",
+    "チームを完全に消しました": "Đã xóa vĩnh viễn đội",
+    "名前が違うので、消していません": "Tên không khớp nên chưa xóa",
+    "{what}「{name}」を完全に消します。メッセージ・書き出し・5年の保存からも消え、元に戻せません（添付ファイルは SharePoint に残ります）。消すなら、名前「{name}」を入れてください。": "Sẽ xóa vĩnh viễn {what} \"{name}\". Tin nhắn cũng biến mất khỏi xuất dữ liệu và lưu trữ 5 năm, không thể khôi phục (tệp đính kèm vẫn còn trên SharePoint). Nếu muốn xóa, hãy nhập tên \"{name}\".",
+    "このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻す・完全に消すは「チャットの管理」→「しまったもの」から）": "Cất đội này? (Các kênh của đội cũng biến mất khỏi danh sách. Nội dung không bị xóa. Khôi phục hoặc xóa vĩnh viễn ở \"Quản lý trò chuyện\" → \"Đã cất\")",
     "チームから抜ける": "Rời đội",
     "チーム": "Đội",
     "チームを作る": "Tạo đội",
@@ -1218,6 +1228,15 @@ const I18N = {
   },
   ne: {
     // チーム（2026-12-18）
+    "しまったチーム": "राखिएका टिम",
+    "しまったチャンネル・会話": "राखिएका च्यानल・कुराकानी",
+    "チームごとしまってある": "पूरै टिमसँग राखिएको",
+    "完全に消す": "पूर्ण रूपमा मेटाउनुहोस्",
+    "完全に消しました": "पूर्ण रूपमा मेटाइयो",
+    "チームを完全に消しました": "टिम पूर्ण रूपमा मेटाइयो",
+    "名前が違うので、消していません": "नाम मिलेन, त्यसैले मेटाइएन",
+    "{what}「{name}」を完全に消します。メッセージ・書き出し・5年の保存からも消え、元に戻せません（添付ファイルは SharePoint に残ります）。消すなら、名前「{name}」を入れてください。": "{what} \"{name}\" पूर्ण रूपमा मेटाइन्छ। सन्देश निर्यात र ५ वर्षको भण्डारणबाट पनि हराउँछ, फर्काउन सकिँदैन (संलग्न फाइल SharePoint मा रहन्छ)। मेटाउन \"{name}\" नाम लेख्नुहोस्।",
+    "このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻す・完全に消すは「チャットの管理」→「しまったもの」から）": "यो टिम राख्ने (आर्काइभ)? (टिमका च्यानल पनि सूचीबाट हराउँछन्। सामग्री मेटिँदैन। फर्काउन वा पूर्ण रूपमा मेटाउन \"च्याट व्यवस्थापन\" → \"राखिएका\" मा जानुहोस्)",
     "チームから抜ける": "टिमबाट निस्कनुहोस्",
     "チーム": "टिम",
     "チームを作る": "टिम बनाउनुहोस्",
@@ -2050,7 +2069,7 @@ function renderChannels() {
   const teams = S.teams || [];
   const teamIds = new Set(teams.map((t) => t.id));
   const inTeam = (c) => !!(c.team && teamIds.has(c.team.id));
-  const teamHtml = (teams.length || S.canMakeTeam ? `<div class="sec team-h" data-drop="none"><span>${esc(tr('チーム'))}</span>${S.canMakeTeam ? `<button type="button" class="pill" data-team-new="1">${esc(tr('チームを作る'))}</button>` : ''}</div>` : '')
+  const teamHtml = (teams.length ? `<div class="sec team-h" data-drop="none"><span>${esc(tr('チーム'))}</span></div>` : '') // 「チームを作る」は「新しく」の中だけ（2026-12-18）
     + teams.map((t) => {
       const list = rest.filter((c) => c.team && c.team.id === t.id).sort((a, b) => (b.team.general ? 1 : 0) - (a.team.general ? 1 : 0));
       const open = !(pr.closed || []).includes('team:' + t.id);
@@ -3152,7 +3171,9 @@ $('mySetBtn').addEventListener('click', () => openMiniSheet([
 const whenOf = (t) => (t ? ymd(t) + ' ' + hm(t) : '');
 const dayStart = (v) => (v ? new Date(v + 'T00:00:00').getTime() : 0);
 const dayEnd = (v) => (v ? new Date(v + 'T23:59:59.999').getTime() : 0);
+let mgCur = 'chg'; // 今開いている管理のタブ（消したあとに一覧を読み直すため）
 function mgTab(t) {
+  mgCur = t;
   document.querySelectorAll('.mg-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('mgChg').classList.toggle('hidden', t !== 'chg');
   $('mgExp').classList.toggle('hidden', t !== 'exp');
@@ -3406,13 +3427,30 @@ async function loadUsage() {
 
 // しまったもの（2026-11-26）：自分が入っていたものだけ。中身を見る・書き出す・戻す
 let mgArc = [];
+let mgOwnTeams = new Set(); // 自分が持ち主のチーム（管理者はすべて）。完全に消すを出すかに使う
+/** しまったチャンネルを完全に消せるか（Worker でも確かめている）：作った人・チームの持ち主・管理者。全体・部署・1対1・チームの一般は消せない */
+function canPurgeCh(c, admin) {
+  if (!['public', 'private', 'group'].includes(c.kind) || c.dept || c.general || c.createdBy === 'system' || c.id === 'general') return false;
+  return !!admin || c.createdBy === S.me || (c.teamId && mgOwnTeams.has(c.teamId));
+}
+/** 消す前に、名前を入れて確かめる（元に戻せないため） */
+function confirmPurge(name, what) {
+  const v = prompt(tf('{what}「{name}」を完全に消します。メッセージ・書き出し・5年の保存からも消え、元に戻せません（添付ファイルは SharePoint に残ります）。消すなら、名前「{name}」を入れてください。', { what, name }));
+  if (v === null) return false;
+  if (v.trim() !== name) { toast(tr('名前が違うので、消していません')); return false; }
+  return true;
+}
 async function loadArchived() {
   $('mgList').innerHTML = `<div class="more">${esc(tr('読み込んでいます…'))}</div>`;
   try {
-    mgArc = (await api('chatArchivedList')).items || [];
-    $('mgList').innerHTML = mgArc.map((c, i) => `<div class="mg-arc" data-i="${i}"><div class="nm"><span class="where">${esc(chLabel(c))}</span><small>${esc(tr(c.kind === 'dm' || c.kind === 'group' ? '会話' : 'チャンネル'))}・${esc(tf('最後 {when}', { when: whenOf(c.lastAt) }))}</small></div>`
-      + `<button type="button" data-a="view">${esc(tr('中身を見る'))}</button><button type="button" data-a="csv">${esc(tr('書き出す'))}</button><button type="button" data-a="restore">${esc(tr('戻す'))}</button></div>`).join('')
-      || `<div class="empty">${esc(tr('しまったチャンネル・会話はありません'))}</div>`;
+    const [arc, tl] = await Promise.all([api('chatArchivedList'), api('chatTeamList').catch(() => ({ teams: [] }))]);
+    mgArc = arc.items || [];
+    mgTeamList = (tl.teams || []).filter((t) => t.archived); // しまったチーム（自分が持ち主のもの。管理者はすべて）
+    mgOwnTeams = new Set((tl.teams || []).filter((t) => tl.admin || (t.owners || []).includes(S.me)).map((t) => t.id));
+    $('mgList').innerHTML = (mgTeamList.length ? `<div class="set-h">${esc(tr('しまったチーム'))}</div>` + mgTeamList.map(teamArcRow).join('') + `<div class="set-h">${esc(tr('しまったチャンネル・会話'))}</div>` : '')
+      + (mgArc.map((c, i) => `<div class="mg-arc" data-i="${i}"><div class="nm"><span class="where">${esc(chLabel(c))}</span><small>${esc(tr(c.kind === 'dm' || c.kind === 'group' ? '会話' : 'チャンネル'))}・${esc(tf('最後 {when}', { when: whenOf(c.lastAt) }))}${c.teamArchived ? '・' + esc(tr('チームごとしまってある')) : ''}</small></div>`
+      + `<button type="button" data-a="view">${esc(tr('中身を見る'))}</button><button type="button" data-a="csv">${esc(tr('書き出す'))}</button>${c.teamArchived ? '' : `<button type="button" data-a="restore">${esc(tr('戻す'))}</button>`}${canPurgeCh(c, tl.admin) ? `<button type="button" class="danger" data-a="purge">${esc(tr('完全に消す'))}</button>` : ''}</div>`).join('')
+      || `<div class="empty">${esc(tr('しまったチャンネル・会話はありません'))}</div>`);
   } catch (e) { $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
 }
 $('mgList').addEventListener('click', async (e) => {
@@ -3423,6 +3461,14 @@ $('mgList').addEventListener('click', async (e) => {
   if (!c) return;
   $('mgErr').textContent = '';
   try {
+    if (b.dataset.a === 'purge') {
+      if (!confirmPurge(c.name || chLabel(c), tr('チャンネル'))) return;
+      await api('chatChannelPurge', { id: c.id });
+      await reloadChannels();
+      toast(tr('完全に消しました'));
+      loadArchived();
+      return;
+    }
     if (b.dataset.a === 'restore') {
       if (!confirm(tf('「{name}」を一覧に戻しますか？（メンバーの一覧にもまた出ます）', { name: chLabel(c) }))) return;
       await api('chatArchiveRestore', { channelId: c.id });
@@ -4331,24 +4377,29 @@ $('tbLeave').addEventListener('click', async () => {
 });
 $('tbArchive').addEventListener('click', async () => {
   const arc = !!teamCur.team.archived;
-  if (!confirm(tr(arc ? 'このチームを戻しますか？（チャンネルもまとめて一覧に戻ります）' : 'このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻すときは管理者に頼んでください）'))) return;
+  if (!confirm(tr(arc ? 'このチームを戻しますか？（チャンネルもまとめて一覧に戻ります）' : 'このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻す・完全に消すは「チャットの管理」→「しまったもの」から）'))) return;
   try {
     await api('chatTeamArchive', { id: teamCur.team.id, archived: !arc });
     $('teamBox').classList.add('hidden');
     await reloadChannels(true);
-    if (!$('manageBox').classList.contains('hidden') && S.teamAdmin) loadTeamList();
+    if (!$('manageBox').classList.contains('hidden') && (mgCur === 'arc' || S.teamAdmin)) reloadMgList();
   } catch (e) { $('tbErr').textContent = e.message; }
 });
 // すべてのチーム（しまったものも。管理者と 90番だけ）：入っていないチームも開いて直せる・しまったチームを戻せる（2026-12-18）
 let mgTeamList = [];
+/** チームの1行。開く（しまっていないもの）・戻す・完全に消す（しまったもの） */
+function teamArcRow(t, i) {
+  return `<div class="mg-arc" data-ti="${i}"><div class="nm"><span class="where">${esc(t.name)}</span><small>${esc(tf('{n}人・チャンネル {c}', { n: t.count, c: t.channels }))}・${esc(tf('持ち主：{names}', { names: t.owners.map(fullNameOf).join('、') || '-' }))}${t.archived ? '・' + esc(tr('しまってある')) : ''}</small></div>`
+    + (t.archived ? `<button type="button" data-tl="restore">${esc(tr('戻す'))}</button><button type="button" class="danger" data-tl="purge">${esc(tr('完全に消す'))}</button>` : `<button type="button" data-tl="open">${esc(tr('開く'))}</button>`) + '</div>';
+}
+/** 今のタブの一覧を読み直す（しまったもの・チーム） */
+const reloadMgList = () => (mgCur === 'arc' ? loadArchived() : loadTeamList());
 async function loadTeamList() {
   $('mgList').innerHTML = `<div class="more">${esc(tr('読み込んでいます…'))}</div>`;
   try {
     mgTeamList = (await api('chatTeamList')).teams || [];
     $('mgList').innerHTML = `<div class="set-h">${esc(tr('すべてのチーム（管理者だけ）'))}</div>`
-      + (mgTeamList.map((t, i) => `<div class="mg-arc" data-ti="${i}"><div class="nm"><span class="where">${esc(t.name)}</span><small>${esc(tf('{n}人・チャンネル {c}', { n: t.count, c: t.channels }))}・${esc(tf('持ち主：{names}', { names: t.owners.map(fullNameOf).join('、') || '-' }))}${t.archived ? '・' + esc(tr('しまってある')) : ''}</small></div>`
-        + `<button type="button" data-tl="open">${esc(tr('開く'))}</button>${t.archived ? `<button type="button" data-tl="restore">${esc(tr('戻す'))}</button>` : ''}</div>`).join('')
-      || `<div class="empty">${esc(tr('チームはまだありません'))}</div>`);
+      + (mgTeamList.map(teamArcRow).join('') || `<div class="empty">${esc(tr('チームはまだありません'))}</div>`);
   } catch (e) { $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
 }
 $('mgList').addEventListener('click', async (e) => {
@@ -4358,8 +4409,18 @@ $('mgList').addEventListener('click', async (e) => {
   if (!t) return;
   $('mgErr').textContent = '';
   if (b.dataset.tl === 'open') { openTeamSet(t.id); return; }
+  if (b.dataset.tl === 'purge') {
+    if (!confirmPurge(t.name, tr('チーム'))) return;
+    b.disabled = true;
+    try {
+      // チャンネルが多いときは何回かに分けて消す（Worker が1回に10ずつ）
+      for (let i = 0; i < 10; i++) { const r = await api('chatTeamPurge', { id: t.id }); if (r.deleted || !r.left) break; }
+      await reloadChannels(); toast(tr('チームを完全に消しました')); reloadMgList();
+    } catch (er) { b.disabled = false; $('mgErr').textContent = er.message; }
+    return;
+  }
   if (!confirm(tf('チーム「{name}」を戻しますか？（チャンネルもまとめて一覧に戻ります）', { name: t.name }))) return;
-  try { await api('chatTeamArchive', { id: t.id, archived: false }); await reloadChannels(); toast(tr('チームを戻しました')); loadTeamList(); }
+  try { await api('chatTeamArchive', { id: t.id, archived: false }); await reloadChannels(); toast(tr('チームを戻しました')); reloadMgList(); }
   catch (er) { $('mgErr').textContent = er.message; }
 });
 // ---------- チャンネルの設定（名前・メンバー・抜ける・しまう） ----------
