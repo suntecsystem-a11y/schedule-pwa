@@ -220,17 +220,13 @@ a.file{text-decoration:none;color:inherit}
 #chName .team-of{color:var(--text2);font-weight:400;margin-right:4px}
 #teamBox .set-h,#setMove .set-h{font-weight:600;font-size:14px;margin-top:12px}
 #setMove .set-sub{font-size:12px;color:var(--text2);margin:4px 0 6px}
-#tbBody .row,#mgTeamRule .row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--surface-1);font-size:14px}
-#tbBody .row span,#mgTeamRule .row span{flex:1;min-width:0}
+#tbBody .row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--surface-1);font-size:14px}
+#tbBody .row span{flex:1;min-width:0}
 #tbBody .row small{color:var(--text2)}
 #tbBody .row button{font-size:12px}
 #tbNameRow,#setMove .mv{display:flex;gap:8px;align-items:center}
 #tbNameRow .field,#setMove select{flex:1}
-#mgTeamRule label.opt{display:flex;margin:0;padding:4px 2px}
-#mgTeamRule input[type=radio]{width:auto;padding:0;margin:0}
-#mgTeamRule .btns{display:flex;justify-content:flex-end}
-#mgTeamRule p{font-size:12px;color:var(--text2);margin:6px 0}
-#mgTeamRule .set-h,#mgList .set-h{font-weight:600;font-size:14px;margin-top:6px}
+#mgList .set-h{font-weight:600;font-size:14px;margin-top:6px}
 #setTabs .set-sub{font-size:12px;color:var(--text2);margin:4px 0 6px}
 #setTabs .tab-row{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--surface-1);font-size:13px}
 #setTabs .tab-row span{flex:1;min-width:0}
@@ -586,7 +582,7 @@ a.file{text-decoration:none;color:inherit}
   <div class="box">
     <h2>チャットの管理</h2>
     <p id="mgNote"></p>
-    <div class="mg-tabs"><button type="button" data-t="chg" class="on">直した・消したものを探す</button><button type="button" data-t="exp">書き出す</button><button type="button" data-t="arc">しまったもの</button><button type="button" data-t="use">使われ方</button><button type="button" data-t="teams">Teams から取り込む</button><button type="button" data-t="trule">チーム</button></div>
+    <div class="mg-tabs"><button type="button" data-t="chg" class="on">直した・消したものを探す</button><button type="button" data-t="exp">書き出す</button><button type="button" data-t="arc">しまったもの</button><button type="button" data-t="use">使われ方</button><button type="button" data-t="teams">Teams から取り込む</button><button type="button" data-t="trule" class="hidden" id="mgTeamTab">チーム</button></div>
     <div id="mgChg" class="mg-form">
       <select id="mgCh" title="チャンネル"></select>
       <select id="mgWho" title="書いた人"></select>
@@ -605,7 +601,6 @@ a.file{text-decoration:none;color:inherit}
       <input type="file" id="tmFile" accept=".json,application/json" title="書き出したファイル">
       <p id="tmNote"></p>
     </div>
-    <div id="mgTeamRule" class="mg-form hidden"></div>
     <div class="mg-list" id="mgList"></div>
     <div class="err" id="mgErr"></div>
     <div class="btns"><button type="button" class="btn primary hidden" id="tmGo">取り込む</button><button type="button" class="btn primary" id="mgClose">閉じる</button></div>
@@ -829,16 +824,9 @@ const I18N = {
     "このチームを戻しますか？（チャンネルもまとめて一覧に戻ります）": "Khôi phục đội này? (Các kênh cũng trở lại danh sách)",
     "このチームはしまってあります。「戻す」で、チャンネルもまとめて一覧に戻ります。": "Đội này đã được cất. Bấm \"Khôi phục\" để các kênh trở lại danh sách.",
     "（あなたはこのチームに入っていません。管理者として開いています）": "(Bạn không ở trong đội này. Đang mở với quyền quản trị viên)",
-    "チームを作れる人": "Người có thể tạo đội",
     "一覧の「チームを作る」を使える人を決めます。チャンネル（チームの中のものも）は、これまでどおり誰でも作れます。": "Chọn người được dùng \"Tạo đội\". Ai cũng có thể tạo kênh (kể cả kênh trong đội) như trước.",
-    "変えられるのは管理者だけです（今の決まりを見るだけ）。": "Chỉ quản trị viên mới thay đổi được (bạn chỉ xem quy định hiện tại).",
-    "主任以上（と 90番）": "Từ tổ trưởng trở lên (và số 90)",
-    "選んだ人だけ（と 90番）": "Chỉ người được chọn (và số 90)",
-    "（まだだれも選んでいません）": "(Chưa chọn ai)",
     "人を選ぶ": "Chọn người",
     "選ぶ": "Chọn",
-    "チームを作れる人を選んでください（90番はいつでも作れます）。": "Chọn người có thể tạo đội (số 90 luôn tạo được).",
-    "チームを作れる人を決めました": "Đã lưu người có thể tạo đội",
     "すべてのチーム（管理者だけ）": "Tất cả các đội (chỉ quản trị viên)",
     "{n}人・チャンネル {c}": "{n} người・{c} kênh",
     "持ち主：{names}": "Chủ đội: {names}",
@@ -1272,16 +1260,9 @@ const I18N = {
     "このチームを戻しますか？（チャンネルもまとめて一覧に戻ります）": "यो टिम फर्काउने? (च्यानल पनि सूचीमा फर्कन्छन्)",
     "このチームはしまってあります。「戻す」で、チャンネルもまとめて一覧に戻ります。": "यो टिम राखिएको छ। \"फर्काउनुहोस्\" थिच्दा च्यानल पनि सूचीमा फर्कन्छन्।",
     "（あなたはこのチームに入っていません。管理者として開いています）": "(तपाईं यो टिममा हुनुहुन्न। एडमिनको रूपमा खोल्दै हुनुहुन्छ)",
-    "チームを作れる人": "टिम बनाउन सक्ने मानिस",
     "一覧の「チームを作る」を使える人を決めます。チャンネル（チームの中のものも）は、これまでどおり誰でも作れます。": "\"टिम बनाउनुहोस्\" प्रयोग गर्न सक्ने मानिस तोक्नुहोस्। च्यानल (टिमभित्रका पनि) पहिलेजस्तै जो कोहीले बनाउन सक्छन्।",
-    "変えられるのは管理者だけです（今の決まりを見るだけ）。": "एडमिनले मात्र बदल्न सक्छन् (तपाईं अहिलेको नियम मात्र हेर्न सक्नुहुन्छ)।",
-    "主任以上（と 90番）": "सुपरभाइजर वा माथि (र नं. 90)",
-    "選んだ人だけ（と 90番）": "छानिएका मात्र (र नं. 90)",
-    "（まだだれも選んでいません）": "(अहिलेसम्म कसैलाई छानिएको छैन)",
     "人を選ぶ": "मानिस छान्नुहोस्",
     "選ぶ": "छान्नुहोस्",
-    "チームを作れる人を選んでください（90番はいつでも作れます）。": "टिम बनाउन सक्ने मानिस छान्नुहोस् (नं. 90 ले सधैं बनाउन सक्छ)।",
-    "チームを作れる人を決めました": "टिम बनाउन सक्ने मानिस तोकियो",
     "すべてのチーム（管理者だけ）": "सबै टिम (एडमिन मात्र)",
     "{n}人・チャンネル {c}": "{n} जना・च्यानल {c}",
     "持ち主：{names}": "मालिक: {names}",
@@ -1990,7 +1971,7 @@ async function start() {
     S.prefs = init.prefs || { fav: [], cats: [] };
     S.quiet = init.quiet || null; // 通知を止める時間（2026-11-23）
     S.reqOpen = init.reqOpen || 0; // 自分への依頼でまだのもの（2026-11-26）
-    S.teams = init.teams || []; S.canMakeTeam = !!init.canMakeTeam; // チーム（2026-12-18）
+    S.teams = init.teams || []; S.canMakeTeam = !!init.canMakeTeam; S.teamAdmin = !!init.teamAdmin; // チーム（2026-12-18）
     api('chatManageAccess').then((r) => { S.manage = !!(r && r.allowed); S.retentionYears = (r && r.retentionYears) || 5; if (S.manage && S.cur) rerenderOpen(); }).catch(() => {}); // チャットの管理（主任以上と 90番。2026-11-25）
     if (!LITE) api('getTaskAccess').then((r) => { S.taskOk = !!(r && r.allowed); }).catch(() => {}); // メッセージから HALO のタスクを作れる人か
     document.querySelectorAll('.attach').forEach((b) => b.classList.toggle('hidden', !S.filesEnabled));
@@ -3176,11 +3157,10 @@ function mgTab(t) {
   $('mgChg').classList.toggle('hidden', t !== 'chg');
   $('mgExp').classList.toggle('hidden', t !== 'exp');
   $('mgTeams').classList.toggle('hidden', t !== 'teams');
-  $('mgTeamRule').classList.toggle('hidden', t !== 'trule');
   $('tmGo').classList.add('hidden');
   $('mgList').innerHTML = ''; $('mgErr').textContent = '';
   if (t === 'teams') openTeamsImport();
-  if (t === 'trule') loadTeamRule();
+  if (t === 'trule') loadTeamList(); // チーム：管理者だけ。作れる人の決まりは外した（12/18。誰でも作れる）
   if (t === 'arc') loadArchived();
   if (t === 'use') loadUsage();
 }
@@ -3193,6 +3173,7 @@ function openManage() {
   $('mgNote').textContent = tf('見られるのは、自分が読めるチャンネル・会話だけです（ほかの人どうしの1対1・グループは出ません）。メッセージは{n}年たつと消えます。添付ファイルは SharePoint に残ります。', { n: S.retentionYears || 5 });
   if (!$('mgExFrom').value) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); $('mgExFrom').value = d.toLocaleDateString('sv'); }
   if (!$('mgExTo').value) $('mgExTo').value = new Date().toLocaleDateString('sv');
+  $('mgTeamTab').classList.toggle('hidden', !S.teamAdmin); // チームの一覧は管理者と 90番だけ（12/18）
   mgTab('chg');
   $('manageBox').classList.remove('hidden');
 }
@@ -4150,7 +4131,7 @@ const picked = new Set();
 let peopleExclude = new Set();
 let peopleOnGo = null;
 let peopleOnly = null; // この人たちの中からだけ選ぶ（チームの中の招いた人だけのチャンネル。2026-12-18）
-let peopleAllowEmpty = false; // だれも選ばなくても進める（チームを自分だけで作る・作れる人を空にする）
+let peopleAllowEmpty = false; // だれも選ばなくても進める（チームを自分だけで作る）
 function openPeople({ title, note, goLabel, exclude, onGo, only, preset, allowEmpty }) {
   picked.clear();
   (preset || []).forEach((id) => picked.add(String(id)));
@@ -4355,17 +4336,9 @@ $('tbArchive').addEventListener('click', async () => {
     await api('chatTeamArchive', { id: teamCur.team.id, archived: !arc });
     $('teamBox').classList.add('hidden');
     await reloadChannels(true);
-    if (!$('manageBox').classList.contains('hidden') && trDraft && trDraft.canEdit) loadTeamList();
+    if (!$('manageBox').classList.contains('hidden') && S.teamAdmin) loadTeamList();
   } catch (e) { $('tbErr').textContent = e.message; }
 });
-// チャットの管理の「チームを作れる人」（2026-12-18 ユーザー要望）。変えられるのは管理者と 90番（主任以上は見るだけ）
-let trDraft = null;
-async function loadTeamRule() {
-  const box = $('mgTeamRule');
-  box.innerHTML = `<p>${esc(tr('読み込んでいます…'))}</p>`;
-  try { const r = await api('chatTeamRule'); trDraft = { mode: r.rule.mode, ids: r.rule.ids.slice(), canEdit: r.canEdit }; renderTeamRule(); if (r.canEdit) loadTeamList(); }
-  catch (e) { box.innerHTML = ''; $('mgErr').textContent = e.message; }
-}
 // すべてのチーム（しまったものも。管理者と 90番だけ）：入っていないチームも開いて直せる・しまったチームを戻せる（2026-12-18）
 let mgTeamList = [];
 async function loadTeamList() {
@@ -4389,29 +4362,6 @@ $('mgList').addEventListener('click', async (e) => {
   try { await api('chatTeamArchive', { id: t.id, archived: false }); await reloadChannels(); toast(tr('チームを戻しました')); loadTeamList(); }
   catch (er) { $('mgErr').textContent = er.message; }
 });
-function renderTeamRule() {
-  const d = trDraft;
-  const dis = d.canEdit ? '' : ' disabled';
-  $('mgTeamRule').innerHTML = `<div class="set-h">${esc(tr('チームを作れる人'))}</div><p>${esc(tr('一覧の「チームを作る」を使える人を決めます。チャンネル（チームの中のものも）は、これまでどおり誰でも作れます。'))}${d.canEdit ? '' : esc(tr('変えられるのは管理者だけです（今の決まりを見るだけ）。'))}</p>`
-    + [['managers', '主任以上（と 90番）'], ['all', '全員'], ['list', '選んだ人だけ（と 90番）']].map(([v, l]) => `<label class="opt"><input type="radio" name="trMode" value="${v}"${d.mode === v ? ' checked' : ''}${dis}> ${esc(tr(l))}</label>`).join('')
-    + (d.mode === 'list' ? `<div class="row"><span id="trPicked">${esc(d.ids.length ? d.ids.map(fullNameOf).join('、') : tr('（まだだれも選んでいません）'))}</span>${d.canEdit ? `<button type="button" class="btn" id="trPick">${esc(tr('人を選ぶ'))}</button>` : ''}</div>` : '')
-    + (d.canEdit ? `<div class="btns"><button type="button" class="btn primary" id="trSave">${esc(tr('決める'))}</button></div>` : '');
-}
-$('mgTeamRule').addEventListener('change', (e) => { const r = e.target.closest('input[name=trMode]'); if (r && trDraft) { trDraft.mode = r.value; renderTeamRule(); } });
-$('mgTeamRule').addEventListener('click', async (e) => {
-  if (!trDraft) return;
-  if (e.target.closest('#trPick')) {
-    openPeople({ title: tr('チームを作れる人'), note: tr('チームを作れる人を選んでください（90番はいつでも作れます）。'), goLabel: tr('選ぶ'), preset: trDraft.ids, allowEmpty: true,
-      onGo: async (ids) => { trDraft.ids = ids; renderTeamRule(); } });
-    return;
-  }
-  if (e.target.closest('#trSave')) {
-    $('mgErr').textContent = '';
-    try { const r = await api('chatTeamRule', { rule: { mode: trDraft.mode, ids: trDraft.ids } }); trDraft = { mode: r.rule.mode, ids: r.rule.ids.slice(), canEdit: r.canEdit }; renderTeamRule(); toast(tr('チームを作れる人を決めました')); }
-    catch (er) { $('mgErr').textContent = er.message; }
-  }
-});
-
 // ---------- チャンネルの設定（名前・メンバー・抜ける・しまう） ----------
 $('setBtn').addEventListener('click', () => openSettings());
 $('setClose').addEventListener('click', () => $('chanSet').classList.add('hidden'));
@@ -4643,7 +4593,6 @@ function connect() {
     // チャットで結果の知らせを読んで、マイページのお知らせが消えた（2026-12-04）
     else if (p.type === 'notifs') tellHalo('notifsChanged');
     else if (p.type === 'channel') reloadChannels(true);
-    else if (p.type === 'teamRule') reloadChannels(); // チームを作れる人が変わった（2026-12-18）
     else if (p.type === 'unread') { applyUnread(p.channelId, p.readSeq); if (p.channelId === S.cur) S.holdRead = S.cur; } // 自分のほかの端末で未読に戻した
     else if (p.type === 'read' && p.channelId === S.cur) { clearTimeout(S.readCntTimer); S.readCntTimer = setTimeout(() => loadReadCounts(S.cur), 800); }
     else if (p.type === 'images') reloadChannels().then(() => { renderMsgs('keep'); if (S.thread) renderThread(false); if (!$('emojiPick').classList.contains('hidden')) renderStampGrid(); });
@@ -4662,7 +4611,7 @@ async function reloadChannels(checkCur) {
   try {
     const init = await api('chatInit');
     S.channels = init.channels;
-    S.teams = init.teams || []; S.canMakeTeam = !!init.canMakeTeam;
+    S.teams = init.teams || []; S.canMakeTeam = !!init.canMakeTeam; S.teamAdmin = !!init.teamAdmin;
     S.avatars = init.avatars || S.avatars; S.stamps = init.stamps || S.stamps;
     if (init.saved) S.saved = new Set(init.saved);
     renderChannels();
