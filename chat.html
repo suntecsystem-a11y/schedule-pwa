@@ -230,6 +230,7 @@ a.file{text-decoration:none;color:inherit}
 #mgTeamRule input[type=radio]{width:auto;padding:0;margin:0}
 #mgTeamRule .btns{display:flex;justify-content:flex-end}
 #mgTeamRule p{font-size:12px;color:var(--text2);margin:6px 0}
+#mgTeamRule .set-h,#mgList .set-h{font-weight:600;font-size:14px;margin-top:6px}
 #setTabs .set-sub{font-size:12px;color:var(--text2);margin:4px 0 6px}
 #setTabs .tab-row{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--surface-1);font-size:13px}
 #setTabs .tab-row span{flex:1;min-width:0}
@@ -585,7 +586,7 @@ a.file{text-decoration:none;color:inherit}
   <div class="box">
     <h2>チャットの管理</h2>
     <p id="mgNote"></p>
-    <div class="mg-tabs"><button type="button" data-t="chg" class="on">直した・消したものを探す</button><button type="button" data-t="exp">書き出す</button><button type="button" data-t="arc">しまったもの</button><button type="button" data-t="use">使われ方</button><button type="button" data-t="teams">Teams から取り込む</button><button type="button" data-t="trule">チームを作れる人</button></div>
+    <div class="mg-tabs"><button type="button" data-t="chg" class="on">直した・消したものを探す</button><button type="button" data-t="exp">書き出す</button><button type="button" data-t="arc">しまったもの</button><button type="button" data-t="use">使われ方</button><button type="button" data-t="teams">Teams から取り込む</button><button type="button" data-t="trule">チーム</button></div>
     <div id="mgChg" class="mg-form">
       <select id="mgCh" title="チャンネル"></select>
       <select id="mgWho" title="書いた人"></select>
@@ -718,7 +719,7 @@ a.file{text-decoration:none;color:inherit}
     <p id="tbNote"></p>
     <div class="mg-list" id="tbBody"></div>
     <div class="err" id="tbErr"></div>
-    <div class="btns wrap"><button type="button" class="btn" id="tbNewCh">チャンネルを作る</button><button type="button" class="btn" id="tbAdd">メンバーを足す</button><button type="button" class="btn" id="tbLeave">抜ける</button><button type="button" class="btn danger" id="tbArchive">しまう</button><button type="button" class="btn primary" id="tbClose">閉じる</button></div>
+    <div class="btns wrap"><button type="button" class="btn" id="tbNewCh">チャンネルを作る</button><button type="button" class="btn" id="tbAdd">メンバーを足す</button><button type="button" class="btn" id="tbLeave">チームから抜ける</button><button type="button" class="btn danger" id="tbArchive">しまう</button><button type="button" class="btn primary" id="tbClose">閉じる</button></div>
   </div>
 </div>
 
@@ -785,6 +786,69 @@ const $ = (id) => document.getElementById(id);
 const LANG = (() => { try { const l = localStorage.getItem('sch_lang'); return l === 'vi' || l === 'ne' ? l : 'ja'; } catch { return 'ja'; } })();
 const I18N = {
   vi: {
+    // チーム（2026-12-18）
+    "チームから抜ける": "Rời đội",
+    "チーム": "Đội",
+    "チームを作る": "Tạo đội",
+    "チームの設定": "Cài đặt đội",
+    "チームの名前": "Tên đội",
+    "入れるチーム": "Đội",
+    "招いた人だけ": "Chỉ người được mời",
+    "チームに入れない": "Không cho vào đội",
+    "チーム「{name}」に入れる": "Cho vào đội \"{name}\"",
+    "チームの全員（チームに人を足すと、ここにも入ります）": "Tất cả thành viên đội (người được thêm vào đội cũng sẽ vào đây)",
+    "チームの中の招いた人だけ（作ったあとでメンバーを選びます）": "Chỉ người được mời trong đội (chọn thành viên sau khi tạo)",
+    "チームの全員": "Tất cả thành viên đội",
+    "チームの中の招いた人だけ": "Chỉ người được mời trong đội",
+    "チーム「{name}」の全員が入るチャンネルです。メンバーはチームの設定で変えます。": "Kênh dành cho tất cả thành viên đội \"{name}\". Thay đổi thành viên trong cài đặt đội.",
+    "チーム「{name}」の中の招いた人だけが見られます。足せるのはチームのメンバーです。名前・メンバーを変えられるのは、作った人・チームの持ち主・管理者です。": "Chỉ người được mời trong đội \"{name}\" mới xem được. Chỉ có thể thêm thành viên của đội. Người tạo, chủ đội và quản trị viên có thể đổi tên và thành viên.",
+    "チームのメンバーの中から、足す人を選んでください。": "Chọn người cần thêm trong số thành viên của đội.",
+    "チームに移す": "Chuyển vào đội",
+    "このチャンネルをチームの中に移します（チームの中の招いた人だけになります）。メンバーが全員そのチームに入っているときだけ移せます。": "Chuyển kênh này vào một đội (sẽ thành kênh chỉ người được mời trong đội). Chỉ chuyển được khi tất cả thành viên đều ở trong đội đó.",
+    "移す": "Chuyển",
+    "チームに移しました": "Đã chuyển vào đội",
+    "次へ（メンバーを選ぶ）": "Tiếp (chọn thành viên)",
+    "Teams のチームのように、チャンネルをまとめます。メンバーは、チームの全員のチャンネルにまとめて入ります。作ると「一般」チャンネルができます。": "Gom các kênh lại như đội trong Teams. Thành viên sẽ được cho vào tất cả các kênh chung của đội. Khi tạo, kênh \"一般\" (chung) sẽ được tạo.",
+    "持ち主：{names}。名前・メンバーを変えられるのは、持ち主と管理者です。": "Chủ đội: {names}. Chủ đội và quản trị viên có thể đổi tên và thành viên.",
+    "メンバー（{n}人）": "Thành viên ({n} người)",
+    "・持ち主": "・chủ đội",
+    "持ち主から外す": "Bỏ quyền chủ đội",
+    "持ち主にする": "Đặt làm chủ đội",
+    "チャンネル（{n}）": "Kênh ({n})",
+    "（{n}人）": "({n} người)",
+    "・しまってある": "・đã cất",
+    "チームの名前を入れてください": "Vui lòng nhập tên đội",
+    "チーム「{name}」のメンバー": "Thành viên đội \"{name}\"",
+    "チームに入れる人を選んでください（自分は必ず入ります。あとから足すこともできます）。": "Chọn người vào đội (bạn luôn ở trong đội; có thể thêm sau).",
+    "チームを作りました（「一般」チャンネルもできました）": "Đã tạo đội (kênh \"一般\" cũng đã được tạo)",
+    "{name} をチームから外しますか？（チームのチャンネルがすべて見られなくなります）": "Bỏ {name} khỏi đội? (Người này sẽ không xem được các kênh của đội nữa)",
+    "チーム「{name}」にメンバーを足す": "Thêm thành viên vào đội \"{name}\"",
+    "足した人は、チームの全員のチャンネルにまとめて入ります（今までのメッセージは読んだことになります）。": "Người được thêm sẽ vào tất cả các kênh chung của đội (tin nhắn trước đó được coi là đã đọc).",
+    "このチームから抜けますか？（チームのチャンネルがすべて見られなくなります。もう一度入るには、持ち主に足してもらいます）": "Rời đội này? (Bạn sẽ không xem được các kênh của đội. Muốn vào lại, hãy nhờ chủ đội thêm bạn)",
+    "このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻すときは管理者に頼んでください）": "Cất đội này? (Các kênh của đội cũng biến mất khỏi danh sách. Nội dung không bị xóa. Muốn khôi phục, hãy nhờ quản trị viên)",
+    "このチームを戻しますか？（チャンネルもまとめて一覧に戻ります）": "Khôi phục đội này? (Các kênh cũng trở lại danh sách)",
+    "このチームはしまってあります。「戻す」で、チャンネルもまとめて一覧に戻ります。": "Đội này đã được cất. Bấm \"Khôi phục\" để các kênh trở lại danh sách.",
+    "（あなたはこのチームに入っていません。管理者として開いています）": "(Bạn không ở trong đội này. Đang mở với quyền quản trị viên)",
+    "チームを作れる人": "Người có thể tạo đội",
+    "一覧の「チームを作る」を使える人を決めます。チャンネル（チームの中のものも）は、これまでどおり誰でも作れます。": "Chọn người được dùng \"Tạo đội\". Ai cũng có thể tạo kênh (kể cả kênh trong đội) như trước.",
+    "変えられるのは管理者だけです（今の決まりを見るだけ）。": "Chỉ quản trị viên mới thay đổi được (bạn chỉ xem quy định hiện tại).",
+    "主任以上（と 90番）": "Từ tổ trưởng trở lên (và số 90)",
+    "選んだ人だけ（と 90番）": "Chỉ người được chọn (và số 90)",
+    "（まだだれも選んでいません）": "(Chưa chọn ai)",
+    "人を選ぶ": "Chọn người",
+    "選ぶ": "Chọn",
+    "チームを作れる人を選んでください（90番はいつでも作れます）。": "Chọn người có thể tạo đội (số 90 luôn tạo được).",
+    "チームを作れる人を決めました": "Đã lưu người có thể tạo đội",
+    "すべてのチーム（管理者だけ）": "Tất cả các đội (chỉ quản trị viên)",
+    "{n}人・チャンネル {c}": "{n} người・{c} kênh",
+    "持ち主：{names}": "Chủ đội: {names}",
+    "しまってある": "Đã cất",
+    "チームはまだありません": "Chưa có đội nào",
+    "チーム「{name}」を戻しますか？（チャンネルもまとめて一覧に戻ります）": "Khôi phục đội \"{name}\"? (Các kênh cũng trở lại danh sách)",
+    "チームを戻しました": "Đã khôi phục đội",
+    "チームを開く": "Mở đội",
+    "このチームは見られなくなりました": "Bạn không còn xem được đội này",
+    "（「チームに入りました」の HALO 通知は、多いので {n}人にだけ送りました。残りの {m}人には送っていません）": "(Vì quá nhiều người, thông báo HALO \"Đã vào đội\" chỉ được gửi cho {n} người. {m} người còn lại không nhận được)",
     // 依頼（2026-11-26）
     '依頼': 'Yêu cầu', '人に頼む': 'Nhờ người khác', 'この内容で人に頼む': 'Nhờ người khác việc này', '完了': 'Xong', 'まだ': 'Chưa', '完了にする': 'Đánh dấu xong', '完了を取り消す': 'Hủy xong',
     '依頼を取り消す': 'Hủy yêu cầu', '取り消されました': 'Đã hủy', '期限 {md}': 'Hạn {md}', '期限 {md}（過ぎています）': 'Hạn {md} (đã quá hạn)', 'この依頼を取り消しますか？': 'Hủy yêu cầu này?',
@@ -1165,6 +1229,69 @@ const I18N = {
     '[スタンプ]': '[Nhãn dán]', '[画像]': '[Hình ảnh]',
   },
   ne: {
+    // チーム（2026-12-18）
+    "チームから抜ける": "टिमबाट निस्कनुहोस्",
+    "チーム": "टिम",
+    "チームを作る": "टिम बनाउनुहोस्",
+    "チームの設定": "टिमको सेटिङ",
+    "チームの名前": "टिमको नाम",
+    "入れるチーム": "टिम",
+    "招いた人だけ": "निम्तो दिइएका मात्र",
+    "チームに入れない": "टिममा नराख्ने",
+    "チーム「{name}」に入れる": "टिम \"{name}\" मा राख्ने",
+    "チームの全員（チームに人を足すと、ここにも入ります）": "टिमका सबै (टिममा थपिएका मानिस यहाँ पनि आउँछन्)",
+    "チームの中の招いた人だけ（作ったあとでメンバーを選びます）": "टिमभित्र निम्तो दिइएका मात्र (बनाएपछि सदस्य छान्नुहोस्)",
+    "チームの全員": "टिमका सबै",
+    "チームの中の招いた人だけ": "टिमभित्र निम्तो दिइएका मात्र",
+    "チーム「{name}」の全員が入るチャンネルです。メンバーはチームの設定で変えます。": "यो टिम \"{name}\" का सबैको च्यानल हो। सदस्य टिमको सेटिङमा बदल्नुहोस्।",
+    "チーム「{name}」の中の招いた人だけが見られます。足せるのはチームのメンバーです。名前・メンバーを変えられるのは、作った人・チームの持ち主・管理者です。": "टिम \"{name}\" भित्र निम्तो दिइएकाले मात्र हेर्न सक्छन्। टिमका सदस्य मात्र थप्न सकिन्छ। नाम र सदस्य बनाउने व्यक्ति, टिमको मालिक र एडमिनले बदल्न सक्छन्।",
+    "チームのメンバーの中から、足す人を選んでください。": "टिमका सदस्यमध्येबाट थप्ने मानिस छान्नुहोस्।",
+    "チームに移す": "टिममा सार्नुहोस्",
+    "このチャンネルをチームの中に移します（チームの中の招いた人だけになります）。メンバーが全員そのチームに入っているときだけ移せます。": "यो च्यानललाई टिमभित्र सार्छ (टिमभित्र निम्तो दिइएका मात्रको च्यानल हुन्छ)। सबै सदस्य त्यो टिममा भए मात्र सार्न सकिन्छ।",
+    "移す": "सार्नुहोस्",
+    "チームに移しました": "टिममा सारियो",
+    "次へ（メンバーを選ぶ）": "अर्को (सदस्य छान्नुहोस्)",
+    "Teams のチームのように、チャンネルをまとめます。メンバーは、チームの全員のチャンネルにまとめて入ります。作ると「一般」チャンネルができます。": "Teams को टिमजस्तै च्यानलहरू एकै ठाउँमा राख्छ। सदस्यहरू टिमका सबैका च्यानलमा एकैपटक थपिन्छन्। बनाउँदा \"一般\" (साधारण) च्यानल बन्छ।",
+    "持ち主：{names}。名前・メンバーを変えられるのは、持ち主と管理者です。": "मालिक: {names}। नाम र सदस्य मालिक र एडमिनले मात्र बदल्न सक्छन्।",
+    "メンバー（{n}人）": "सदस्य ({n} जना)",
+    "・持ち主": "・मालिक",
+    "持ち主から外す": "मालिकबाट हटाउनुहोस्",
+    "持ち主にする": "मालिक बनाउनुहोस्",
+    "チャンネル（{n}）": "च्यानल ({n})",
+    "（{n}人）": "({n} जना)",
+    "・しまってある": "・राखिएको",
+    "チームの名前を入れてください": "टिमको नाम लेख्नुहोस्",
+    "チーム「{name}」のメンバー": "टिम \"{name}\" का सदस्य",
+    "チームに入れる人を選んでください（自分は必ず入ります。あとから足すこともできます）。": "टिममा राख्ने मानिस छान्नुहोस् (तपाईं सधैं टिममा हुनुहुन्छ। पछि थप्न पनि सकिन्छ)।",
+    "チームを作りました（「一般」チャンネルもできました）": "टिम बन्यो (\"一般\" च्यानल पनि बन्यो)",
+    "{name} をチームから外しますか？（チームのチャンネルがすべて見られなくなります）": "{name} लाई टिमबाट हटाउने? (टिमका कुनै च्यानल हेर्न सकिँदैन)",
+    "チーム「{name}」にメンバーを足す": "टिम \"{name}\" मा सदस्य थप्नुहोस्",
+    "足した人は、チームの全員のチャンネルにまとめて入ります（今までのメッセージは読んだことになります）。": "थपिएका मानिस टिमका सबैका च्यानलमा एकैपटक थपिन्छन् (पहिलेका सन्देश पढिएको मानिन्छ)।",
+    "このチームから抜けますか？（チームのチャンネルがすべて見られなくなります。もう一度入るには、持ち主に足してもらいます）": "यो टिमबाट निस्कने? (टिमका कुनै च्यानल हेर्न सकिँदैन। फेरि आउन मालिकलाई थप्न भन्नुहोस्)",
+    "このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻すときは管理者に頼んでください）": "यो टिम राख्ने (आर्काइभ)? (टिमका च्यानल पनि सूचीबाट हराउँछन्। सामग्री मेटिँदैन। फर्काउन एडमिनलाई भन्नुहोस्)",
+    "このチームを戻しますか？（チャンネルもまとめて一覧に戻ります）": "यो टिम फर्काउने? (च्यानल पनि सूचीमा फर्कन्छन्)",
+    "このチームはしまってあります。「戻す」で、チャンネルもまとめて一覧に戻ります。": "यो टिम राखिएको छ। \"फर्काउनुहोस्\" थिच्दा च्यानल पनि सूचीमा फर्कन्छन्।",
+    "（あなたはこのチームに入っていません。管理者として開いています）": "(तपाईं यो टिममा हुनुहुन्न। एडमिनको रूपमा खोल्दै हुनुहुन्छ)",
+    "チームを作れる人": "टिम बनाउन सक्ने मानिस",
+    "一覧の「チームを作る」を使える人を決めます。チャンネル（チームの中のものも）は、これまでどおり誰でも作れます。": "\"टिम बनाउनुहोस्\" प्रयोग गर्न सक्ने मानिस तोक्नुहोस्। च्यानल (टिमभित्रका पनि) पहिलेजस्तै जो कोहीले बनाउन सक्छन्।",
+    "変えられるのは管理者だけです（今の決まりを見るだけ）。": "एडमिनले मात्र बदल्न सक्छन् (तपाईं अहिलेको नियम मात्र हेर्न सक्नुहुन्छ)।",
+    "主任以上（と 90番）": "सुपरभाइजर वा माथि (र नं. 90)",
+    "選んだ人だけ（と 90番）": "छानिएका मात्र (र नं. 90)",
+    "（まだだれも選んでいません）": "(अहिलेसम्म कसैलाई छानिएको छैन)",
+    "人を選ぶ": "मानिस छान्नुहोस्",
+    "選ぶ": "छान्नुहोस्",
+    "チームを作れる人を選んでください（90番はいつでも作れます）。": "टिम बनाउन सक्ने मानिस छान्नुहोस् (नं. 90 ले सधैं बनाउन सक्छ)।",
+    "チームを作れる人を決めました": "टिम बनाउन सक्ने मानिस तोकियो",
+    "すべてのチーム（管理者だけ）": "सबै टिम (एडमिन मात्र)",
+    "{n}人・チャンネル {c}": "{n} जना・च्यानल {c}",
+    "持ち主：{names}": "मालिक: {names}",
+    "しまってある": "राखिएको",
+    "チームはまだありません": "अहिलेसम्म टिम छैन",
+    "チーム「{name}」を戻しますか？（チャンネルもまとめて一覧に戻ります）": "टिम \"{name}\" फर्काउने? (च्यानल पनि सूचीमा फर्कन्छन्)",
+    "チームを戻しました": "टिम फर्काइयो",
+    "チームを開く": "टिम खोल्नुहोस्",
+    "このチームは見られなくなりました": "यो टिम अब हेर्न सकिँदैन",
+    "（「チームに入りました」の HALO 通知は、多いので {n}人にだけ送りました。残りの {m}人には送っていません）": "(धेरै भएकाले \"टिममा थपियो\" HALO सूचना {n} जनालाई मात्र पठाइयो। बाँकी {m} जनालाई पठाइएन)",
     // 依頼（2026-11-26）
     '依頼': 'अनुरोध', '人に頼む': 'अरूलाई काम दिनुहोस्', 'この内容で人に頼む': 'यो काम अरूलाई दिनुहोस्', '完了': 'सकियो', 'まだ': 'बाँकी', '完了にする': 'सकियो भनी चिन्ह लगाउनुहोस्', '完了を取り消す': 'सकियो रद्द गर्नुहोस्',
     '依頼を取り消す': 'अनुरोध रद्द गर्नुहोस्', '取り消されました': 'रद्द भयो', '期限 {md}': 'म्याद {md}', '期限 {md}（過ぎています）': 'म्याद {md} (नाघ्यो)', 'この依頼を取り消しますか？': 'यो अनुरोध रद्द गर्ने?',
@@ -1679,6 +1806,7 @@ function haloButtons(m) {
       + (done ? `<span class="h-result">${esc(tr(done))}</span>` : '');
   }
   if (meta.type === 'chat_remind' && meta.channelId) return `<span class="h-btns">${btn('goto', tr('メッセージへ'), true)}</span>`; // あとで知らせる（2026-11-19）
+  if (meta.type === 'chat_team_added' && meta.channelId) return `<span class="h-btns">${btn('teamopen', tr('チームを開く'), true)}</span>`; // チームに入った（2026-12-18）
   // タスクの担当が変わった知らせ・施策の担当者への期限と状態の知らせ（2026-12-03）。HALO 本体のタブの中だけ（本体のタスクタブで開く。Lite にはタスクが無い）
   // 「〜から外れました」には出さない（外れた人はそのタスクを見られないことがあり、押すと「表示する権限がありません」になっていた。2026-12-08）
   if ((meta.type === 'task_assign' || meta.type === 'task_change') && /^\d+$/.test(meta.taskId || '') && !/Remove$|^unassign$/.test(meta.change || '') && EMBED && !LITE) return `<span class="h-btns">${btn('task', tr('タスクを開く'), true)}</span>`;
@@ -1690,6 +1818,7 @@ function tellHalo(what) { if (!EMBED) return; try { window.parent.postMessage({ 
 
 async function pressHalo(m, a) {
   if (a === 'goto') { const x = m.meta || {}; jumpTo(x.channelId, Number(x.seq), Number(x.parentSeq) || 0); return; }
+  if (a === 'teamopen') { const id = (m.meta || {}).channelId; if (S.channels.some((c) => c.id === id)) openChannel(id); else toast(tr('このチームは見られなくなりました')); return; }
   if (a === 'task') { try { window.parent.postMessage({ haloChat: 'openTask', id: String((m.meta || {}).taskId || '') }, location.origin); } catch {} return; }
   let note = '';
   if (a === 'approve' && !confirm('この予定を承認しますか？')) return;
@@ -1764,10 +1893,10 @@ document.addEventListener('click', (e) => {
 let fwdMsg = null, fwdTo = null;
 function fwdTargets() {
   const q = $('fwdQ').value.trim().toLowerCase();
-  return S.channels.filter((c) => !isHaloCh(c) && !c.archived && (!q || chTitle(c).toLowerCase().includes(q))).slice(0, 80);
+  return S.channels.filter((c) => !isHaloCh(c) && !c.archived && (!q || chLabel(c).toLowerCase().includes(q))).slice(0, 80);
 }
 function renderFwdList() {
-  $('fwdList').innerHTML = fwdTargets().map((c) => `<button type="button" data-id="${esc(c.id)}" class="${c.id === fwdTo ? 'on' : ''}">${esc((c.kind === 'public' || c.kind === 'private') && !isSelfCh(c) ? '# ' : '')}${esc(chTitle(c))}</button>`).join('')
+  $('fwdList').innerHTML = fwdTargets().map((c) => `<button type="button" data-id="${esc(c.id)}" class="${c.id === fwdTo ? 'on' : ''}">${esc((c.kind === 'public' || c.kind === 'private') && !isSelfCh(c) ? '# ' : '')}${esc(chLabel(c))}</button>`).join('')
     || `<p style="padding:8px 10px;font-size:13px">${esc(tr('見つかりません'))}</p>`;
 }
 function openFwd(m) {
@@ -1823,6 +1952,15 @@ function chTitle(c) {
     return others.join('、') || tr('（自分だけ）');
   }
   return c.name || tr('（名前なし）');
+}
+
+/** チームのチャンネルは「チーム名 › チャンネル名」（検索・転送・管理の選択欄など、一覧の外で出すとき。2026-12-18） */
+function chLabel(c) {
+  if (!c) return '';
+  const own = c.team ? c : S.channels.find((x) => x.id === c.id);
+  const t = own && own.team ? (S.teams || []).find((x) => x.id === own.team.id) : null;
+  const tn = t ? t.name : (c.teamName || '');
+  return (tn ? tn + ' › ' : '') + chTitle(c);
 }
 
 /** チャットを使える人か（試す人だけに絞っているときは、その部署の人だけ） */
@@ -1949,7 +2087,7 @@ function renderChannels() {
     + (favs.length ? '' : `<div class="dropzone" data-drop="fav">${esc(tr('★ お気に入りに入れる'))}</div>`)
     + `<div class="dropzone" data-drop="hide">${esc(tr('一覧から外す（自分だけ）'))}</div>` : '';
   const hidHtml = ed && hiddenList.length ? `<div class="sec">${esc(tf('一覧から外したもの（{n}）', { n: hiddenList.length }))}</div>`
-    + hiddenList.map((c) => `<div class="hid-row" data-id="${esc(c.id)}"><span>${esc(chTitle(c))}</span><button type="button" data-ed="unhide">${esc(tr('戻す'))}</button></div>`).join('') : '';
+    + hiddenList.map((c) => `<div class="hid-row" data-id="${esc(c.id)}"><span>${esc(chLabel(c))}</span><button type="button" data-ed="unhide">${esc(tr('戻す'))}</button></div>`).join('') : '';
   $('chList').innerHTML = tools + drops + selfRow
     + (favs.length ? grp('fav', '★ お気に入り', '', favOpen) + (favOpen ? favs.map((c) => row(c, 'fav')).join('') : '') : '')
     + cats.map(({ cat, list }) => grp('cat:' + cat.id, esc(cat.name), list.length ? `（${list.length}）` : '', cat.open,
@@ -2186,11 +2324,11 @@ function isMeetLink(href) { try { const u = new URL(href, location.href); return
 $('meetBtn').addEventListener('click', async () => {
   const ch = S.channels.find((c) => c.id === S.cur);
   if (!ch || isHaloCh(ch)) return;
-  if (!confirm(tf('「{name}」で会議を始めますか？（ここに参加用のリンクを送ります）', { name: chTitle(ch) }))) return;
+  if (!confirm(tf('「{name}」で会議を始めますか？（ここに参加用のリンクを送ります）', { name: chLabel(ch) }))) return;
   const here = haloStandalone();
   const w = here ? null : window.open('', '_blank'); // 先に開いておく（あとから開くとポップアップとして止められる）
   try {
-    const res = await fetch(MEET_API, { method: 'POST', body: JSON.stringify({ action: 'meetCreate', token: S.token, name: chTitle(ch), channelId: ch.id }) });
+    const res = await fetch(MEET_API, { method: 'POST', body: JSON.stringify({ action: 'meetCreate', token: S.token, name: chLabel(ch), channelId: ch.id }) });
     const j = await res.json();
     if (!j.ok) throw new Error(j.error === 'SESSION_EXPIRED' ? tr('ログインし直してください') : (j.error || tr('失敗しました')));
     const url = new URL('meet.html?room=' + encodeURIComponent(j.data.roomId) + (params.get('api') === 'local' ? '&api=local' : ''), location.href).toString();
@@ -2367,7 +2505,7 @@ async function toggleSave(m, channelId) {
 // ---------- 横の一覧：ピン留め・ファイル・保存したもの（B-1） ----------
 const PANEL_TITLE = { pins: 'このチャンネルのピン留め', files: 'このチャンネルのファイル', saved: '保存したもの', later: '予約・リマインダー', forme: '自分あて', reqs: '依頼' };
 const narrow = () => window.innerWidth < 1100; // 一覧が画面にかぶさる幅
-function chNameOf(id) { const c = S.channels.find((x) => x.id === id); return c ? chTitle(c) : ''; }
+function chNameOf(id) { const c = S.channels.find((x) => x.id === id); return c ? chLabel(c) : ''; }
 async function openPanel(kind) {
   if (kind !== 'saved' && kind !== 'later' && kind !== 'forme' && kind !== 'reqs' && !S.cur) return;
   closeThread();
@@ -3048,7 +3186,7 @@ function mgTab(t) {
 }
 document.querySelectorAll('.mg-tabs button').forEach((b) => b.addEventListener('click', () => mgTab(b.dataset.t)));
 function openManage() {
-  const chOpts = `<option value="">${esc(tr('すべてのチャンネル'))}</option>` + S.channels.map((c) => `<option value="${esc(c.id)}">${esc(chTitle(c))}</option>`).join('');
+  const chOpts = `<option value="">${esc(tr('すべてのチャンネル'))}</option>` + S.channels.map((c) => `<option value="${esc(c.id)}">${esc(chLabel(c))}</option>`).join('');
   const who = Object.values(S.users).filter((u) => canChat(u.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ja'));
   $('mgCh').innerHTML = $('mgExCh').innerHTML = chOpts;
   $('mgWho').innerHTML = `<option value="">${esc(tr('書いた人（だれでも）'))}</option>` + who.map((u) => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
@@ -3131,7 +3269,7 @@ function saveCsv(lines, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 const CSV_HEAD = ['チャンネル', '番号', 'スレッドの元の番号', '書いた日時', '書いた人', '社員番号', '本文', '添付', '直した・消した日時', '消した'];
-const csvLine = (c, m) => [chTitle(c), m.seq, m.parentSeq || '', whenOf(m.createdAt), fullNameOf(m.empId), m.empId, m.kind === 'halo' ? '[HALO] ' + m.body : m.body, (m.files || []).join(' / '), whenOf(m.editedAt), m.deleted ? '消した' : ''].map(csvCell).join(',');
+const csvLine = (c, m) => [chLabel(c), m.seq, m.parentSeq || '', whenOf(m.createdAt), fullNameOf(m.empId), m.empId, m.kind === 'halo' ? '[HALO] ' + m.body : m.body, (m.files || []).join(' / '), whenOf(m.editedAt), m.deleted ? '消した' : ''].map(csvCell).join(',');
 $('mgExGo').addEventListener('click', async () => {
   const from = dayStart($('mgExFrom').value), to = dayEnd($('mgExTo').value);
   $('mgErr').textContent = '';
@@ -3159,7 +3297,7 @@ const TEAMS_BATCH = 200;
 let TM = null; // { data, people: [{ id, name, count, empId, how }], channelId }
 function openTeamsImport() {
   const list = S.channels.filter((c) => (c.kind === 'public' || c.kind === 'private') && !isHaloCh(c));
-  $('tmCh').innerHTML = `<option value="">${esc(tr('取り込み先のチャンネルを選ぶ'))}</option>` + list.map((c) => `<option value="${esc(c.id)}">${esc(chTitle(c))}</option>`).join('');
+  $('tmCh').innerHTML = `<option value="">${esc(tr('取り込み先のチャンネルを選ぶ'))}</option>` + list.map((c) => `<option value="${esc(c.id)}">${esc(chLabel(c))}</option>`).join('');
   $('tmFile').value = '';
   TM = null;
   $('tmNote').textContent = tr('Teams の書き出しの道具（scripts/teams-export.mjs）で作ったファイルを選んでください。取り込んだ投稿では、通知・未読は出ません。同じファイルをもう一度入れても重なりません。Teams のチャンネルの「ファイル」は、チャンネルの設定の「チャンネルの上のタブ」で貼れます。');
@@ -3223,7 +3361,7 @@ $('tmGo').addEventListener('click', async () => {
   const { data, sum, people, channelId } = TM;
   const ch = S.channels.find((c) => c.id === channelId);
   if (!ch || $('tmCh').value !== channelId) { $('mgErr').textContent = tr('取り込み先のチャンネルを選び直してください'); return; }
-  if (!confirm(tf('「{ch}」に Teams の履歴 {n}通を取り込みますか？（通知・未読は出ません。今あるメッセージのあとに並びます）', { ch: chTitle(ch), n: sum.total }))) return;
+  if (!confirm(tf('「{ch}」に Teams の履歴 {n}通を取り込みますか？（通知・未読は出ません。今あるメッセージのあとに並びます）', { ch: chLabel(ch), n: sum.total }))) return;
   const cut = fiveYearsAgo();
   const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
   const msgs = data.messages.filter((m) => m && Number.isFinite(m.at) && m.at >= cut)
@@ -3274,7 +3412,7 @@ async function loadUsage() {
       + `<div class="mg-note">${esc(tf('「最後に開いた」は、チャットを開いた記録（{date} から）と、読んだ記録の新しいほうです。通知の端末は HALO（スマホ・パソコン）と簡易版で通知を受けると決めた端末の数です（1人3台まで）。Microsoft 365 は、名簿の氏名と同じ名前のアカウントがあるか（Office で開いて直すのに要る）。', { date: ymd(u.seenSince) }))}</div>`
       + `<div class="mg-h">${esc(tr('チャンネル（メッセージの多い順）'))}</div>`
       + `<table class="mg-tbl"><tr><th>${esc(tr('チャンネル'))}</th><th>${esc(tr('メッセージ'))}</th><th>${esc(tr('最後'))}</th></tr>`
-      + u.channels.map((c) => `<tr><td class="who">${esc(chTitle(c))}</td><td class="n">${c.msgs}</td><td>${esc(whenOf(c.lastAt))}</td></tr>`).join('')
+      + u.channels.map((c) => `<tr><td class="who">${esc(chLabel(c))}</td><td class="n">${c.msgs}</td><td>${esc(whenOf(c.lastAt))}</td></tr>`).join('')
       + (u.other.channels ? `<tr><td>${esc(tr('（自分が入っていない招待のみのチャンネル）'))}</td><td class="n">${u.other.msgs}</td><td>${esc(tf('{n}件', { n: u.other.channels }))}</td></tr>` : '') + '</table>'
       + (kindLine ? `<div class="mg-note">${esc(kindLine)}</div>` : '')
       + `<div class="mg-h">${esc(tr('保存の大きさ（無料の範囲）'))}</div>`
@@ -3291,7 +3429,7 @@ async function loadArchived() {
   $('mgList').innerHTML = `<div class="more">${esc(tr('読み込んでいます…'))}</div>`;
   try {
     mgArc = (await api('chatArchivedList')).items || [];
-    $('mgList').innerHTML = mgArc.map((c, i) => `<div class="mg-arc" data-i="${i}"><div class="nm"><span class="where">${esc(chTitle(c))}</span><small>${esc(tr(c.kind === 'dm' || c.kind === 'group' ? '会話' : 'チャンネル'))}・${esc(tf('最後 {when}', { when: whenOf(c.lastAt) }))}</small></div>`
+    $('mgList').innerHTML = mgArc.map((c, i) => `<div class="mg-arc" data-i="${i}"><div class="nm"><span class="where">${esc(chLabel(c))}</span><small>${esc(tr(c.kind === 'dm' || c.kind === 'group' ? '会話' : 'チャンネル'))}・${esc(tf('最後 {when}', { when: whenOf(c.lastAt) }))}</small></div>`
       + `<button type="button" data-a="view">${esc(tr('中身を見る'))}</button><button type="button" data-a="csv">${esc(tr('書き出す'))}</button><button type="button" data-a="restore">${esc(tr('戻す'))}</button></div>`).join('')
       || `<div class="empty">${esc(tr('しまったチャンネル・会話はありません'))}</div>`;
   } catch (e) { $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
@@ -3305,7 +3443,7 @@ $('mgList').addEventListener('click', async (e) => {
   $('mgErr').textContent = '';
   try {
     if (b.dataset.a === 'restore') {
-      if (!confirm(tf('「{name}」を一覧に戻しますか？（メンバーの一覧にもまた出ます）', { name: chTitle(c) }))) return;
+      if (!confirm(tf('「{name}」を一覧に戻しますか？（メンバーの一覧にもまた出ます）', { name: chLabel(c) }))) return;
       await api('chatArchiveRestore', { channelId: c.id });
       await reloadChannels();
       toast(tr('戻しました'));
@@ -3317,7 +3455,7 @@ $('mgList').addEventListener('click', async (e) => {
     b.disabled = false;
     if (b.dataset.a === 'csv') {
       if (!rows.length) { toast(tr('メッセージはありません')); return; }
-      saveCsv([CSV_HEAD.map(csvCell).join(','), ...rows.map((m) => csvLine(c, m))], `チャット書き出し_${chTitle(c).replace(/[\\/:*?"<>|]/g, '_')}.csv`);
+      saveCsv([CSV_HEAD.map(csvCell).join(','), ...rows.map((m) => csvLine(c, m))], `チャット書き出し_${chLabel(c).replace(/[\\/:*?"<>|]/g, '_')}.csv`);
       return;
     }
     $('mgList').innerHTML = `<div class="hit"><button type="button" data-a="arcback">${esc(tr('‹ しまったものの一覧へ'))}</button></div>`
@@ -4111,6 +4249,8 @@ $('chanGo').addEventListener('click', async () => {
 // ---------- チーム（2026-12-18。設計書 4-5-13。Worker の chat/team.js） ----------
 // チームを作る：名前 → メンバーを選ぶ（自分は必ず入る。だれも選ばなくてもよい）→ 「一般」ができる
 let teamCur = null; // 開いているチームの中身（chatTeamGet の返事）
+/** 「チームに入りました」の HALO 通知を、多くて送りきれなかったとき（1回30人まで）の一言 */
+const noticeNote = (n) => (n && n.skipped ? tf('（「チームに入りました」の HALO 通知は、多いので {n}人にだけ送りました。残りの {m}人には送っていません）', { n: n.notified, m: n.skipped }) : '');
 function openTeamNew() {
   teamCur = null;
   $('tbTitle').textContent = tr('チームを作る');
@@ -4144,10 +4284,16 @@ function renderTeamSet() {
       + (ed && m.empId !== S.me ? `<button type="button" class="btn" data-own="${esc(m.empId)}" data-on="${m.role === 'owner' ? '' : '1'}">${esc(tr(m.role === 'owner' ? '持ち主から外す' : '持ち主にする'))}</button><button type="button" class="btn" data-rm="${esc(m.empId)}">${esc(tr('外す'))}</button>` : '') + '</div>').join('')
     + `<div class="set-h">${esc(tf('チャンネル（{n}）', { n: r.channels.length }))}</div>`
     + r.channels.map((c) => `<div class="row"><span># ${esc(c.name)} <small>${esc(tr(c.scope === 'all' ? 'チームの全員' : 'チームの中の招いた人だけ'))}${c.scope === 'invite' ? esc(tf('（{n}人）', { n: c.count })) : ''}${c.archived ? esc(tr('・しまってある')) : ''}</small></span>${c.joined && !c.archived ? `<button type="button" class="btn" data-open="${esc(c.id)}">${esc(tr('開く'))}</button>` : ''}</div>`).join('');
-  $('tbNewCh').classList.remove('hidden');
-  $('tbAdd').classList.toggle('hidden', !ed);
-  $('tbLeave').classList.remove('hidden');
+  const arc = !!r.team.archived;
+  $('tbNameRow').classList.toggle('hidden', !ed || arc);
+  $('tbNewCh').classList.toggle('hidden', !r.member || arc);
+  $('tbAdd').classList.toggle('hidden', !ed || arc);
+  $('tbLeave').classList.toggle('hidden', !r.member || arc);
   $('tbArchive').classList.toggle('hidden', !ed);
+  $('tbArchive').textContent = tr(arc ? '戻す' : 'しまう');
+  $('tbArchive').classList.toggle('danger', !arc);
+  if (arc) $('tbNote').textContent = tr('このチームはしまってあります。「戻す」で、チャンネルもまとめて一覧に戻ります。');
+  else if (!r.member) $('tbNote').textContent += tr('（あなたはこのチームに入っていません。管理者として開いています）');
 }
 $('tbClose').addEventListener('click', () => $('teamBox').classList.add('hidden'));
 $('tbNameGo').addEventListener('click', async () => {
@@ -4163,7 +4309,7 @@ $('tbNameGo').addEventListener('click', async () => {
         const r = await api('chatTeamSave', { name, members: ids });
         await reloadChannels();
         if (r.channelId) openChannel(r.channelId);
-        toast(tr('チームを作りました（「一般」チャンネルもできました）'));
+        toast(tr('チームを作りました（「一般」チャンネルもできました）') + noticeNote(r.notice));
       },
     });
     return;
@@ -4193,7 +4339,7 @@ $('tbAdd').addEventListener('click', () => {
   $('teamBox').classList.add('hidden');
   openPeople({
     title: tf('チーム「{name}」にメンバーを足す', { name: t.team.name }), note: tr('足した人は、チームの全員のチャンネルにまとめて入ります（今までのメッセージは読んだことになります）。'), goLabel: tr('足す'), exclude: t.members.map((m) => m.empId),
-    onGo: async (ids) => { await api('chatTeamMembersSave', { id: t.team.id, add: ids }); await reloadChannels(); await openTeamSet(t.team.id); },
+    onGo: async (ids) => { const r = await api('chatTeamMembersSave', { id: t.team.id, add: ids }); await reloadChannels(); await openTeamSet(t.team.id); const nn = noticeNote(r.notice); if (nn) toast(nn); },
   });
 });
 $('tbNewCh').addEventListener('click', () => { const id = teamCur && teamCur.team.id; $('teamBox').classList.add('hidden'); openNewChannel(id); });
@@ -4203,22 +4349,50 @@ $('tbLeave').addEventListener('click', async () => {
   catch (e) { $('tbErr').textContent = e.message; }
 });
 $('tbArchive').addEventListener('click', async () => {
-  if (!confirm(tr('このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻すときは管理者に頼んでください）'))) return;
-  try { await api('chatTeamArchive', { id: teamCur.team.id, archived: true }); $('teamBox').classList.add('hidden'); await reloadChannels(true); }
-  catch (e) { $('tbErr').textContent = e.message; }
+  const arc = !!teamCur.team.archived;
+  if (!confirm(tr(arc ? 'このチームを戻しますか？（チャンネルもまとめて一覧に戻ります）' : 'このチームをしまいますか？（チームのチャンネルもまとめて一覧から消えます。中身は消えません。戻すときは管理者に頼んでください）'))) return;
+  try {
+    await api('chatTeamArchive', { id: teamCur.team.id, archived: !arc });
+    $('teamBox').classList.add('hidden');
+    await reloadChannels(true);
+    if (!$('manageBox').classList.contains('hidden') && trDraft && trDraft.canEdit) loadTeamList();
+  } catch (e) { $('tbErr').textContent = e.message; }
 });
 // チャットの管理の「チームを作れる人」（2026-12-18 ユーザー要望）。変えられるのは管理者と 90番（主任以上は見るだけ）
 let trDraft = null;
 async function loadTeamRule() {
   const box = $('mgTeamRule');
-  box.innerHTML = `<p>${esc(tr('読み込み中…'))}</p>`;
-  try { const r = await api('chatTeamRule'); trDraft = { mode: r.rule.mode, ids: r.rule.ids.slice(), canEdit: r.canEdit }; renderTeamRule(); }
+  box.innerHTML = `<p>${esc(tr('読み込んでいます…'))}</p>`;
+  try { const r = await api('chatTeamRule'); trDraft = { mode: r.rule.mode, ids: r.rule.ids.slice(), canEdit: r.canEdit }; renderTeamRule(); if (r.canEdit) loadTeamList(); }
   catch (e) { box.innerHTML = ''; $('mgErr').textContent = e.message; }
 }
+// すべてのチーム（しまったものも。管理者と 90番だけ）：入っていないチームも開いて直せる・しまったチームを戻せる（2026-12-18）
+let mgTeamList = [];
+async function loadTeamList() {
+  $('mgList').innerHTML = `<div class="more">${esc(tr('読み込んでいます…'))}</div>`;
+  try {
+    mgTeamList = (await api('chatTeamList')).teams || [];
+    $('mgList').innerHTML = `<div class="set-h">${esc(tr('すべてのチーム（管理者だけ）'))}</div>`
+      + (mgTeamList.map((t, i) => `<div class="mg-arc" data-ti="${i}"><div class="nm"><span class="where">${esc(t.name)}</span><small>${esc(tf('{n}人・チャンネル {c}', { n: t.count, c: t.channels }))}・${esc(tf('持ち主：{names}', { names: t.owners.map(fullNameOf).join('、') || '-' }))}${t.archived ? '・' + esc(tr('しまってある')) : ''}</small></div>`
+        + `<button type="button" data-tl="open">${esc(tr('開く'))}</button>${t.archived ? `<button type="button" data-tl="restore">${esc(tr('戻す'))}</button>` : ''}</div>`).join('')
+      || `<div class="empty">${esc(tr('チームはまだありません'))}</div>`);
+  } catch (e) { $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
+}
+$('mgList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-tl]');
+  if (!b) return;
+  const t = mgTeamList[Number(b.closest('.mg-arc').dataset.ti)];
+  if (!t) return;
+  $('mgErr').textContent = '';
+  if (b.dataset.tl === 'open') { openTeamSet(t.id); return; }
+  if (!confirm(tf('チーム「{name}」を戻しますか？（チャンネルもまとめて一覧に戻ります）', { name: t.name }))) return;
+  try { await api('chatTeamArchive', { id: t.id, archived: false }); await reloadChannels(); toast(tr('チームを戻しました')); loadTeamList(); }
+  catch (er) { $('mgErr').textContent = er.message; }
+});
 function renderTeamRule() {
   const d = trDraft;
   const dis = d.canEdit ? '' : ' disabled';
-  $('mgTeamRule').innerHTML = `<p>${esc(tr('一覧の「チームを作る」を使える人を決めます。チャンネル（チームの中のものも）は、これまでどおり誰でも作れます。'))}${d.canEdit ? '' : esc(tr('変えられるのは管理者だけです（今の決まりを見るだけ）。'))}</p>`
+  $('mgTeamRule').innerHTML = `<div class="set-h">${esc(tr('チームを作れる人'))}</div><p>${esc(tr('一覧の「チームを作る」を使える人を決めます。チャンネル（チームの中のものも）は、これまでどおり誰でも作れます。'))}${d.canEdit ? '' : esc(tr('変えられるのは管理者だけです（今の決まりを見るだけ）。'))}</p>`
     + [['managers', '主任以上（と 90番）'], ['all', '全員'], ['list', '選んだ人だけ（と 90番）']].map(([v, l]) => `<label class="opt"><input type="radio" name="trMode" value="${v}"${d.mode === v ? ' checked' : ''}${dis}> ${esc(tr(l))}</label>`).join('')
     + (d.mode === 'list' ? `<div class="row"><span id="trPicked">${esc(d.ids.length ? d.ids.map(fullNameOf).join('、') : tr('（まだだれも選んでいません）'))}</span>${d.canEdit ? `<button type="button" class="btn" id="trPick">${esc(tr('人を選ぶ'))}</button>` : ''}</div>` : '')
     + (d.canEdit ? `<div class="btns"><button type="button" class="btn primary" id="trSave">${esc(tr('決める'))}</button></div>` : '');
@@ -4382,7 +4556,7 @@ function fillSearchOpts() {
   const keepW = $('sqWho').value, keepC = $('sqCh').value;
   const who = Object.values(S.users).filter((u) => canChat(u.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ja'));
   $('sqWho').innerHTML = `<option value="">${esc(tr('だれでも'))}</option>` + who.map((u) => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
-  $('sqCh').innerHTML = `<option value="">${esc(tr('すべてのチャンネル'))}</option>` + S.channels.map((c) => `<option value="${esc(c.id)}">${esc(chTitle(c))}</option>`).join('');
+  $('sqCh').innerHTML = `<option value="">${esc(tr('すべてのチャンネル'))}</option>` + S.channels.map((c) => `<option value="${esc(c.id)}">${esc(chLabel(c))}</option>`).join('');
   $('sqWho').value = keepW; $('sqCh').value = keepC;
 }
 $('searchOptBtn').addEventListener('click', () => {
@@ -4418,7 +4592,7 @@ $('searchForm').addEventListener('submit', async (e) => {
         const ch = S.channels.find((c) => c.id === h.channelId);
         const text = previewText(h.msg.body) || (h.msg.files || []).map((f) => f.name).join('、');
         return `<div class="hit" data-ch="${esc(h.channelId)}" data-seq="${h.msg.seq}" data-parent="${h.msg.parentSeq || ''}">
-          <div class="where">${esc(chTitle(ch))}・${esc(nameOf(h.msg.empId))}・${ymd(h.msg.createdAt)} ${hm(h.msg.createdAt)}${h.msg.parentSeq ? '・スレッド' : ''}</div>
+          <div class="where">${esc(chLabel(ch))}・${esc(nameOf(h.msg.empId))}・${ymd(h.msg.createdAt)} ${hm(h.msg.createdAt)}${h.msg.parentSeq ? '・スレッド' : ''}</div>
           <div class="body">${mark(text)}</div></div>`;
       }).join('') || '<div class="empty">見つかりませんでした</div>');
   } catch (er) { $('searchList').innerHTML = `<div class="empty">${esc(er.message)}</div>`; }
