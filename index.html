@@ -4859,11 +4859,7 @@ function tkAv(name,short){
 // 広げるときは Worker の KEIEI_ALLOWED_IDS も同じ値にする。HTML は Worker にあり、このリポジトリ（公開）には置かない。
 const KEIEI_ALLOWED_IDS=['81','90','1002'];  // 90＝畑村さん（2026-12-11 永野さん指示）／1002＝江波さん（外部の方。2026-12-08 永野さん：まず江波さんだけ、個人の部分も見せる）
 function keieiAllowed(){return !!(currentUser&&(!currentUser.isPartner||String(currentUser.id)==='1002')&&KEIEI_ALLOWED_IDS.includes(String(currentUser.id)));}
-// 説明できない日（2026-12-21 永野さん）：製造の人に、工数も不在もほかの予定・タスクも無い平日がないかを見る。見られるのは永野・役員・江波さん。
-// 広げるときは Worker の worker/src/unexplained.js の UNEXP_ALLOWED_IDS も同じ値にする。
-const UNEXP_ALLOWED_IDS=['81','3','12','100','1002'];
-function unexpAllowed(){return !!(currentUser&&(!currentUser.isPartner||String(currentUser.id)==='1002')&&UNEXP_ALLOWED_IDS.includes(String(currentUser.id)));}
-function keieiTabVisible(){return keieiAllowed()||yakuinAllowed()||unexpAllowed();}
+function keieiTabVisible(){return keieiAllowed()||yakuinAllowed();}
 // 経営タブの中に「経営管理（画面イメージ・永野だけ）」と「役員報告（永野と役員）」を切り替えて入れる（2026-11-25）。
 // 役員報告：Worker の getYakuinReport（yakuin.js）。毎朝、永野の PC で作った日次報告が KV に置かれる。同じ社員番号だけ中身を返す。
 // 広げるときは Worker の YAKUIN_ALLOWED_IDS も同じ値にする。報告の HTML は Worker（KV）にあり、このリポジトリ（公開）には置かない。
@@ -4875,75 +4871,19 @@ function renderKeieiTab(){
   const box=document.getElementById('tab-keiei');if(!box)return;
   if(!box.dataset.built){
     box.dataset.built='1';
-    box.innerHTML='<div id="keiei-seg" style="display:flex;gap:6px;margin:0 0 10px"></div><div id="keiei-pane-mock"></div><div id="keiei-pane-yakuin" style="display:none"></div><div id="keiei-pane-unexp" style="display:none"></div>';
+    box.innerHTML='<div id="keiei-seg" style="display:flex;gap:6px;margin:0 0 10px"></div><div id="keiei-pane-mock"></div><div id="keiei-pane-yakuin" style="display:none"></div>';
   }
-  const canMock=keieiAllowed(),canRep=yakuinAllowed(),canUn=unexpAllowed();
-  if(!_keiei.view||(_keiei.view==='mock'&&!canMock)||(_keiei.view==='yakuin'&&!canRep)||(_keiei.view==='unexp'&&!canUn))_keiei.view=canRep?'yakuin':(canMock?'mock':'unexp');
+  const canMock=keieiAllowed(),canRep=yakuinAllowed();
+  if(!_keiei.view||(_keiei.view==='mock'&&!canMock)||(_keiei.view==='yakuin'&&!canRep))_keiei.view=canRep?'yakuin':'mock';
   const seg=document.getElementById('keiei-seg');
   const btn=(v,l)=>'<button onclick="keieiSetView(\''+v+'\')" style="border:1px solid '+(_keiei.view===v?'#41604f':'#cfd6d3')+';background:'+(_keiei.view===v?'#41604f':'#fff')+';color:'+(_keiei.view===v?'#fff':'#41604f')+';border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600;cursor:pointer">'+l+'</button>';
-  seg.innerHTML=(canRep?btn('yakuin','役員報告'):'')+(canMock?btn('mock','経営管理'):'')+(canUn?btn('unexp','説明できない日'):'');
-  seg.style.display=([canMock,canRep,canUn].filter(Boolean).length>1)?'flex':'none';
+  seg.innerHTML=(canRep?btn('yakuin','役員報告'):'')+(canMock?btn('mock','経営管理'):'');
+  seg.style.display=(canMock&&canRep)?'flex':'none';
   document.getElementById('keiei-pane-mock').style.display=_keiei.view==='mock'?'block':'none';
   document.getElementById('keiei-pane-yakuin').style.display=_keiei.view==='yakuin'?'block':'none';
-  document.getElementById('keiei-pane-unexp').style.display=_keiei.view==='unexp'?'block':'none';
-  if(_keiei.view==='mock')renderKeieiMock();else if(_keiei.view==='unexp')renderUnexpTab();else renderYakuinTab();
+  if(_keiei.view==='mock')renderKeieiMock();else renderYakuinTab();
 }
 function keieiSetView(v){_keiei.view=v;renderKeieiTab();}
-// ===== 説明できない日（Worker の getUnexplained・saveUnexplainedNote。unexplained.js） =====
-let _un={loaded:false,loading:false,error:'',data:null,filter:'対象'};
-function unDate(d){const t=new Date(d+'T00:00:00');return (t.getMonth()+1)+'/'+t.getDate()+'('+'日月火水木金土'[t.getDay()]+')';}
-function unBadge(c){const m={'対象':['#fbe3d6','#9a3b1f'],'参考':['#fff3d6','#8a5200'],'対象外（検査）':['#ececec','#555'],'対象外（装置）':['#ececec','#555']}[c]||['#ececec','#555'];return '<span style="display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;background:'+m[0]+';color:'+m[1]+'">'+esc(c)+'</span>';}
-function unFilter(f){_un.filter=f;renderUnexpTab(false,true);}
-function unSave(i){
-  const d=_un.data;if(!d)return;const r=d._rows[i];const t=document.getElementById('un-note-'+i);if(!r||!t)return;
-  const b=document.getElementById('un-save-'+i);if(b){b.disabled=true;b.textContent='保存中…';}
-  api('saveUnexplainedNote',{key:r.key,text:t.value},'',{quiet:true}).then(x=>{
-    if(x&&x.note)d.notes[r.key]=x.note;else delete d.notes[r.key];
-    renderUnexpTab(false,true);
-  }).catch(e=>{alert((e&&e.message)||'保存できませんでした');if(b){b.disabled=false;b.textContent='保存';}});
-}
-function renderUnexpTab(reload,redraw){
-  const box=document.getElementById('keiei-pane-unexp');if(!box)return;
-  if(_un.loading)return;
-  if(!redraw){if(_un.loaded&&!reload)return;
-    _un.loading=true;_un.error='';box.innerHTML='<div style="padding:24px;color:#6e7773">読み込んでいます…（初回は少し時間がかかります）</div>';
-    api('getUnexplained',reload?{fresh:1}:{},'',{quiet:true}).then(r=>{_un.data=r;_un.loaded=true;}).catch(e=>{_un.error=(e&&e.message)||'読み込めませんでした';}).finally(()=>{_un.loading=false;renderUnexpTab(false,true);});
-    return;}
-  if(_un.error){box.innerHTML='<div style="padding:24px;color:#b5533c">'+esc(_un.error)+'</div><p style="padding:0 24px"><button onclick="renderUnexpTab(true)" style="border:1px solid #cfd6d3;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer">読み直す</button></p>';return;}
-  const d=_un.data;if(!d){return;}
-  const order={'対象':0,'参考':1,'対象外（検査）':2,'対象外（装置）':3};
-  const rows=(d.rows||[]).slice().sort((a,b)=>(order[a.cls]-order[b.cls])||a.name.localeCompare(b.name,'ja')||a.date.localeCompare(b.date));
-  d._rows=rows;
-  const cnt={};rows.forEach(r=>{cnt[r.cls]=(cnt[r.cls]||0)+1;});
-  const done=rows.filter(r=>d.notes[r.key]).length;
-  const tgt=rows.filter(r=>r.cls==='対象');
-  const per={};tgt.forEach(r=>{(per[r.name]=per[r.name]||{org:r.org,job:r.job,n:0,ds:[]});per[r.name].n++;per[r.name].ds.push(r.date);});
-  const nd=(d.days||[]).length;
-  const fs=['対象','参考','対象外','すべて'];
-  const show=rows.map((r,i)=>({r,i})).filter(x=>_un.filter==='すべて'||(_un.filter==='対象外'?x.r.cls.startsWith('対象外'):x.r.cls===_un.filter));
-  const chip=f=>'<button onclick="unFilter(\''+f+'\')" style="border:1px solid '+(_un.filter===f?'#41604f':'#cfd6d3')+';background:'+(_un.filter===f?'#41604f':'#fff')+';color:'+(_un.filter===f?'#fff':'#41604f')+';border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;cursor:pointer">'+f+'</button>';
-  let h='<div style="max-width:1100px">'
-   +'<div style="background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.7;margin:0 0 10px">'
-   +'<b>説明できない日</b>：製造の人で、<b>工程の工数も、休み・出張・外出も、ほかの予定・タスクも無い平日</b>を出しています（'+esc(unDate(d.days[0]))+'〜'+esc(unDate(d.days[nd-1]))+'の平日'+nd+'日）。<br>'
-   +'最初の一歩は「指摘」でなく、上長が<b>「この日は何をしていたか」を確かめる</b>ことです。結果は、右の欄に書いてください。人の評価には直接使いません。<br>'
-   +'<span style="color:#8a5200">まだ分からないこと：</span>勤怠（KING OF TIME）との照合は、過去の日が取れないため、していません。休みの入れ忘れが含まれる可能性があります。装置の作業は工数が記録されないため、装置の担当は対象外にしています。</div>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:13px">'+fs.map(chip).join('')
-   +'<span style="color:#6e7773">対象 '+(cnt['対象']||0)+'日／参考 '+(cnt['参考']||0)+'日／対象外 '+((cnt['対象外（検査）']||0)+(cnt['対象外（装置）']||0))+'日　確認済み '+done+'件　取得 '+esc(String(d.at||'').slice(5,16).replace('T',' '))+'</span>'
-   +'<button onclick="renderUnexpTab(true)" style="margin-left:auto;border:1px solid #cfd6d3;background:#fff;border-radius:8px;padding:3px 10px;cursor:pointer">読み直す</button></div>';
-  const pk=Object.keys(per).sort((a,b)=>per[b].n-per[a].n);
-  if(pk.length)h+='<div style="margin:0 0 12px;font-size:13px"><b>対象の人ごと</b>（平日'+nd+'日のうち）：'+pk.map(n=>'<span style="display:inline-block;border:1px solid #e6c7b8;background:#fff;border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0">'+esc(n)+' <b>'+per[n].n+'日</b></span>').join('')+'</div>';
-  h+='<table style="width:100%;border-collapse:collapse;font-size:13px;background:#fff"><thead><tr style="background:#eef2ef;text-align:left"><th style="padding:6px 8px;white-space:nowrap">日付</th><th style="padding:6px 8px;white-space:nowrap">名前</th><th style="padding:6px 8px;white-space:nowrap">所属</th><th style="padding:6px 8px;white-space:nowrap">区分</th><th style="padding:6px 8px">ほかの材料</th><th style="padding:6px 8px;min-width:300px">確認（何をしていたか）</th></tr></thead><tbody>';
-  if(!show.length)h+='<tr><td colspan="6" style="padding:16px;color:#6e7773">この区分の日はありません。</td></tr>';
-  show.forEach(({r,i})=>{
-    const nt=d.notes[r.key];
-    const oth=(r.other||[]).join('・')+(r.unkOut?(r.other&&r.other.length?'・':'')+'外出（時間不明）':'')||'なし';
-    h+='<tr style="border-top:1px solid #e3e8e5;vertical-align:top"><td style="padding:6px 8px;white-space:nowrap">'+esc(unDate(r.date))+'</td><td style="padding:6px 8px;white-space:nowrap">'+esc(r.name)+'</td><td style="padding:6px 8px;white-space:nowrap">'+esc(r.org+(r.job?'・'+r.job:'')+(r.role&&r.role!=='一般'?'・'+r.role:''))+'</td><td style="padding:6px 8px">'+unBadge(r.cls)+'</td><td style="padding:6px 8px">'+esc(oth)+'</td>'
-     +'<td style="padding:6px 8px"><div style="display:flex;gap:6px"><input id="un-note-'+i+'" value="'+esc(nt?nt.text:'')+'" maxlength="300" placeholder="例：検査の応援／休み（勤怠で確認）" style="flex:1;min-width:0;border:1px solid #cfd6d3;border-radius:6px;padding:4px 8px;font-size:13px"><button id="un-save-'+i+'" onclick="unSave('+i+')" style="border:1px solid #41604f;background:#41604f;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px">保存</button></div>'
-     +(nt?'<div style="color:#6e7773;font-size:11px;margin-top:2px">'+esc(nt.by)+'　'+esc(String(nt.at).slice(5,16).replace('T',' ').replace('-','/'))+'</div>':'')+'</td></tr>';
-  });
-  h+='</tbody></table></div>';
-  box.innerHTML=h;
-}
 function renderKeieiMock(){
   const box=document.getElementById('keiei-pane-mock');if(!box)return;
   if(_keiei.loaded||_keiei.loading)return;
