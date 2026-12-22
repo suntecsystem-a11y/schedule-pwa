@@ -50,27 +50,37 @@ body.embed .side-head{display:none}
 .head-btn{border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
 #chList{flex:1;overflow-y:auto;padding:4px 0 8px}
 .sec{font-size:11px;color:var(--text2);letter-spacing:.08em;padding:12px 16px 4px}
-.ch{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer}
+.ch{display:flex;align-items:center;gap:8px;padding:6px 16px;cursor:pointer}
 .ch:hover{background:var(--surface-1)}
 .ch.on{background:var(--primary-light)}
 .ch .nm{flex:1;min-width:0}
-.ch .nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ch .nm small{display:block;color:var(--text2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .nm b{display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .nm small{display:block;color:var(--text2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch.unread .nm b{font-weight:700}
+.ch .hash{color:var(--text3);font-weight:400;margin-right:4px}
+.ch .lock,#chName .lock{color:var(--text2);margin-right:4px}
+.ch .lock svg.i{width:13px;height:13px;vertical-align:-2px}
+#chName .lock svg.i{width:15px;height:15px;vertical-align:-2px}
 .ch .mute{font-size:11px;color:var(--text3)}
 .badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--primary);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
 .ch.muted .badge{background:var(--text3)}
 .ch .badge.at,.ch.muted .badge.at{background:var(--red);margin-right:4px;padding:0 5px} /* まだ読んでいない自分あてのメンション（11/19） */
 /* お気に入り・まとまり・並べ替え（2026-11-19） */
-.list-tools{display:flex;gap:6px;justify-content:flex-end;padding:6px 10px 2px}
+.list-tools{display:flex;gap:6px;align-items:center;padding:6px 10px 2px}
+.list-tools .sp{flex:1}
+.list-tools .pill .badge{display:inline-flex;min-width:16px;height:16px;padding:0 5px;margin-left:6px;font-size:10px}
+.list-tools .badge.at{background:var(--red)}
 .list-tools .pill{font-size:12px;padding:3px 10px} /* 一覧を整理・まとまりを作る（2026-11-26 ボタンの形に） */
 .sec.grp{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
 .sec.grp .fold{display:inline-block;width:10px;transition:transform .15s}
 .sec.grp.closed .fold{transform:rotate(-90deg)}
 .sec.grp .sec-ed{margin-left:auto;display:flex;gap:2px}
 /* ドラッグでまとまりに入れる（2026-11-26。パソコンだけ） */
-.dropzone{display:none;margin:4px 10px;padding:8px 12px;border:1.5px dashed var(--border);border-radius:10px;font-size:12px;color:var(--text2);text-align:center}
-body.dragging-ch .dropzone{display:block}
+/* 入れる先は、ドラッグの間だけ一覧の上にかぶせて出す（どこまで送っても上に見える。一覧は動かさない。2026-12-23） */
+.drops{display:none;position:sticky;top:-4px;height:0;z-index:5}
+body.dragging-ch .drops{display:block}
+.drops-in{margin-top:-4px;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 4px 12px rgba(37,48,45,.12);max-height:180px;overflow-y:auto}
+.dropzone{padding:6px 10px;border:1.5px dashed var(--border);border-radius:8px;font-size:12px;color:var(--text2);background:var(--surface);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drop-on{outline:2px solid var(--primary);outline-offset:-2px;background:var(--primary-light)}
 .ch.drop-before{box-shadow:inset 0 2px 0 var(--primary)}
 .ch.dragging{opacity:.45}
@@ -96,7 +106,10 @@ body.dragging-ch .dropzone{display:block}
 .ch .ed{display:flex;gap:1px;align-items:center;flex-shrink:0}
 .ch .ed button.on{color:#C9A227}
 .ch .ed select{font:inherit;font-size:11px;max-width:88px;padding:2px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text2)}
-.ch.editing .mute{display:none}
+.ch.editing .mute,.ch.editing .badge,.ch.editing .nm small{display:none}
+.ch.editing{flex-wrap:wrap;row-gap:2px} /* 整理中は、名前の下にボタンを置く（横に並べると名前が読めなかった。2026-12-23） */
+.ch.editing .nm{flex:1 0 100%}
+.ch.editing .ed select{max-width:110px}
 .conn{font-size:11px;color:var(--text2);padding:8px 16px;border-top:1px solid var(--border)}
 .conn.off{color:var(--red)}
 
@@ -111,6 +124,9 @@ body.dragging-ch .dropzone{display:block}
 .more{text-align:center;color:var(--text3);font-size:12px;padding:6px}
 .day{text-align:center;margin:14px 0 8px}
 .day span{font-size:11px;color:var(--text2);background:var(--surface-1);border-radius:999px;padding:3px 10px}
+.new-rep{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 16px;background:var(--mention);border-bottom:1px solid var(--border);font-size:13px}
+.new-rep button{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:3px 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.replies.new{color:var(--red)}
 .unread-line{display:flex;align-items:center;gap:8px;color:var(--red);font-size:11px;margin:10px 0}
 .unread-line::before,.unread-line::after{content:'';flex:1;border-top:1px solid var(--red);opacity:.5}
 
@@ -217,6 +233,9 @@ a.file{text-decoration:none;color:inherit}
 .sec.grp .team-set{margin-left:auto;border:0;background:none;color:var(--text2);font-size:12px;padding:2px 6px;border-radius:6px;cursor:pointer}
 .sec.grp .team-set:hover{background:var(--surface-1);color:var(--text)}
 .sec.grp .badge{position:static}
+.fold-un{display:inline-flex;gap:4px;letter-spacing:0}
+.fold-un .badge{min-width:18px;height:18px;padding:0 5px}
+.fold-un .badge.at{background:var(--red)}
 .ch.in-team{padding-left:26px}
 #chName .team-of{color:var(--text2);font-weight:400;margin-right:4px}
 #teamBox .set-h,#setMove .set-h{font-weight:600;font-size:14px;margin-top:12px}
@@ -462,6 +481,9 @@ a.file{text-decoration:none;color:inherit}
   body.in-ch #side{display:none}
   body.in-ch #main{display:flex}
   #back{display:inline-block}
+  .ch{padding-top:8px;padding-bottom:8px}
+  .ch .nm b{font-size:15px}
+  .ch .nm small{font-size:12px}
   #thread,#panel{width:100%;border-left:0}
   #pinsBtn,#filesBtn,#muteBtn,#chTabs{display:none}
   #moreBtn{display:inline-block}
@@ -499,6 +521,7 @@ a.file{text-decoration:none;color:inherit}
 
   <section class="pane" id="main">
     <div class="pane-head"><button id="back" class="txt-btn" type="button">‹ 一覧</button><span class="t" id="chName"></span><button class="pill hidden" id="meetBtn" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>会議</button><button class="pill" id="pinsBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>ピン留め</button><button class="pill" id="filesBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>ファイル</button><span id="chTabs" class="ch-tabs"></span><button class="pill" id="muteBtn" type="button"></button><button class="pill" id="moreBtn" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>その他</button><button class="pill" id="setBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button></div>
+    <div class="new-rep hidden" id="newRep"></div>
     <div class="list" id="msgs"></div>
     <div class="composer" id="mainComposer"></div>
     <div class="ro-note hidden" id="roNote">HALO からの通知です。ここには書き込めません（リアクション・確認しましたは付けられます）</div>
@@ -759,6 +782,7 @@ const SESS_KEY = LITE ? 'halo_lite_sess' : 'sch_sess';
 const DRAFT_PREFIX = 'chat_draft_';
 const STAMP = '__stamp__';
 const EMOJIS = ['👍', '🙏', '😊', '😂', '😮', '😢', '🎉', '👏', '🔥', '❤️', '💡', '👀'];
+const ICON_LOCK = '<svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'; // 招いた人だけのチャンネル（2026-12-23）
 const ICON_BELL = '<svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'; // 通知を切るボタン（2026-11-23）
 const ICON = {
   reply: '<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
@@ -801,6 +825,16 @@ const I18N = {
     "チームの名前": "Tên đội",
     "入れるチーム": "Đội",
     "招いた人だけ": "Chỉ người được mời",
+    // 未読・新しい返信（2026-12-23）
+    "未読": "Chưa đọc",
+    "未読はありません": "Không có tin chưa đọc",
+    "すべて出す": "Hiện tất cả",
+    "新しい返信": "Trả lời mới",
+    "一覧から外す": "Ẩn khỏi danh sách",
+    "新しい {n}件": "{n} mới",
+    "{n}件": "{n}",
+    "ほか {n}": "và {n} khác",
+    "左の一覧から選んでください": "Hãy chọn từ danh sách bên trái",
     "チームに入れない": "Không cho vào đội",
     "チーム「{name}」に入れる": "Cho vào đội \"{name}\"",
     "チームの全員（チームに人を足すと、ここにも入ります）": "Tất cả thành viên đội (người được thêm vào đội cũng sẽ vào đây)",
@@ -1246,6 +1280,16 @@ const I18N = {
     "チームの名前": "टिमको नाम",
     "入れるチーム": "टिम",
     "招いた人だけ": "निम्तो दिइएका मात्र",
+    // 未読・新しい返信（2026-12-23）
+    "未読": "नपढेको",
+    "未読はありません": "नपढेको छैन",
+    "すべて出す": "सबै देखाउनुहोस्",
+    "新しい返信": "नयाँ जवाफ",
+    "一覧から外す": "सूचीबाट हटाउनुहोस्",
+    "新しい {n}件": "{n} नयाँ",
+    "{n}件": "{n}",
+    "ほか {n}": "अरू {n}",
+    "左の一覧から選んでください": "बायाँको सूचीबाट छान्नुहोस्",
     "チームに入れない": "टिममा नराख्ने",
     "チーム「{name}」に入れる": "टिम \"{name}\" मा राख्ने",
     "チームの全員（チームに人を足すと、ここにも入ります）": "टिमका सबै (टिममा थपिएका मानिस यहाँ पनि आउँछन्)",
@@ -1733,7 +1777,7 @@ const S = {
   forMe: [], // 自分あて（chatForMe の items。2026-11-20）
   taskOk: false, pendingDm: null, // HALO のタスクを使える人か・HALO 本体から頼まれた会話（読み込み前に来たとき）
   // HALO 本体のタブの中では、チャットのタブを開いているときだけ「見ている」（親が知らせる。2026-11-18）
-  active: !EMBED, sleeping: false, lastFocus: null, lastUnread: null,
+  active: !EMBED, sleeping: false, lastFocus: null, lastUnread: null, onlyUnread: null,
 };
 /** 今この画面を人が見ているか。見ていないときは既読にしない・スマホ通知を止めない */
 const isViewing = () => S.active && document.visibilityState === 'visible';
@@ -2008,7 +2052,7 @@ async function start() {
     const want = params.get('ch');
     if (S.pendingDm) { const x = S.pendingDm; S.pendingDm = null; openDmWith(x); }
     else if (want && S.channels.some((c) => c.id === want)) openChannel(want);
-    else if (window.innerWidth >= 700 && S.channels.length) openChannel(S.channels[0].id);
+    else openFirst();
   } catch (e) {
     $('chList').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
   }
@@ -2033,6 +2077,7 @@ $('loginForm').addEventListener('submit', async (ev) => {
  *   お気に入り・まとまりの中は自分で決めた順（「一覧を整理」で ↑↓）。ほかは新しい順。
  */
 function renderChannels() {
+  if (dragId) { dragLater = true; postUnread(); return; } // つかんでいる間に描き直すと、ドラッグが切れる。離したあとに描く（2026-12-23）
   S.channels.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
   const byId = new Map(S.channels.map((c) => [c.id, c]));
   const pr = S.prefs || { fav: [], cats: [] };
@@ -2053,14 +2098,14 @@ function renderChannels() {
   const ed = S.listEdit;
   const catOf = (id) => (pr.cats.find((x) => x.ids.includes(id)) || {}).id || '';
   const row = (c, where) => `
-    <div class="ch${c.id === S.cur ? ' on' : ''}${c.unread ? ' unread' : ''}${c.muted ? ' muted' : ''}${ed ? ' editing' : ''}${where === 'team' ? ' in-team' : ''}" data-id="${esc(c.id)}" data-where="${esc(where || 'none')}"${CAN_DRAG && !ed ? ' draggable="true"' : ''}>
-      <div class="nm"><b>${c.kind === 'dm' ? (() => { const o = (c.members || []).find((x) => x !== S.me) || S.me; return `<span class="avw">${avatarHtml(o)}${presDot(o)}</span>`; })() : ''}${c.kind === 'public' || c.kind === 'private' ? '# ' : ''}${esc(chTitle(c))}${c.dept ? `<span class="tag">${tr('部署')}</span>` : c.team ? (c.team.scope === 'invite' ? `<span class="tag">${tr('招いた人だけ')}</span>` : '') : c.kind === 'private' ? `<span class="tag">${tr('招待のみ')}</span>` : ''}</b><small>${esc(previewText(c.lastPreview))}</small></div>
-      ${c.muted ? '<span class="mute">通知オフ</span>' : ''}
+    <div class="ch${c.id === S.cur ? ' on' : ''}${c.unread ? ' unread' : ''}${c.muted ? ' muted' : ''}${ed ? ' editing' : ''}${where === 'team' ? ' in-team' : ''}" data-id="${esc(c.id)}" data-where="${esc(where || 'none')}"${CAN_DRAG && !ed && where !== 'unread' ? ' draggable="true"' : ''}>
+      <div class="nm" title="${esc(chLabel(c))}"><b>${c.kind === 'dm' ? (() => { const o = (c.members || []).find((x) => x !== S.me) || S.me; return `<span class="avw">${avatarHtml(o)}${presDot(o)}</span>`; })() : ''}${markOf(c)}${esc(chTitle(c))}${c.dept ? `<span class="tag">${tr('部署')}</span>` : ''}</b><small>${where === 'unread' && teamNameOf(c) ? `<span class="team-name">${esc(teamNameOf(c))}</span>・` : ''}${esc(previewText(c.lastPreview))}</small></div>
+      ${c.muted && where !== 'unread' ? '<span class="mute">通知オフ</span>' : ''}
       ${c.unread && (c.mentionSeq || 0) > (c.readSeq || 0) ? '<span class="badge at" title="自分あてのメンションがあります">＠</span>' : ''}
       ${c.unread ? `<span class="badge">${c.unread > 99 ? '99+' : c.unread}</span>` : ''}
       ${ed ? `<span class="ed">
         <button type="button" data-ed="fav" class="${pr.fav.includes(c.id) ? 'on' : ''}" title="お気に入り">${pr.fav.includes(c.id) ? '★' : '☆'}</button>
-        ${where ? `<button type="button" data-ed="up" title="上へ">↑</button><button type="button" data-ed="down" title="下へ">↓</button>` : ''}
+        ${where === 'fav' || String(where).startsWith('cat:') ? `<button type="button" data-ed="up" title="上へ">↑</button><button type="button" data-ed="down" title="下へ">↓</button>` : ''}
         <button type="button" data-ed="hide" title="一覧から外す（自分だけ。新しいメッセージが来たらまた出ます）">外す</button>
         ${pr.fav.includes(c.id) ? '' : `<select data-ed="cat" title="まとまりに入れる"><option value="">まとまり…</option>${pr.cats.map((x) => `<option value="${esc(x.id)}"${catOf(c.id) === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="+">＋新しいまとまり</option>${catOf(c.id) ? '<option value="-">まとまりから出す</option>' : ''}</select>`}
       </span>` : ''}
@@ -2075,24 +2120,35 @@ function renderChannels() {
     + teams.map((t) => {
       const list = rest.filter((c) => c.team && c.team.id === t.id).sort((a, b) => (b.team.general ? 1 : 0) - (a.team.general ? 1 : 0));
       const open = !(pr.closed || []).includes('team:' + t.id);
-      const un = list.reduce((a, c) => a + (c.muted ? 0 : (c.unread || 0)), 0);
-      return grp('team:' + t.id, `<span class="team-name">${esc(t.name)}</span>`, !open && un ? `<span class="badge">${un > 99 ? '99+' : un}</span>` : `（${list.length}）`, open,
+      return grp('team:' + t.id, `<span class="team-name">${esc(t.name)}</span>`, foldBadge(list, open) || `（${list.length}）`, open,
         `<button type="button" class="team-set" data-team-set="${esc(t.id)}" title="${esc(tr('チームの設定'))}">${esc(tr('設定'))}</button>`)
         + (open ? list.map((c) => row(c, 'team')).join('') : '');
     }).join('');
   const chs = rest.filter((c) => c.kind !== 'dm' && c.kind !== 'group' && !isHaloCh(c) && !inTeam(c));
   const dms = rest.filter((c) => c.kind === 'dm' || c.kind === 'group');
   const favOpen = !(pr.closed || []).includes('fav');
-  const tools = `<div class="list-tools">${ed ? '<button type="button" class="pill" data-ed="newcat">まとまりを作る</button>' : ''}<button type="button" class="pill${ed ? ' main' : ''}" data-ed="toggle">${ed ? '整理を終わる' : '一覧を整理'}</button></div>`;
+  // 「未読 n」：押すと、未読のチャンネルだけを出す（数はチャットのタブの数字と同じ。2026-12-23）
+  const unTotal = S.channels.reduce((n, c) => n + countedUnread(c), 0);
+  const unAny = S.channels.some(isUnreadCh);
+  const unBtn = !ed && (S.onlyUnread || unAny) ? `<button type="button" class="pill${S.onlyUnread ? ' main' : ''}" data-ed="unread">${S.onlyUnread ? esc(tr('すべて出す')) : esc(tr('未読')) + `<span class="badge${unTotal ? '' : ' at'}">${unTotal > 99 ? '99+' : unTotal || '＠'}</span>`}</button>` : '';
+  const tools = `<div class="list-tools">${unBtn}<span class="sp"></span>${ed ? '<button type="button" class="pill" data-ed="newcat">まとまりを作る</button>' : ''}<button type="button" class="pill${ed ? ' main' : ''}" data-ed="toggle">${ed ? '整理を終わる' : '一覧を整理'}</button></div>`;
+  if (S.onlyUnread && !ed) {
+    // 開いて読んだものは、この絞り込みをやめるまで残す（押したとたんに行が消えないように）
+    S.channels.filter(isUnreadCh).forEach((c) => S.onlyUnread.add(c.id));
+    const list = S.channels.filter((c) => S.onlyUnread.has(c.id));
+    $('chList').innerHTML = tools + (list.length ? list.map((c) => row(c, 'unread')).join('') : `<div class="empty">${esc(tr('未読はありません'))}</div>`);
+    postUnread(); setForMeBadge(); loadImgs();
+    return;
+  }
   const selfRow = `<div class="ch self${self && self.id === S.cur ? ' on' : ''}${self && self.unread ? ' unread' : ''}" data-id="${esc(self ? self.id : '__self__')}"><div class="nm"><b>${esc(tr('自分メモ'))}</b><small>${esc(self && self.lastPreview ? previewText(self.lastPreview) : tr('自分だけが見られるメモ'))}</small></div>${self && self.unread ? `<span class="badge">${self.unread}</span>` : ''}</div>`;
-  const drops = CAN_DRAG ? `<div class="dropzone" data-drop="newcat">${esc(tr('＋ 新しいまとまりを作って入れる'))}</div>`
-    + (favs.length ? '' : `<div class="dropzone" data-drop="fav">${esc(tr('★ お気に入りに入れる'))}</div>`)
-    + `<div class="dropzone" data-drop="hide">${esc(tr('一覧から外す（自分だけ）'))}</div>` : '';
+  const drops = CAN_DRAG ? `<div class="drops"><div class="drops-in"><div class="dropzone" data-drop="fav">${esc(tr('★ お気に入り'))}</div>`
+    + pr.cats.map((x) => `<div class="dropzone" data-drop="cat:${esc(x.id)}">${esc(x.name)}</div>`).join('')
+    + `<div class="dropzone" data-drop="newcat">${esc(tr('＋新しいまとまり'))}</div><div class="dropzone" data-drop="hide" title="${esc(tr('一覧から外す（自分だけ）'))}">${esc(tr('一覧から外す'))}</div></div></div>` : '';
   const hidHtml = ed && hiddenList.length ? `<div class="sec">${esc(tf('一覧から外したもの（{n}）', { n: hiddenList.length }))}</div>`
     + hiddenList.map((c) => `<div class="hid-row" data-id="${esc(c.id)}"><span>${esc(chLabel(c))}</span><button type="button" data-ed="unhide">${esc(tr('戻す'))}</button></div>`).join('') : '';
-  $('chList').innerHTML = tools + drops + selfRow
-    + (favs.length ? grp('fav', '★ お気に入り', '', favOpen) + (favOpen ? favs.map((c) => row(c, 'fav')).join('') : '') : '')
-    + cats.map(({ cat, list }) => grp('cat:' + cat.id, esc(cat.name), list.length ? `（${list.length}）` : '', cat.open,
+  $('chList').innerHTML = drops + tools + selfRow
+    + (favs.length ? grp('fav', '★ お気に入り', foldBadge(favs, favOpen), favOpen) + (favOpen ? favs.map((c) => row(c, 'fav')).join('') : '') : '')
+    + cats.map(({ cat, list }) => grp('cat:' + cat.id, esc(cat.name), foldBadge(list, cat.open) || (list.length ? `（${list.length}）` : ''), cat.open,
       ed ? `<span class="sec-ed"><button type="button" data-ed="catname" data-cat="${esc(cat.id)}" title="名前を変える">✎</button><button type="button" data-ed="catdel" data-cat="${esc(cat.id)}" title="まとまりを消す">×</button></span>` : '')
       + (cat.open ? list.map((c) => row(c, 'cat:' + cat.id)).join('') : '')).join('')
     + teamHtml
@@ -2104,6 +2160,29 @@ function renderChannels() {
   postUnread();
   setForMeBadge();
   loadImgs();
+}
+/** 名前の前の印：招いた人だけのチャンネルは鍵、ほかは #（2026-12-23） */
+const isLocked = (c) => !!c && !c.dept && (c.team ? c.team.scope === 'invite' : c.kind === 'private');
+const lockHtml = () => `<span class="lock" role="img" aria-label="${esc(tr('招いた人だけ'))}" title="${esc(tr('招いた人だけ'))}">${ICON_LOCK}</span>`;
+const markOf = (c) => (isLocked(c) ? lockHtml() : c.kind === 'public' || c.kind === 'private' ? '<span class="hash">#</span>' : '');
+// 未読の数え方：通知を切ったチャンネル・一覧から外したチャンネルは数に入れない。切っていても、自分あてのメンションがあれば「未読」の一覧には出す
+const teamNameOf = (c) => { const t = c.team && (S.teams || []).find((x) => x.id === c.team.id); return t ? t.name : ''; };
+const hasNewMention = (c) => !!c.unread && (c.mentionSeq || 0) > (c.readSeq || 0);
+const countedUnread = (c) => (c.muted || isHiddenCh(c) ? 0 : Math.max(0, c.unread || 0));
+const isUnreadCh = (c) => countedUnread(c) > 0 || (hasNewMention(c) && !isHiddenCh(c));
+/** たたんだ見出しに、中の未読の数を出す（前はチームだけだった） */
+function foldBadge(list, open) {
+  if (open) return '';
+  const n = list.reduce((a, c) => a + countedUnread(c), 0);
+  const h = (list.some(hasNewMention) ? '<span class="badge at">＠</span>' : '') + (n ? `<span class="badge">${n > 99 ? '99+' : n}</span>` : '');
+  return h && `<span class="fold-un">${h}</span>`;
+}
+/** はじめに開くチャンネル：未読の無いものから選ぶ（開いただけで既読になり、どこに来たのか分からなくなるため。2026-12-23） */
+function openFirst() {
+  if (window.innerWidth < 700 || !S.channels.length) return;
+  const c = S.channels.find((x) => !x.unread && !isHiddenCh(x));
+  if (c) openChannel(c.id);
+  else $('msgs').innerHTML = `<div class="empty">${esc(tr('左の一覧から選んでください'))}</div>`;
 }
 /** 並べ方を残す（続けて押しても1回にまとめる） */
 let prefsTimer = null;
@@ -2153,7 +2232,36 @@ function dropTarget(e) {
   if (w === 'fav' || (w || '').startsWith('cat:')) return { el, to: w, before: el.dataset.id };
   return { el, to: 'none' };
 }
-let dragId = null;
+let dragId = null, dragLater = false, dragSpeed = 0, dragRaf = 0, dragAt = 0;
+/** つかんだまま一覧の上・下の端に寄せると、一覧が動く（端に近いほど速い。2026-12-23） */
+function dragScroll(e) {
+  const box = $('chList'), r = box.getBoundingClientRect(), EDGE = 56;
+  dragSpeed = 0;
+  if (e.clientX >= r.left && e.clientX <= r.right && !(e.target.closest && e.target.closest('.dropzone'))) {
+    const over = box.querySelector('.drops-in');
+    const top = r.top + (over ? over.offsetHeight : 0);
+    if (e.clientY < top + EDGE) dragSpeed = -Math.min(1, (top + EDGE - e.clientY) / EDGE);
+    else if (e.clientY > r.bottom - EDGE) dragSpeed = Math.min(1, (e.clientY - r.bottom + EDGE) / EDGE);
+  }
+  if (dragSpeed && !dragRaf) dragRaf = requestAnimationFrame(dragStep);
+}
+function dragStep(now) {
+  dragRaf = 0;
+  if (!dragId || !dragSpeed) { dragAt = 0; return; }
+  const dt = dragAt ? Math.min(now - dragAt, 200) : 16;
+  dragAt = now;
+  $('chList').scrollTop += dragSpeed * 0.9 * dt; // いちばん速くて1秒に900px
+  dragRaf = requestAnimationFrame(dragStep);
+}
+function dragDone() {
+  dragId = null; dragSpeed = 0;
+  clearDropMarks();
+  document.body.classList.remove('dragging-ch');
+  document.querySelectorAll('#chList .dragging').forEach((x) => x.classList.remove('dragging'));
+  if (dragLater) { dragLater = false; renderChannels(); }
+}
+document.addEventListener('dragover', (e) => { if (dragId) dragScroll(e); });
+document.addEventListener('dragleave', (e) => { if (dragId && !e.relatedTarget) dragSpeed = 0; });
 const clearDropMarks = () => document.querySelectorAll('#chList .drop-on, #chList .drop-before').forEach((x) => x.classList.remove('drop-on', 'drop-before'));
 $('chList').addEventListener('dragstart', (e) => {
   const row = e.target.closest('.ch[draggable="true"]');
@@ -2178,12 +2286,10 @@ $('chList').addEventListener('drop', (e) => {
   const t = dropTarget(e);
   e.preventDefault();
   const id = dragId;
-  dragId = null;
-  clearDropMarks();
-  document.body.classList.remove('dragging-ch');
+  dragDone();
   if (t && t.before !== id) moveCh(id, t.to, t.before);
 });
-$('chList').addEventListener('dragend', () => { dragId = null; clearDropMarks(); document.body.classList.remove('dragging-ch'); document.querySelectorAll('#chList .dragging').forEach((x) => x.classList.remove('dragging')); });
+$('chList').addEventListener('dragend', dragDone);
 function addCat() {
   const name = prompt('まとまりの名前（20文字まで）');
   if (!name || !name.trim()) return null;
@@ -2204,6 +2310,7 @@ $('chList').addEventListener('click', (e) => {
     const a = edEl.dataset.ed, pr = S.prefs;
     const id = edEl.closest('.ch')?.dataset.id;
     if (a === 'toggle') { S.listEdit = !S.listEdit; renderChannels(); }
+    else if (a === 'unread') { S.onlyUnread = S.onlyUnread ? null : new Set(); $('chList').scrollTop = 0; renderChannels(); }
     else if (a === 'newcat') { if (addCat()) savePrefsSoon(); }
     else if (a === 'hide' && id) hideCh(id);
     else if (a === 'unhide') { const hid = edEl.closest('.hid-row')?.dataset.id; if (hid) { delete S.prefs.hidden[hid]; savePrefsSoon(); } }
@@ -2282,12 +2389,14 @@ async function openChannel(id) {
   renderChannels();
   sendFocus();
   $('msgs').innerHTML = '<div class="more">読み込んでいます…</div>';
+  renderNewRep();
   setComposer('main', { text: loadDraft(id) });
   S.firstUnreadSeq = ch && ch.unread ? (ch.readSeq || 0) + 1 : null;
   if (S.panel && !['saved', 'later', 'forme'].includes(S.panel.kind) && S.panel.channelId !== id) openPanel(S.panel.kind); // ピン留め・ファイルを開いていたら、新しいチャンネルの分に
   try {
-    const r = await api('chatHistory', { channelId: id });
+    const r = await api('chatHistory', { channelId: id, since: ch && ch.unread ? ch.readSeq || undefined : undefined });
     if (S.cur !== id) return;
+    (r.newReplies || []).forEach((x) => noteReply(id, x));
     S.msgs = r.msgs;
     S.hasMore = r.hasMore;
     renderMsgs('unread');
@@ -2303,7 +2412,7 @@ function setChHeader(ch) {
   if (ch && ch.kind === 'group') sub = tf('{n}人', { n: (ch.members || []).length });
   else if (ch && ch.kind === 'dm') sub = presText((ch.members || []).find((x) => x !== S.me) || '');
   const tm = ch && ch.team ? (S.teams || []).find((t) => t.id === ch.team.id) : null; // チームのチャンネルは「チーム名 ›」を前に（2026-12-18）
-  $('chName').innerHTML = (tm ? `<span class="team-of">${esc(tm.name)} ›</span>` : '') + esc(chTitle(ch)) + (sub ? `<span class="sub">${esc(sub)}</span>` : '');
+  $('chName').innerHTML = (tm ? `<span class="team-of">${esc(tm.name)} ›</span>` : '') + (isLocked(ch) ? lockHtml() : '') + esc(chTitle(ch)) + (sub ? `<span class="sub">${esc(sub)}</span>` : '');
   // 会議（2026-12-16、段階 B-2）：人が書けるチャンネル・会話だけ。HALO Lite には出さない（Worker も断る）
   $('meetBtn').classList.toggle('hidden', !ch || LITE || isHaloCh(ch));
   // チャンネルの上のタブ（リンク）（2026-12-17）：SharePoint を新しいタブで開く
@@ -2385,7 +2494,7 @@ function msgHtml(m, prev, where) {
   const mine = m.empId === S.me;
   const halo = m.kind === 'halo';
   const day = !prev || ymd(prev.createdAt) !== ymd(m.createdAt) ? `<div class="day"><span>${ymd(m.createdAt)}</span></div>` : '';
-  const unread = where === 'main' && S.firstUnreadSeq && m.seq === firstUnreadShown() ? '<div class="unread-line">ここから未読</div>' : '';
+  const unread = (where === 'main' ? S.firstUnreadSeq && m.seq === firstUnreadShown() : where === 'thread' && S.thread && S.thread.newFrom && m.seq === S.thread.newFrom) ? '<div class="unread-line">ここから未読</div>' : '';
   const sameWho = prev && prev.empId === m.empId && !day && !unread && m.createdAt - prev.createdAt < 5 * 60 * 1000;
   const mentioned = !mine && (m.mentions || []).some((id) => id === S.me || id === 'all');
   const ack = !!(m.meta && m.meta.ack) && !m.deleted; // 確認してほしい（2026-11-19）
@@ -2398,7 +2507,7 @@ function msgHtml(m, prev, where) {
     ...emo.map((r) => `<button class="chip${r.empIds.includes(S.me) ? ' on' : ''}" data-act="toggle" data-emoji="${esc(r.emoji)}" title="${esc(r.empIds.map(nameOf).join('、'))}">${/^:s_[0-9a-f-]{36}:$/.test(r.emoji) ? stampHtml(r.emoji.slice(1, -1), false) : esc(r.emoji)} ${r.empIds.length}</button>`),
     ...(stamps ? [`<button class="chip stamp${stamps.empIds.includes(S.me) ? ' on' : ''}" data-act="stamp" title="押すと付ける／外す">${esc(tf('確認しました：{names}', { names: stamps.empIds.map(nameOf).join('、') }))}</button>`] : []),
   ].join('');
-  const replies = where === 'main' && m.replyCount ? `<button class="replies" data-act="thread">${esc(tf('返信 {n}件', { n: m.replyCount }))}${m.lastReplyAt ? '・' + hm(m.lastReplyAt) : ''}</button>` : '';
+  const replies = where === 'main' && m.replyCount ? `<button class="replies${newRepOf(m.seq) ? ' new' : ''}" data-act="thread">${esc(tf('返信 {n}件', { n: m.replyCount }))}${newRepOf(m.seq) ? '（' + esc(tf('新しい {n}件', { n: newRepOf(m.seq).size })) + '）' : ''}${m.lastReplyAt ? '・' + hm(m.lastReplyAt) : ''}</button>` : '';
   // 確認してほしい：まだの人には「確認しました」のボタン、送った人には「確認状況」
   let ackRow = '';
   if (ack && m.seq) {
@@ -2894,7 +3003,33 @@ function firstUnreadShown() {
   return m ? m.seq : null;
 }
 
+// ---------- まだ開いていない返信（2026-12-23） ----------
+// 返信はチャンネルの一覧に出ないので、未読の数だけ増えて、開いてもどこが新しいのか分からなかった。
+// チャンネルの上に「新しい返信」を出し、押すとそのスレッドの、新しいところから開く
+const NEWREP = new Map(); // channelId → Map(元の番号 → 新しい返信の番号の Set)
+function noteReply(channelId, x) {
+  if (!x || !x.parentSeq || !x.seq || x.empId === S.me) return;
+  if (S.thread && S.thread.channelId === channelId && S.thread.parent.seq === x.parentSeq) return; // いま開いているスレッド
+  if (!NEWREP.has(channelId)) NEWREP.set(channelId, new Map());
+  const m = NEWREP.get(channelId);
+  if (!m.has(x.parentSeq)) m.set(x.parentSeq, new Set());
+  m.get(x.parentSeq).add(x.seq);
+}
+const newRepOf = (seq) => { const m = NEWREP.get(S.cur); return m && m.get(seq); };
+function renderNewRep() {
+  const m = NEWREP.get(S.cur), box = $('newRep');
+  const list = m ? [...m].sort((a, b) => Math.max(...b[1]) - Math.max(...a[1])) : [];
+  box.classList.toggle('hidden', !list.length);
+  box.innerHTML = list.length ? `<span>${esc(tr('新しい返信'))}</span>` + list.slice(0, 3).map(([seq, set]) => {
+    const p = S.msgs.find((x) => x.seq === seq);
+    const t = p && !p.deleted ? msgPreview(p).replace(/\s+/g, ' ').slice(0, 16) : '';
+    return `<button type="button" data-seq="${seq}">${esc(tf('{n}件', { n: set.size }))}${t ? '：' + esc(t) : ''}</button>`;
+  }).join('') + (list.length > 3 ? `<span>${esc(tf('ほか {n}', { n: list.length - 3 }))}</span>` : '') : '';
+}
+$('newRep').addEventListener('click', (e) => { const b = e.target.closest('button[data-seq]'); if (b) openThread(Number(b.dataset.seq)); });
+
 function renderMsgs(scroll) {
+  renderNewRep();
   const box = $('msgs');
   const oldH = box.scrollHeight, oldTop = box.scrollTop;
   const head = S.hasMore ? '<div class="more">上へ戻るとさらに読みます</div>' : '';
@@ -3841,9 +3976,16 @@ async function openThread(parentSeq) {
   try {
     const r = await api('chatThread', { channelId: id, parentSeq });
     if (S.cur !== id) return;
-    S.thread = { channelId: id, parent: r.parent };
+    const fresh = newRepOf(r.parent.seq);
+    S.thread = { channelId: id, parent: r.parent, newFrom: fresh ? Math.min(...fresh) : null };
     S.threadMsgs = r.replies;
     renderThread(true);
+    if (fresh) {
+      NEWREP.get(id).delete(r.parent.seq);
+      const line = $('threadMsgs').querySelector('.unread-line');
+      if (line) $('threadMsgs').scrollTop = Math.max(0, line.offsetTop - $('threadMsgs').offsetTop - 60);
+      renderMsgs('keep');
+    }
   } catch (e) { $('threadMsgs').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 function closeThread() { S.thread = null; S.threadMsgs = []; $('thread').classList.add('hidden'); }
@@ -3874,7 +4016,8 @@ function addMsg(channelId, msg) {
       upsert(S.threadMsgs, msg);
       renderThread(stick);
     }
-    // 返信はチャンネルの一覧には出さない（元のメッセージの「返信 n件」で分かる）。読んだ印は進める
+    else { noteReply(channelId, msg); if (channelId === S.cur) renderMsgs('keep'); }
+    // 返信はチャンネルの一覧には出さない（元のメッセージの「返信 n件」と、上の「新しい返信」で分かる）。読んだ印は進める
     if (channelId === S.cur && isViewing()) markRead(msg.seq);
   } else if (channelId === S.cur) {
     const stick = nearBottom() || msg.empId === S.me;
@@ -3953,13 +4096,13 @@ window.addEventListener('message', (e) => {
       S.firstUnreadSeq = ch.unread ? (ch.readSeq || 0) + 1 : null;
       renderMsgs('unread');
       markRead();
-    } else if (!S.cur && window.innerWidth >= 700 && S.channels.length) openChannel(S.channels[0].id);
+    } else if (!S.cur) openFirst();
   }
   onViewChange();
 });
 /** 未読の合計（通知を切ったチャンネルは数えない）を HALO のタブの数字・ページの題名に出す */
 function postUnread() {
-  const n = S.channels.reduce((a, c) => a + (c.muted ? 0 : Math.max(0, c.unread || 0)), 0);
+  const n = S.channels.reduce((a, c) => a + countedUnread(c), 0);
   if (n === S.lastUnread) return;
   S.lastUnread = n;
   if (EMBED) { try { window.parent.postMessage({ haloChat: 'unread', n }, location.origin); } catch {} }
