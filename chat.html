@@ -3369,7 +3369,7 @@ async function loadShape(data) {
 function renderShape() {
   const chans = tmChannels().filter((c) => !c.team);
   $('mgList').innerHTML = `<div class="tm-sum">${esc(tf('チーム {t}・チャンネル {c}・人 {p}', { t: TM.teams.length, c: TM.teams.reduce((a, t) => a + t.channels.length, 0), p: TM.people.length }))}<br>`
-    + `${esc(tr('メンバーと持ち主は Teams と同じにします。まだチャットを使えない人は入りません（使えるようになってから同じファイルでもう一度作ると、足りない人だけ入ります）。'))}</div>`
+    + `${esc(tr('メンバーと持ち主は Teams と同じにします。まだチャットを使えない人も入れておきます（その人にはチャットのタブも通知も出ません。使えるようになった日に、未読なしで始まります）。'))}</div>`
     + TM.teams.map((t, i) => `<div class="tm-team"><label class="opt"><input type="checkbox" data-tt="${i}"${t.on ? ' checked' : ''}><b>${esc(t.name)}</b><span class="mg-note">${esc(tf('{n}人', { n: t.members.length }))}${t.made ? '・' + esc(tr('作成済み（足りない人・チャンネルだけ足します）')) : ''}</span></label>`
       + (t.dup ? `<div class="mg-note warn">${esc(tr('同じ名前のチームがもうあります。このまま作ると2つになります'))}</div>` : '')
       + (t.state ? `<div class="mg-note${t.bad ? ' warn' : ''}">${esc(t.state)}</div>` : '')
@@ -3394,7 +3394,7 @@ async function goShape() {
       people = {}; // 結び付けは1回送れば残る
       t.made = true; t.on = false; t.channels.forEach((c) => { if (c.use !== 'skip') c.made = true; });
       t.state = tf('できました：人 {p}・チャンネル {c}', { p: r.people, c: r.channels + r.joined })
-        + (r.unmatched ? tf('・HALO の人なし {n}人', { n: r.unmatched }) : '') + (r.notYet ? tf('・まだチャットを使えない {n}人', { n: r.notYet }) : '');
+        + (r.unmatched ? tf('・HALO の人なし {n}人', { n: r.unmatched }) : '') + (r.notYet ? tf('・そのうち、まだチャットを使えない人 {n}人（使えるようになるまで何も届きません）', { n: r.notYet }) : '');
     } catch (e) { bad++; t.bad = true; t.state = e.message; }
   }
   await reloadChannels(true);
@@ -3423,10 +3423,10 @@ async function loadMsgs(datas) {
   for (const f of files) { const l = links[f.key]; if (l && ok.has(l.channelId)) f.target = l.channelId; if (!f.msgs.length) { f.done = true; f.state = tr('入れる投稿がありません'); } }
   files.sort((a, b) => a.team.localeCompare(b.team, 'ja') || b.msgs.length - a.msgs.length);
   TM = { mode: 'msgs', people, files, today };
-  renderMsgs();
+  renderTmFiles();
 }
 const tmTodo = () => TM.files.filter((f) => !f.done && f.target);
-function renderMsgs() {
+function renderTmFiles() {
   const chans = tmChannels();
   const total = TM.files.reduce((a, f) => a + f.msgs.length, 0), old = TM.files.reduce((a, f) => a + f.old, 0), images = TM.files.reduce((a, f) => a + f.images, 0);
   const left = TM.today ? Math.max(0, TM.today.max - TM.today.used) : Infinity;
@@ -3458,7 +3458,7 @@ async function goMsgs() {
     try {
       await api('chatTeamsImport', { r: { ...base, step: 'begin', people: Object.fromEntries(ids.map((id) => [id, people[id] || ''])), range: { from: f.from, to: f.to, total: f.msgs.length }, teamsChannel: f.channel } });
       for (let i = 0; i < f.msgs.length; i += TEAMS_BATCH) {
-        f.state = tf('取り込んでいます…（{i}/{all}）', { i: Math.min(i + TEAMS_BATCH, f.msgs.length), all: f.msgs.length }); renderMsgs();
+        f.state = tf('取り込んでいます…（{i}/{all}）', { i: Math.min(i + TEAMS_BATCH, f.msgs.length), all: f.msgs.length }); renderTmFiles();
         const r = await api('chatTeamsImport', { r: { ...base, step: 'msgs', msgs: f.msgs.slice(i, i + TEAMS_BATCH)
           .map((m) => ({ id: m.id, replyTo: m.replyTo || null, at: m.at, from: m.from, text: m.text || '', links: m.links || [], fromName: names[m.from] || '' })) } });
         added += r.added; dup += r.dup; skipped += r.skipped + r.old;
@@ -3475,7 +3475,7 @@ async function goMsgs() {
   await reloadChannels(true);
   const cur = todo.find((f) => f.target === S.cur);
   if (cur) openChannel(S.cur);
-  renderMsgs();
+  renderTmFiles();
   if (bad && !$('mgErr').textContent) $('mgErr').textContent = tf('{n}つは途中で止まりました。もう一度押すと、入っていない分から続けます', { n: bad });
   if (!bad) toast(tr('取り込みが終わりました。書き出したファイルは消してください'));
 }
@@ -3486,7 +3486,7 @@ $('mgList').addEventListener('change', (e) => {
   if (d.tm != null) { const p = TM.people[Number(d.tm)]; if (p) p.empId = el.value; }
   else if (d.tt != null) { TM.teams[Number(d.tt)].on = el.checked; renderShape(); }
   else if (d.tc != null) { const [i, k] = d.tc.split(':').map(Number); TM.teams[i].channels[k].use = el.value; }
-  else if (d.tf != null) { TM.files[Number(d.tf)].target = el.value; renderMsgs(); }
+  else if (d.tf != null) { TM.files[Number(d.tf)].target = el.value; renderTmFiles(); }
 });
 $('tmGo').addEventListener('click', async () => {
   if (!TM || tmBusy) return;
@@ -4414,7 +4414,7 @@ function renderTeamSet() {
   const owners = r.members.filter((m) => m.role === 'owner').map((m) => fullNameOf(m.empId)).join('、');
   $('tbNote').textContent = tf('持ち主：{names}。名前・メンバーを変えられるのは、持ち主と管理者です。', { names: owners });
   $('tbBody').innerHTML = `<div class="set-h">${esc(tf('メンバー（{n}人）', { n: r.members.length }))}</div>`
-    + r.members.map((m) => `<div class="row"><span>${esc(fullNameOf(m.empId))} <small>${esc(S.users[m.empId]?.dept || '')}${m.role === 'owner' ? esc(tr('・持ち主')) : ''}</small></span>`
+    + r.members.map((m) => `<div class="row"><span>${esc(fullNameOf(m.empId))} <small>${esc(S.users[m.empId]?.dept || '')}${m.role === 'owner' ? esc(tr('・持ち主')) : ''}${canChat(m.empId) ? '' : esc(tr('・まだ使えません'))}</small></span>`
       + (ed && m.empId !== S.me ? `<button type="button" class="btn" data-own="${esc(m.empId)}" data-on="${m.role === 'owner' ? '' : '1'}">${esc(tr(m.role === 'owner' ? '持ち主から外す' : '持ち主にする'))}</button><button type="button" class="btn" data-rm="${esc(m.empId)}">${esc(tr('外す'))}</button>` : '') + '</div>').join('')
     + `<div class="set-h">${esc(tf('チャンネル（{n}）', { n: r.channels.length }))}</div>`
     + r.channels.map((c) => `<div class="row"><span># ${esc(c.name)} <small>${esc(tr(c.scope === 'all' ? 'チームの全員' : 'チームの中の招いた人だけ'))}${c.scope === 'invite' ? esc(tf('（{n}人）', { n: c.count })) : ''}${c.archived ? esc(tr('・しまってある')) : ''}</small></span>${c.joined && !c.archived ? `<button type="button" class="btn" data-open="${esc(c.id)}">${esc(tr('開く'))}</button>` : ''}</div>`).join('');
@@ -4576,7 +4576,7 @@ async function openSettings() {
         + (r.feed.removed.length ? tf('外した人：{names}（足すと戻ります）。', { names: names(r.feed.removed) }) : '')
         + (r.feed.added.length ? tf('足した人：{names}。', { names: names(r.feed.added) }) : '');
     }
-    $('setMembers').innerHTML = r.members.map((m) => `<div><span>${esc(fullNameOf(m.empId))} <small>${esc(S.users[m.empId]?.dept || '')}${m.role === 'owner' ? tr('・作った人') : ''}</small></span>${canMembers && m.empId !== S.me ? `<button type="button" data-rm="${esc(m.empId)}">外す</button>` : ''}</div>`).join('');
+    $('setMembers').innerHTML = r.members.map((m) => `<div><span>${esc(fullNameOf(m.empId))} <small>${esc(S.users[m.empId]?.dept || '')}${m.role === 'owner' ? tr('・作った人') : ''}${canChat(m.empId) ? '' : esc(tr('・まだ使えません'))}</small></span>${canMembers && m.empId !== S.me ? `<button type="button" data-rm="${esc(m.empId)}">外す</button>` : ''}</div>`).join('');
   } catch (e) { $('setErr').textContent = e.message; }
 }
 /** 今ある「招待のみ」のチャンネルをチームに移す（2026-12-18。作った人・持ち主・管理者。メンバーが全員そのチームにいるときだけ） */
