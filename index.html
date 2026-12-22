@@ -248,7 +248,7 @@ input,select{font-family:inherit;outline:none}
   .sidebar-btn{position:relative;flex-direction:column;justify-content:center;gap:3px;padding:8px 2px;min-height:56px}
   .sidebar-icon{font-size:1.3em;width:auto}
   .sidebar-short{display:block;max-width:100%;font-size:0.72em;line-height:1.2;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-  #notice-badge-side,#chat-badge-side{position:absolute;top:4px;right:8px}
+  #notice-badge-side,#chat-badge-side,#task-badge-side{position:absolute;top:4px;right:8px}
 }
 
 /* スマホ(600px未満)：下部ナビ＋その他シート */
@@ -737,6 +737,7 @@ body[data-tab="chat"] .fab{display:none!important}
 .tk-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--border);font-size:.8em}
 .tk-bar select,.tk-btn{font-size:1em;border:1px solid #cfd6e0;background:#fff;border-radius:6px;padding:5px 9px;color:var(--text);cursor:pointer}
 .tk-bar label{display:flex;align-items:center;gap:5px;color:var(--text2)}
+.tk-ud{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e53935;margin-right:5px;flex:none;vertical-align:middle}
 .tk-sp{flex:1}
 .tk-grp{display:inline-flex}
 .tk-grp button{border:1px solid #cfd6e0;background:#fff;color:var(--text);padding:5px 11px;font-size:1em;margin-left:-1px;cursor:pointer;border-radius:0}
@@ -1173,7 +1174,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
     <button class="sidebar-btn" data-tab="devices" data-tip="端末" style="display:none" onclick="switchTab('devices',this)"><span class="sidebar-icon">📱</span><span class="sidebar-label">端末</span><span class="sidebar-short">端末</span></button>
     <button class="sidebar-btn" data-tab="cars" data-tip="車予約" onclick="switchTab('cars',this)" disabled style="display:none;opacity:0.4;cursor:not-allowed"><span class="sidebar-icon">🚗</span><span class="sidebar-label">車予約 <span style="font-size:0.72em">（準備中）</span></span><span class="sidebar-short">車</span></button>
     <button class="sidebar-btn" data-tab="inquiry" data-tip="問い合わせ" disabled style="opacity:0.4;cursor:not-allowed"><span class="sidebar-icon">💬</span><span class="sidebar-label">問い合わせ <span style="font-size:0.72em">（準備中）</span></span><span class="sidebar-short">問い合わせ</span></button>
-    <button class="sidebar-btn" data-tab="tasks" data-tip="タスク" onclick="switchTab('tasks',this)"><span class="sidebar-icon">✅</span><span class="sidebar-label">タスク</span><span class="sidebar-short">タスク</span></button>
+    <button class="sidebar-btn" data-tab="tasks" data-tip="タスク" onclick="switchTab('tasks',this)"><span class="sidebar-icon">✅</span><span class="sidebar-label">タスク</span><span class="sidebar-short">タスク</span><span id="task-badge-side" style="display:none;background:#e53935;color:white;font-size:0.68em;font-weight:700;min-width:16px;height:16px;border-radius:8px;padding:0 4px;line-height:16px;text-align:center;margin-left:auto"></span></button>
     <button class="sidebar-btn" data-tab="keiei" data-tip="経営" id="keiei-sidebar-btn" onclick="switchTab('keiei',this)" style="display:none"><span class="sidebar-icon">📊</span><span class="sidebar-label">経営</span><span class="sidebar-short">経営</span></button>
     <button class="sidebar-btn" data-tab="devstatus" data-tip="開発管理" id="devstatus-sidebar-btn" onclick="switchTab('devstatus',this)" style="display:none"><span class="sidebar-icon">🛠</span><span class="sidebar-label">開発管理</span><span class="sidebar-short">開発</span></button>
     <button class="sidebar-btn" data-tab="elearning" data-tip="eラーニング" id="elearning-sidebar-btn" onclick="switchTab('elearning',this)" style="display:none"><span class="sidebar-icon">📚</span><span class="sidebar-label">eラーニング</span><span class="sidebar-short">eラーニング</span></button>
@@ -1209,7 +1210,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
     <button class="tab-btn" data-tab="devices" style="display:none" onclick="switchTab('devices',this)">📱 端末</button>
     <button class="tab-btn" data-tab="cars" onclick="switchTab('cars',this)" disabled style="display:none;opacity:0.4;cursor:not-allowed">🚗 車</button>
     <button class="tab-btn" data-tab="inquiry" disabled style="opacity:0.4;cursor:not-allowed">💬 問い合わせ</button>
-    <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks',this)">✅ タスク</button>
+    <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks',this)">✅ タスク<span id="task-badge-tab" style="display:none;background:#e53935;color:white;font-size:0.68em;font-weight:700;min-width:16px;height:16px;border-radius:8px;padding:0 4px;line-height:16px;text-align:center;margin-left:4px;vertical-align:middle"></span></button>
     <button class="tab-btn" data-tab="elearning" id="elearning-tab-btn" onclick="switchTab('elearning',this)" style="display:none">📚 eラーニング</button>
     <button class="tab-btn" data-tab="settings" onclick="switchTab('settings',this)">🔧 設定</button>
     <!-- 管理者のみ表示 -->
@@ -3538,6 +3539,7 @@ const BOTTOM_TABS=['home','calendar','team','chat'];
 const MORE_TABS=['apply','mypage','rooms','inquiry','tasks','elearning','settings','devstatus','keiei','admin'];
 let _currentTab='home';
 let _moreNotifCount=0;
+let _tkUnread=new Set(); // まだ開いていないタスクの番号（2026-12-23）
 function _applyNavLabels(){
   document.querySelectorAll('.sidebar-btn[data-tab="tasks"],.tab-btn[data-tab="tasks"]').forEach(b=>{const ok=tkAllowed();b.disabled=!ok;b.style.opacity=ok?'':'0.4';b.style.cursor=ok?'':'not-allowed';});
   document.querySelectorAll('.sidebar-btn[data-tab="cars"],.tab-btn[data-tab="cars"]').forEach(b=>{const ok=carAllowed();b.disabled=!ok;b.style.opacity=ok?'':'0.4';b.style.cursor=ok?'':'not-allowed';});
@@ -3577,7 +3579,8 @@ function renderBottomNav(){
   grid.innerHTML=MORE_TABS.filter(_canSeeNavTab).map(tab=>{
     const m=NAV_META[tab];
     if(m.prep)return '<button class="more-tile" disabled><span class="mt-icon">'+m.e+'</span>'+t(m.k)+'<span class="mt-prep">'+t('nav.preparing')+'</span></button>';
-    const badge=(tab==='mypage'&&_moreNotifCount)?'<span class="bn-badge">'+_moreNotifCount+'</span>':'';
+    const n=tab==='mypage'?_moreNotifCount:(tab==='tasks'?_tkUnread.size:0);
+    const badge=n?'<span class="bn-badge">'+n+'</span>':'';
     return '<button class="more-tile'+(tab===_currentTab?' active':'')+'" onclick="switchTab(\''+tab+'\')"><span class="mt-icon">'+m.e+'</span>'+t(m.k)+badge+'</button>';
   }).join('');
 }
@@ -4211,6 +4214,7 @@ function showApp(opts){
   document.getElementById('elearning-sidebar-btn').style.display = canSeeElearning ? 'flex' : 'none';
   _applyNavLabels();
   if(typeof tkFetchAccess==='function')tkFetchAccess();
+  tkUnreadSet([]); tkUnreadRefresh(); // タスクの未読の数（2026-12-23）
   _initChatAccess();
   loadAvatars(true); // アイコン（2026-11-18）
   buildFilterUI();
@@ -4468,6 +4472,7 @@ function updateSidebarTips(collapsed){
 
 function doLogout(){
   clearSession(); currentUser=null; USERS=[]; events=[];
+  tkUnreadSet([]);
   try{_tk=_tkInit();_tkAccess=null;}catch(e){}   // タスク管理の表示データも消す（別の人が同じ画面でログインしても、前の人のタスクが見えないように）
   Object.keys(eventsCache).forEach(k => delete eventsCache[k]);
   carDataLastFetched = 0;
@@ -4828,6 +4833,7 @@ async function tkFetchAccess(){
     _tkAccess=!!(r.ok&&r.data&&r.data.allowed);
   }catch(e){_tkAccess=false;}
   _applyNavLabels();renderBottomNav();
+  tkUnreadRefresh();
 }
 function _tkInit(){return {caps:{},loaded:false,scope:'mine',view:'gantt',dayW:28,nodes:[],byId:{},roots:[],me:'',canAll:false,who:'',st:'',done:false,doneS:false,dashSel:'delayed',open:{},error:'',range:null,fresh:true};}
 let _tk=_tkInit();   // ログアウトのたびに作り直す（前の人のタスクが、次にログインした人に残らないように）
@@ -4945,19 +4951,94 @@ function renderYakuinTab(reload,date){
 const DEVSTATUS_ALLOWED_IDS=['81','90','91','100','1002'];  // 91＝出海さん（2026-12-10 永野さん指示。Worker の DEVMANAGE_ALLOWED_IDS と同じ値）
 function devStatusAllowed(){return !!(currentUser&&DEVSTATUS_ALLOWED_IDS.includes(String(currentUser.id)));}
 function renderDevStatusTab(reload){if(window.DevManage)DevManage.render(reload);}
+// ===== まだ開いていないタスクの印（2026-12-23）。ほかの人が担当・共同担当にしたタスクに、開くまで赤い●。メニューには件数 =====
+// 正本は Worker（taskunread.js）。パソコンとスマホで同じ状態になる。開くと Worker 側でも消える（getTaskRecord）
+let _tkUnreadReloaded='',_tkSeq=0;
+const _tkReadSeq={}; // 開いた順番（古い返事で印が戻らないように）
+function _renderMoreBadge(){ // スマホの「その他」＝お知らせの数＋タスクの数
+  const el=document.getElementById('bottom-notif-badge');if(!el)return;
+  const n=_moreNotifCount+_tkUnread.size;
+  el.textContent=n||'';el.style.display=n?'inline-block':'none';
+}
+function tkUnreadBadge(){
+  const count=_tkUnread.size;
+  const CIRCLED=['','①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+  const label=count<=0?'':count<CIRCLED.length?CIRCLED[count]:(count>99?'99+':String(count));
+  ['task-badge-side','task-badge-tab'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.textContent=label;el.style.display=count>0?'inline-block':'none';
+  });
+  _renderMoreBadge();renderBottomNav();
+}
+// 画面は描き直さず、印だけを付け替える（入力中の文字やドラッグ中の操作を壊さないため）
+function tkUnreadPaint(){
+  const root=document.getElementById('tab-tasks');if(!root||!_tk.loaded)return;
+  root.querySelectorAll('.tk-ud').forEach(e=>e.remove());
+  const put=(sel,fn)=>root.querySelectorAll(sel).forEach(el=>{const h=fn(el);if(h)el.insertAdjacentHTML('afterbegin',h);});
+  put('.tk-row[data-id] .tk-nm',el=>{const x=_tk.byId[el.closest('.tk-row').dataset.id];return x?tkUnreadRowDot(x):'';});
+  put('.tk-card[data-id] .t',el=>tkUnreadDot(el.closest('.tk-card').dataset.id));
+  put('.tk-fl-row[data-id] .tk-fl-n',el=>tkUnreadDot(el.closest('.tk-fl-row').dataset.id));
+  put('.tk-dl-row[data-id] .tk-dl-name',el=>tkUnreadDot(el.closest('.tk-dl-row').dataset.id));
+  put('.tk-col.fold h3 span',()=>[..._tkUnread].some(id=>{const x=_tk.byId[id];return x&&!x.ch.length&&tkkIsSched(x);})?'<span class="tk-ud"></span>':'');
+}
+// since：問い合わせを始めた時点の番号。そのあと開いたものは、古い返事に含まれていても付け直さない
+function tkUnreadSet(ids,since){
+  _tkUnread=new Set(ids.map(String).filter(id=>since===undefined||!((_tkReadSeq[id]||0)>since)));
+  tkUnreadBadge();tkUnreadPaint();
+}
+async function tkUnreadRefresh(){
+  if(!currentUser||!tkAllowed()){if(_tkUnread.size)tkUnreadSet([]);return;}
+  const since=_tkSeq,uid=currentUser.id;
+  try{
+    const r=await api('getTaskUnread',{},null,{quiet:true});
+    if(!currentUser||currentUser.id!==uid||!r||!Array.isArray(r.ids))return; // ログアウト後・おかしな返事は使わない
+    tkUnreadSet(r.ids,since);
+    if(_currentTab==='tasks'&&_tk.loaded&&tkUnreadStale()&&!tkUnreadBusy())tkUnreadReload(true);
+  }catch(e){} // 取れないときは、そのまま（次の機会に取り直す）
+}
+function tkUnreadMissing(){return [..._tkUnread].filter(id=>!(_tk.byId&&_tk.byId[id])&&!(_tk.todos||[]).some(x=>String(x.id)===id));}
+// 印のあるタスクが、読み込み済みの一覧に無い＝あとから振られた。読み直す（同じ組み合わせでは1回だけ）
+function tkUnreadStale(){const miss=tkUnreadMissing();return !!miss.length&&miss.join()!==_tkUnreadReloaded;}
+function tkUnreadReload(quiet){_tkUnreadReloaded=tkUnreadMissing().join();tkLoad(null,true,false,quiet);}
+// 操作の途中か（入力欄にいる・ボタンを押している・ドラッグ中・小窓が開いている）。途中なら裏の読み直しはしない
+let _tkHolding=false;
+['pointerdown','dragstart'].forEach(ev=>document.addEventListener(ev,()=>{_tkHolding=true;},true));
+['pointerup','dragend','drop'].forEach(ev=>document.addEventListener(ev,()=>{_tkHolding=false;},true));
+function tkUnreadBusy(){
+  const el=document.activeElement;
+  return _tkHolding||!!document.getElementById('tkt-modal')||!!(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&el.closest('#tab-tasks'));
+}
+function tkUnreadRead(id){
+  _tkReadSeq[String(id)]=++_tkSeq;
+  if(!_tkUnread.delete(String(id)))return;
+  tkUnreadBadge();tkUnreadPaint();
+}
+function tkUnreadDot(id){return _tkUnread.has(String(id))?'<span class="tk-ud" title="まだ開いていないタスク"></span>':'';}
+// 折りたたんだ行は、中に印があれば親にも出す（どこにあるか分かるように）
+function tkUnreadUnder(x){return x.ch.some(c=>_tkUnread.has(String(c.id))||tkUnreadUnder(c));}
+function tkUnreadRowDot(x){
+  if(_tkUnread.has(String(x.id)))return tkUnreadDot(x.id);
+  return x.ch.length&&!_tk.open[x.id]&&tkUnreadUnder(x)?'<span class="tk-ud" title="この中に、まだ開いていないタスクがあります"></span>':'';
+}
+setInterval(()=>{if(document.visibilityState==='visible'&&currentUser)tkUnreadRefresh();},5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser)tkUnreadRefresh();});
 function renderTasksTab(){
   if(!_tk.loaded&&!_tk.error){tkLoad();return;}
+  if(_tk.loaded&&tkUnreadStale()){tkUnreadReload(false);return;}
   tkRender();
 }
-async function tkLoad(scope,keep,fresh){
+async function tkLoad(scope,keep,fresh,quiet){
   tkRestore();   // 前回の「見る人・メンバー・部門・状態」を戻す（最初の1回だけ）
   if(scope)_tk.scope=scope;
   try{
-    const r=await api('getTasks',{scope:_tk.scope,fresh:fresh?1:0},'タスクを読み込み中...');
+    const since=_tkSeq,who=_tk;
+    const r=await api('getTasks',{scope:_tk.scope,fresh:fresh?1:0},'タスクを読み込み中...',quiet?{quiet:true}:undefined);
+    if(quiet&&(who!==_tk||tkUnreadBusy())){_tkUnreadReloaded='';return;} // 待つ間に操作が始まった・ログアウトした
     _tk.me=r.me;_tk.canAll=r.canAll;_tk.scope=r.scope;_tk.error='';_tk.parents=r.parents||[];_tk.caps=r.caps||{};_tk.pmap={};_tk.parents.forEach(p=>{_tk.pmap[p.id]=p;});
     _tk.todos=r.todos||[];_tk.todoBoxes=r.todoBoxes||[];
+    if(Array.isArray(r.unread))tkUnreadSet(r.unread,since);
     tkBuild(r.nodes);_tk.loaded=true;_tk.fresh=!keep;
-  }catch(e){_tk.error=(e&&e.message)||String(e);}
+  }catch(e){if(quiet){_tkUnreadReloaded='';return;}_tk.error=(e&&e.message)||String(e);}
   tkRender(!!keep);
 }
 function tkBuild(list){
@@ -5393,7 +5474,7 @@ function tkGanttHtml(){
       const mv=!x.ch.length&&x.e;
       bar='<div class="tk-gb'+(x.ch.length?' sum':'')+(holdShown?' hold':'')+(mv?' mv':'')+'" data-id="'+x.id+'" style="left:'+left+'px;width:'+w+'px;background:'+tkBarColor(x)+'" title="'+tkEsc(x.title)+'　'+tkFmt(x.sd)+'〜'+tkFmt(x.ed)+'　進捗'+x.p+'%'+(mv?'　（つかんで移動／両端で伸縮）':'')+'"><div class="pf" style="width:'+x.p+'%"></div>'+lbl+(mv&&w>=24?'<i class="rh l"></i><i class="rh r"></i>':'')+'</div>';
     }
-    h+='<div class="tk-row l'+Math.min(depth,2)+(holdShown?' hold':'')+'" data-id="'+x.id+'"><div class="tk-left"><div class="tk-c name" style="padding-left:'+(20+depth*18)+'px">'+(x.e?'<span class="tk-gr" data-gid="'+x.id+'" title="つかんで移動：別の活動・施策の上に落とすと所属を変更／同じ階層の上下に落とすと並べ替え">⋮⋮</span>':'')+tw+'<span class="tk-nm" title="'+tkEsc(x.title)+'">'+(x.priv?'🔒 ':'')+tkEsc(x.title)+'</span>'+tkAddBtn(x)+'</div>'
+    h+='<div class="tk-row l'+Math.min(depth,2)+(holdShown?' hold':'')+'" data-id="'+x.id+'"><div class="tk-left"><div class="tk-c name" style="padding-left:'+(20+depth*18)+'px">'+(x.e?'<span class="tk-gr" data-gid="'+x.id+'" title="つかんで移動：別の活動・施策の上に落とすと所属を変更／同じ階層の上下に落とすと並べ替え">⋮⋮</span>':'')+tw+'<span class="tk-nm" title="'+tkEsc(x.title)+'">'+tkUnreadRowDot(x)+(x.priv?'🔒 ':'')+tkEsc(x.title)+'</span>'+tkAddBtn(x)+'</div>'
       +'<div class="tk-c who">'+whoTxt+'</div><div class="tk-c st">'+stc+'</div><div class="tk-c d">'+tkFmt(x.sd)+'</div><div class="tk-c d">'+tkFmt(x.ed)+'</div><div class="tk-c pg">'+x.p+'%</div></div>'
       +'<div class="tk-tl body" style="width:'+W+'px;background-size:'+dayW+'px 100%">'+bar+tkkGanttDots(x,R,dayW,days)+'</div></div>';
   });
@@ -5412,10 +5493,10 @@ function tkKanbanHtml(){
   }else TK_STS.filter(s=>s!=='完了'||_tk.done).forEach(s=>cols.push({sts:[s],sch:null,label:s}));
   return '<div id="tk-kanban">'+cols.map(c=>{
     const items=all.filter(x=>c.sts.includes(tkEffSt(x))&&(c.sch===null||tkkIsSched(x)===c.sch)).sort((a,b)=>(a.ed?+a.ed:1e15)-(b.ed?+b.ed:1e15));
-    if(c.fold&&!_tk.kbSchedOpen)return '<div class="tk-col fold" style="border-top:3px solid #43a047" onclick="tkKbFold()" title="クリックで開く"><h3><span>▶ '+c.label+'</span><em>'+items.length+'</em></h3></div>';
+    if(c.fold&&!_tk.kbSchedOpen)return '<div class="tk-col fold" style="border-top:3px solid #43a047" onclick="tkKbFold()" title="クリックで開く"><h3><span>▶ '+(items.some(x=>_tkUnread.has(String(x.id)))?'<span class="tk-ud"></span>':'')+c.label+'</span><em>'+items.length+'</em></h3></div>';
     return '<div class="tk-col'+(c.main?' main':'')+'"'+(c.sch?' style="border-top:3px solid #43a047"':(c.main?' style="border-top:3px solid #f9a825"':''))+'><h3'+(c.fold?' style="cursor:pointer" onclick="tkKbFold()" title="クリックで折りたたむ"':'')+'><span>'+(c.fold?'▼ ':'')+c.label+'</span><em>'+items.length+'</em></h3><div class="tk-cards">'+items.map(x=>{
       const late=tkIsLate(x);
-      return '<div class="tk-card" data-id="'+x.id+'"'+tkkDragAttr(x)+' style="border-left-color:'+tkBarColor(x)+'"><div class="p">'+tkEsc(tkPath(x))+'</div><div class="t">'+(x.st==='進行中'?'<span class="tk-prg">進行中</span>':'')+tkEsc(x.title)+'</div>'
+      return '<div class="tk-card" data-id="'+x.id+'"'+tkkDragAttr(x)+' style="border-left-color:'+tkBarColor(x)+'"><div class="p">'+tkEsc(tkPath(x))+'</div><div class="t">'+tkUnreadDot(x.id)+(x.st==='進行中'?'<span class="tk-prg">進行中</span>':'')+tkEsc(x.title)+'</div>'
         +'<div class="tk-pbar"><i style="width:'+x.p+'%"></i></div><div class="f'+(late?' late':'')+'"><span>'+tkAv(x.who)+tkkBadge(x)+'</span><span>'+(late?'<b>期限超過</b> ':'')+(x.start&&x.sd&&x.ed&&+x.sd!==+x.ed?'開始 '+tkFmt(x.sd)+' → ':'')+(x.ed?'期限 '+tkFmt(x.ed):'')+'</span></div></div>';
     }).join('')+'</div></div>';
   }).join('')+'</div>';
@@ -5493,6 +5574,7 @@ async function tkTodoOpen(id){
   let r;
   try{r=await api('getTaskRecord',{id:String(id)},'読み込み中...');}
   catch(e){showToast('読み込みに失敗：'+((e&&e.message)||e));return;}
+  tkUnreadRead(id);
   const acts=(_tk.parents||[]).filter(p=>p.type==='活動');
   const old=document.getElementById('tkt-modal');if(old)old.remove();
   const m=document.createElement('div');m.id='tkt-modal';m.dataset.id=String(id);
@@ -5648,7 +5730,7 @@ function tkDashTree(items,isSub){
   const cmp=(a,b)=>String(a.end||'9999').localeCompare(String(b.end||'9999'))||(+a.id)-(+b.id);
   const row=(t,depth)=>{
     const late=tkIsLate(t);
-    let h='<div class="tk-dl-row" data-id="'+t.id+'" style="padding-left:'+(12+depth*16)+'px"><span class="tk-dl-name">'+tkEsc(t.title)+'</span>'
+    let h='<div class="tk-dl-row" data-id="'+t.id+'" style="padding-left:'+(12+depth*16)+'px"><span class="tk-dl-name">'+tkUnreadDot(t.id)+tkEsc(t.title)+'</span>'
       +'<span class="tk-dl-who">'+tkAv(t.who)+'</span>'
       +'<span class="tk-dl-st"><span class="tk-tag" style="background:'+(late?'var(--red)':(TK_SCOL[t.st]||'#9e9e9e'))+'">'+(late?'遅延':tkEsc(t.st))+'</span></span>'
       +'<span class="tk-dl-d">'+(t.start?tkFmt(tkParse(t.start)):'-')+'</span>'
@@ -5703,7 +5785,7 @@ function tkDashFlat(items){
     const cs=spanS[i]?'<td class="tk-fl-grp tk-fl-gs" rowspan="'+spanS[i]+'" title="'+tkEsc(s?s.title:'')+'"><div>'+(s?tkEsc(s.title):'<em>施策なし</em>')+'<small>'+spanS[i]+'件</small></div></td>':'';
     const ca=spanA[i]?'<td class="tk-fl-grp tk-fl-ga" rowspan="'+spanA[i]+'" title="'+tkEsc(a?a.title:'')+'"><div>'+(a?tkEsc(a.title):'<em>活動なし</em>')+'<small>'+spanA[i]+'件</small></div></td>':'';
     return '<tr class="tk-fl-row'+(t.hold&&t.st!=='完了'?' hold':'')+'" data-id="'+t.id+'">'+cs+ca
-      +'<td class="tk-fl-n" title="'+tkEsc(t.title)+'">'+tkEsc(t.title)+'</td>'
+      +'<td class="tk-fl-n" title="'+tkEsc(t.title)+'">'+tkUnreadDot(t.id)+tkEsc(t.title)+'</td>'
       +'<td class="tk-fl-w">'+tkAv(t.who)+'</td>'
       +'<td class="tk-fl-st"><span class="tk-tag'+(t.hold&&t.st!=='完了'&&t.st!=='保留'?' hold inh':'')+'" style="background:'+(late?'var(--red)':(TK_SCOL[tkEffSt(t)]||'#9e9e9e'))+'">'+(late?'遅延':tkEsc(tkEffSt(t)))+'</span></td>'
       +'<td class="tk-fl-d">'+(t.start?tkFmt(tkParse(t.start)):'-')+'</td>'
@@ -6355,6 +6437,7 @@ async function tkfOpenEdit(id,fromNotice){
     const rec=tkfBlank(r);rec.parentOrig=rec.parent;
     _tkf={mode:'update',rec,dirty:false,busy:false,subCount:r.subCount||0,readonly:!r.canEdit,canDelete:!!r.canDelete};
     tkfRender();
+    tkUnreadRead(id);
     tkfLoadSch();
   }catch(e){
     const m=(e&&e.message)||String(e);
@@ -14315,9 +14398,8 @@ function updateNotifBadge() {
     b.style.padding = wide ? '0 4px' : '';
     b.style.borderRadius = wide ? '7px' : '';
   });
-  const bottomBadge = document.getElementById('bottom-notif-badge');
-  if (bottomBadge) { bottomBadge.textContent = count || ''; bottomBadge.style.display = count ? 'inline-block' : 'none'; }
   _moreNotifCount = count || 0;
+  _renderMoreBadge();
   renderBottomNav();
 }
 
@@ -15638,6 +15720,7 @@ async function initPushNotifications(opts) {
       const title = payload.notification?.title || t('push.default.title');
       const body  = payload.notification?.body  || '';
       showToast(`🔔 ${title}：${body}`);
+      if(payload.data&&String(payload.data.type||'').startsWith('task_'))tkUnreadRefresh();
       // HALO が画面に見えていると Firebase は端末の通知を出さず、ここ（画面内の小さな表示）だけになる。
       // PC で HALO を開いたまま別のウィンドウで作業していると気づけないので、HALO を操作していないとき（hasFocus でない）は
       // 端末の通知も出す。中身・tag は firebase-messaging-sw.js の onBackgroundMessage と同じ（2026-11-24）
