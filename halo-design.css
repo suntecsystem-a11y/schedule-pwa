@@ -455,6 +455,7 @@ button.fac-row:hover{background:var(--surface-1)}
 .fd-row.fd-head{border-top:none;min-height:28px}
 .fd-cell{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.74em;color:var(--text2);background:transparent;border:none;min-width:0}
 .fd-cell small{font-size:.85em}
+@media(max-width:599px){.fd-m{display:none}.fd-head .fg-name+.fd-cell>span{margin-left:-1.5em}} /* 空き状況の日付：スマホは幅が足りないので、2日目からの月を省く（月の1日は出す。2026-12-23） */
 .fd-cell.free{color:var(--green);font-weight:700;cursor:pointer;border-radius:8px}
 .fd-cell.free:hover{background:color-mix(in srgb,var(--hn-tint,#C6D8C2) 35%,transparent)}
 .fd-cell.busy{color:var(--text3)}

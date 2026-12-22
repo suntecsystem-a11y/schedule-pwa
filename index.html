@@ -20,6 +20,8 @@
 }
 body{font-family:'Hiragino Sans','Meiryo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
 button{font-family:inherit;cursor:pointer;border:none;outline:none}
+/* 設定の「文字の大きさ」：ボタン・入力欄は本体の大きさを受け取らないので、在席・設備予約では倍率をかける（2026-12-23。13.3333px はブラウザの元の大きさ） */
+:where(#tab-team,#tab-rooms) button,:where(#tab-team,#tab-rooms) input,:where(#tab-team,#tab-rooms) select{font-size:calc(13.3333px*var(--fs,1))}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
 input,select{font-family:inherit;outline:none}
 
@@ -150,7 +152,7 @@ input,select{font-family:inherit;outline:none}
 .team-vbtn{padding:6px 16px;border:1.5px solid var(--border);border-radius:8px;font-size:0.82em;font-weight:600;color:var(--text2);background:white;cursor:pointer;transition:all .15s}
 .team-vbtn.active{background:var(--primary);color:white;border-color:var(--primary)}
 /* 表示の切替が4つ（「当番」を足した 2026-11-17）なので、スマホでは4つを同じ幅に詰めて1行に収める */
-@media(max-width:599px){.team-vbtn-row{gap:4px!important}.team-vbtn-row .team-vbtn{flex:1;min-width:0;padding-left:2px!important;padding-right:2px!important;font-size:.74em!important;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:599px){.team-vbtn-row{gap:4px!important}.team-vbtn-row .team-vbtn{flex:1;min-width:0;padding-left:2px!important;padding-right:2px!important;font-size:11.84px!important/* 幅が足りないので、文字の大きさの設定では変えない */;overflow:hidden;text-overflow:ellipsis}}
 /* 在席ボードの「今いる場所」（2026-11-06） */
 .team-mode-btn{min-height:36px;padding:0 14px;border-radius:18px;border:2px solid #272438;background:#141c2c;color:#e6c578;font-size:0.82em;font-weight:700;cursor:pointer}
 .team-mode-btn.back{background:white;color:var(--primary-dark);border-color:var(--primary)}
@@ -277,6 +279,7 @@ input,select{font-family:inherit;outline:none}
 .more-tile .bn-badge{top:8px;right:auto;left:calc(50% + 12px)}
 /* HALO チャット（2026-11-17）。使える人だけ（body.chat-on）。iframe は画面いっぱい */
 body:not(.chat-on) .chat-only{display:none!important}
+.ios-quiet{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;text-align:left} /* 設定の「チャットの通知を止める時間」。狭いときは時間を下の行に */
 #tab-chat{padding:0!important;max-width:none!important}
 #chat-frame{display:block;width:100%;border:0;height:calc(100dvh - 56px)}
 body[data-tab="chat"] .fab{display:none!important}
@@ -1120,10 +1123,10 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <link rel="stylesheet" id="hn-tabler" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
-<link rel="stylesheet" href="halo-design.css?v=19">
+<link rel="stylesheet" href="halo-design.css?v=20">
 </head>
 <body>
-<script>/* 新デザインを当てる。この端末だけ前の見た目に戻すときは localStorage の halo_old_design を '1' にする */try{if(localStorage.getItem('halo_old_design')!=='1')document.body.classList.add('hn')}catch(e){document.body.classList.add('hn')}try{var _fs={l:'17.5px',xl:'19px'}[localStorage.getItem('sch_font_size')];if(_fs)document.body.style.fontSize=_fs}catch(e){}</script>
+<script>/* 新デザインを当てる。この端末だけ前の見た目に戻すときは localStorage の halo_old_design を '1' にする */try{if(localStorage.getItem('halo_old_design')!=='1')document.body.classList.add('hn')}catch(e){document.body.classList.add('hn')}try{var _fs={l:'17.5px',xl:'19px'}[localStorage.getItem('sch_font_size')];if(_fs){document.body.style.fontSize=_fs;document.body.style.setProperty('--fs',parseFloat(_fs)/16)}}catch(e){}</script>
 
 <!-- ローディング -->
 <div id="loading">
@@ -1332,7 +1335,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
         <!-- 日付を押すとカレンダーで選べる（遠い日へ ‹ › を何度も押さなくてよいように。2026-11-19） -->
         <span style="position:relative;display:inline-flex"><span class="fac-date" id="fac-date"></span>
           <input type="date" id="fac-date-input" onchange="facSetDate(this.value)" onclick="try{this.showPicker()}catch(e){}" aria-label="日付を選ぶ" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0"></span>
-        <button type="button" class="today-btn" onclick="facToday()" id="fac-today">今日</button>
+        <button type="button" class="today-btn" onclick="facToday()" id="fac-today" style="white-space:nowrap;flex:none">今日</button>
         <button type="button" class="nav-arrow" onclick="facNav(1)" aria-label="次の日">›</button>
       </div>
       <div class="fac-cols"><div id="fac-avail"></div><div id="fac-grid"></div></div>
@@ -2624,7 +2627,7 @@ ja:{
 'push.denied':'⚠️ 通知が拒否されています。ブラウザのサイト設定でリセットしてください',
 'push.default.title':'通知','push.not.granted':'プッシュ通知が許可されませんでした',
 'push.init.error':'⚠️ 通知初期化エラー: {msg}',
-'settings.push':'🔔 通知（この端末）',
+'settings.push':'🔔 通知（この端末）','settings.quiet':'チャットの通知を止める時間','settings.quiet.off':'・休みの日','settings.quiet.none':'止めない',
 'settings.grp.display':'表示','settings.grp.notify':'通知','settings.grp.schedule':'予定','settings.grp.account':'アカウント','settings.fontsize':'🔤 文字の大きさ','settings.fs.n':'標準','settings.fs.l':'大きめ','settings.fs.xl':'特大','settings.fs.sample':'この大きさで表示されます','my.sec.notice':'お知らせ','my.sec.schedule':'自分の予定','my.sec.other':'その他','my.arrange':'並べ替え','my.arrange.title':'マイページの並べ替え','my.arrange.desc':'↑↓で順番を、右のスイッチで表示する・しないを選べます。自分のカードとお知らせはいつも一番上です。','my.arrange.reset':'元に戻す','my.arrange.save':'保存する','my.arrange.saved':'並びを保存しました','my.arrange.fail':'保存できませんでした。もう一度お試しください','my.arrange.up':'上へ','my.arrange.down':'下へ','my.blk.bento':'弁当予約','my.blk.calendar':'マイカレンダー・選んだ日の予定','my.blk.week':'今週のまとめ','my.blk.rental':'借りている端末','my.blk.car':'自分の車予約','my.blk.other':'その他（ルール・ご意見・設定）',
 'push.st.ok':'✅ この端末で通知を受け取れます','push.st.notreg':'⚠️ 通知は許可されていますが、この端末はまだ登録されていません',
 'push.st.default':'⚠️ 通知がまだ許可されていません','push.st.denied':'⛔ 通知がブロックされています',
@@ -3022,7 +3025,7 @@ vi:{
 'push.denied':'⚠️ Thông báo bị từ chối. Hãy đặt lại trong cài đặt trang',
 'push.default.title':'Thông báo','push.not.granted':'Push chưa được cho phép',
 'push.init.error':'⚠️ Lỗi khởi tạo thông báo: {msg}',
-'settings.push':'🔔 Thông báo (thiết bị này)',
+'settings.push':'🔔 Thông báo (thiết bị này)','settings.quiet':'Giờ tạm dừng thông báo trò chuyện','settings.quiet.off':' ・ngày nghỉ','settings.quiet.none':'Không tạm dừng',
 'settings.grp.display':'Hiển thị','settings.grp.notify':'Thông báo','settings.grp.schedule':'Lịch','settings.grp.account':'Tài khoản','settings.fontsize':'🔤 Cỡ chữ','settings.fs.n':'Chuẩn','settings.fs.l':'Lớn','settings.fs.xl':'Rất lớn','settings.fs.sample':'Chữ sẽ hiển thị cỡ này','my.sec.notice':'Thông báo','my.sec.schedule':'Lịch của tôi','my.sec.other':'Khác','my.arrange':'Sắp xếp','my.arrange.title':'Sắp xếp trang của tôi','my.arrange.desc':'Dùng ↑↓ để đổi thứ tự, công tắc bên phải để hiện/ẩn. Thẻ của bạn và thông báo luôn ở trên cùng.','my.arrange.reset':'Khôi phục mặc định','my.arrange.save':'Lưu','my.arrange.saved':'Đã lưu thứ tự','my.arrange.fail':'Không lưu được. Vui lòng thử lại','my.arrange.up':'Lên','my.arrange.down':'Xuống','my.blk.bento':'Đặt cơm hộp','my.blk.calendar':'Lịch của tôi・Lịch ngày đã chọn','my.blk.week':'Tổng kết tuần','my.blk.rental':'Thiết bị đang mượn','my.blk.car':'Đặt xe của tôi','my.blk.other':'Khác (quy tắc・góp ý・cài đặt)',
 'push.st.ok':'✅ Thiết bị này có thể nhận thông báo','push.st.notreg':'⚠️ Đã cho phép thông báo nhưng thiết bị này chưa được đăng ký',
 'push.st.default':'⚠️ Chưa cho phép thông báo','push.st.denied':'⛔ Thông báo đang bị chặn',
@@ -3420,7 +3423,7 @@ ne:{
 'push.denied':'⚠️ सूचना अस्वीकार गरिएको छ। ब्राउजर सेटिङमा रिसेट गर्नुहोस्',
 'push.default.title':'सूचना','push.not.granted':'Push सूचना अनुमति दिइएन',
 'push.init.error':'⚠️ सूचना प्रारम्भ त्रुटि: {msg}',
-'settings.push':'🔔 सूचना (यो उपकरण)',
+'settings.push':'🔔 सूचना (यो उपकरण)','settings.quiet':'च्याटको सूचना रोक्ने समय','settings.quiet.off':'・बिदाको दिन','settings.quiet.none':'नरोक्ने',
 'settings.grp.display':'प्रदर्शन','settings.grp.notify':'सूचना','settings.grp.schedule':'तालिका','settings.grp.account':'खाता','settings.fontsize':'🔤 अक्षरको आकार','settings.fs.n':'सामान्य','settings.fs.l':'ठूलो','settings.fs.xl':'धेरै ठूलो','settings.fs.sample':'यो आकारमा देखिन्छ','my.sec.notice':'सूचना','my.sec.schedule':'मेरो तालिका','my.sec.other':'अन्य','my.arrange':'क्रम मिलाउनुहोस्','my.arrange.title':'मेरो पृष्ठको क्रम','my.arrange.desc':'↑↓ ले क्रम बदल्नुहोस्, दायाँको स्विचले देखाउने/लुकाउने छान्नुहोस्। तपाईंको कार्ड र सूचना सधैं माथि रहन्छन्।','my.arrange.reset':'पहिलेकै जस्तो','my.arrange.save':'सेभ गर्नुहोस्','my.arrange.saved':'क्रम सेभ भयो','my.arrange.fail':'सेभ भएन। फेरि प्रयास गर्नुहोस्','my.arrange.up':'माथि','my.arrange.down':'तल','my.blk.bento':'खाना बुकिङ','my.blk.calendar':'मेरो पात्रो・छानिएको दिनको तालिका','my.blk.week':'यो हप्ताको सारांश','my.blk.rental':'लिएका उपकरण','my.blk.car':'मेरो गाडी बुकिङ','my.blk.other':'अन्य (नियम・सुझाव・सेटिङ)',
 'push.st.ok':'✅ यो उपकरणमा सूचना प्राप्त गर्न सकिन्छ','push.st.notreg':'⚠️ सूचना अनुमति छ, तर यो उपकरण अझै दर्ता भएको छैन',
 'push.st.default':'⚠️ सूचना अझै अनुमति दिइएको छैन','push.st.denied':'⛔ सूचना ब्लक गरिएको छ',
@@ -4373,14 +4376,30 @@ function _updateChatBadge(count){
 function _tellChatActive(){
   const f=document.getElementById('chat-frame');
   if(!f||!f.src||!f.contentWindow) return;
-  try{ f.contentWindow.postMessage({haloChat:'active',on:_currentTab==='chat'},location.origin); }catch(e){}
+  try{ f.contentWindow.postMessage({haloChat:'active',on:_currentTab==='chat'&&!_chatQuietFromSet},location.origin); }catch(e){}
+}
+// 設定タブの「チャットの通知を止める時間」（2026-12-23）。窓はチャットにある1つだけなので、チャットを開いてその窓を出し、閉じたら設定に戻る。
+// 開いている間はチャットに「見ていない」と伝えたままにする（後ろのチャンネルが既読にならないように）
+let _chatQuiet=null, _chatQuietFromSet=false, _chatQuietOpening=false;
+function _chatQuietText(){
+  const q=_chatQuiet; if(!q) return '';
+  return q.on ? q.from+'〜'+q.to+(q.offDays?t('settings.quiet.off'):'') : t('settings.quiet.none');
+}
+function openChatQuiet(){
+  if(!document.body.classList.contains('chat-on')) return;
+  _chatQuietFromSet=_chatQuietOpening=true;
+  try{ switchTab('chat'); }finally{ _chatQuietOpening=false; }
+  const f=document.getElementById('chat-frame');
+  if(f.dataset.ready==='1') f.contentWindow.postMessage({haloChat:'openQuiet'},location.origin); // まだなら ready のときに送る
 }
 window.addEventListener('message',e=>{
   const f=document.getElementById('chat-frame');
   if(!f||e.source!==f.contentWindow||e.origin!==location.origin) return;
   const d=e.data||{};
   if(d.haloChat==='unread') _updateChatBadge(Number(d.n)||0);
-  else if(d.haloChat==='ready'){ f.dataset.ready='1'; _tellChatActive(); if(_chatPendingDm){ const ids=_chatPendingDm; _chatPendingDm=null; f.contentWindow.postMessage({haloChat:'openDm',empIds:ids},location.origin); } }
+  else if(d.haloChat==='quiet'){ _chatQuiet=d.q||null; const el=document.getElementById('set-quiet-v'); if(el) el.textContent=_chatQuietText(); }
+  else if(d.haloChat==='quietClosed'){ if(_chatQuietFromSet&&_currentTab==='chat') switchTab('settings'); }
+  else if(d.haloChat==='ready'){ f.dataset.ready='1'; _tellChatActive(); if(_chatQuietFromSet) f.contentWindow.postMessage({haloChat:'openQuiet'},location.origin); if(_chatPendingDm){ const ids=_chatPendingDm; _chatPendingDm=null; f.contentWindow.postMessage({haloChat:'openDm',empIds:ids},location.origin); } }
   else if(d.haloChat==='newEvent') _chatNewEvent(d);
   else if(d.haloChat==='openTask') _chatOpenTask(d.id);
   // チャットで予定を承認・却下した（2026-12-04）。予定を読み直して、マイページの「承認待ち」とカレンダーを直す
@@ -7038,7 +7057,8 @@ function switchTab(tab, btn){
   if(tab==='devstatus'&&!devStatusAllowed())return;
   if(tab==='cars'&&!carAllowed())return;
   if(tab==='chat'&&!document.body.classList.contains('chat-on'))return;
-  _logTabView(_tabName);
+  if(!_chatQuietOpening&&!_chatQuietFromSet) _logTabView(_tabName); // 設定から窓だけ開いた往復は、利用回数に数えない
+  if(!_chatQuietOpening) _chatQuietFromSet=false;
   ['home','calendar','tasks','keiei','devstatus','rooms','team','chat','devices','cars','inquiry','apply','elearning','mypage','settings','admin'].forEach(tb=>{
     document.getElementById('tab-'+tb).style.display=tb===tab?'block':'none';
   });
@@ -7930,7 +7950,7 @@ function renderFacGrid() {
   }
   if (_facFilter === 'all' || _facFilter === 'device') {
     const days = Array.from({length: 7}, (_, i) => fmtDate(addDays(roomDate, i)));
-    const head = `<div class="fd-row fd-head"><span class="fg-name"></span>${days.map(d => { const x = new Date(d + 'T00:00:00'); return `<span class="fd-cell">${x.getMonth() + 1}/${x.getDate()}<small>${tDow((x.getDay() + 6) % 7)}</small></span>`; }).join('')}</div>`;
+    const head = `<div class="fd-row fd-head"><span class="fg-name"></span>${days.map((d, i) => { const x = new Date(d + 'T00:00:00'), mm = (x.getMonth() + 1) + '/'; return `<span class="fd-cell"><span>${i && x.getDate() !== 1 ? `<span class="fd-m">${mm}</span>` : mm}${x.getDate()}</span><small>${tDow((x.getDay() + 6) % 7)}</small></span>`; }).join('')}</div>`;
     const rows = _facDevGroups().map(([k, list]) => {
       const key = 'g:' + k, open = _facDevOpen.has(key);
       const head = `<button type="button" class="fd-row fd-grp${open ? ' open' : ''}" aria-expanded="${open}" data-key="${esc(key)}" onclick="toggleFacDevGroup(this.dataset.key)">
@@ -14334,6 +14354,7 @@ function renderSettings() {
       <div class="ios-head">${t('settings.grp.notify')}</div>
       <div class="ios-group">
         <div class="ios-row ios-row-col"><div class="ios-label">${t('settings.push')}</div><div>${pushSettingsHtml()}</div></div>
+        <button type="button" class="ios-row ios-link chat-only" onclick="openChatQuiet()"><span class="ios-quiet"><span class="ios-label">${t('settings.quiet')}</span><span class="ios-value" id="set-quiet-v">${esc(_chatQuietText())}</span></span><span class="ios-chev"></span></button>
       </div>
 
       <div class="ios-head">${t('settings.grp.schedule')}</div>
@@ -14343,6 +14364,7 @@ function renderSettings() {
 
       <div class="ios-head">${t('settings.grp.account')}</div>
       <div class="ios-group">
+        <button type="button" class="ios-row ios-link" onclick="openAvatarDialog()"><span class="ios-label">${esc(t('av.change'))}</span><span class="ios-chev"></span></button>
         <div class="ios-row"><div class="ios-label">${esc(currentUser?.name||'')}</div><div class="ios-value">${t('my.empId')} ${esc(currentUser?.id||'')}</div></div>
         <button type="button" class="ios-row ios-danger" onclick="doLogout()">${t('nav.logout')}</button>
       </div>
@@ -14353,6 +14375,7 @@ function applyFontSize(size){
   const px = {l:'17.5px', xl:'19px'}[size] || '';
   try { if (px) localStorage.setItem('sch_font_size', size); else localStorage.removeItem('sch_font_size'); } catch(e) {}
   document.body.style.fontSize = px;
+  document.body.style.setProperty('--fs', px ? parseFloat(px) / 16 : 1); // ボタンの中の文字（在席・設備予約）用。チャットは sch_font_size を自分で読む（2026-12-23）
   renderSettings();
 }
 
