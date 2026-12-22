@@ -320,14 +320,16 @@ button.ios-row:hover,.ios-link:hover{background:var(--surface-1)}
 /* KING OF TIME は小さなピル型のボタンに（中身は index.html の loadKotLink が描く大きなボタン） */
 .home-status-row #kot-link-area a{padding:8px 14px!important;border-radius:999px!important;border:1px solid var(--border)!important;border-left:1px solid var(--border)!important;
   box-shadow:none!important;font-size:.82em!important;min-height:44px;box-sizing:border-box}
-/* 次の予定：深緑→セージのグラデーションに、右上から太陽の光 */
+/* 次の予定：深緑→セージのグラデーションに、右上から太陽の光。
+   2026-12-23 長い題名の白い文字が右側でも読めるように、右側の緑を濃く（#99B9A4→#68917B）・光を弱く（.55→.28）した */
 .hn-next{position:relative;overflow:hidden;border-radius:20px;padding:16px 18px;color:#fff;cursor:pointer;
-  background:radial-gradient(circle at 92% 0%,rgba(239,232,196,.55),rgba(239,232,196,0) 45%),linear-gradient(135deg,var(--hn-heroA,#4F7566),var(--hn-heroB,#99B9A4))}
+  background:radial-gradient(circle at 92% 0%,rgba(239,232,196,.28),rgba(239,232,196,0) 45%),linear-gradient(135deg,var(--hn-heroA,#4F7566),#68917B)}
 .hn-next:focus-visible{outline:3px solid var(--hn-sun,#EFE8C4);outline-offset:2px}
 .hn-next-top{display:flex;align-items:center;gap:8px}
 .hn-next-eb{font-family:'Geist',sans-serif;font-size:10px;font-weight:600;letter-spacing:.16em;opacity:.85}
 .hn-next-lab{font-size:.8em;font-weight:700;opacity:.95}
-.hn-next-cal{margin-left:auto;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:4px 12px;font-size:.78em;font-weight:600}
+/* 2026-12-23 右上の光と重なって白い文字が読めなかったので、白地＋深緑の文字にした */
+.hn-next-cal{margin-left:auto;background:#fff;color:var(--primary-dark,#344945);border-radius:999px;padding:4px 12px;font-size:.78em;font-weight:600}
 .hn-next-when{margin-top:10px;font-size:.88em;font-weight:600;opacity:.95}
 .hn-next-title{margin-top:2px;font-size:1.35em;font-weight:700;line-height:1.35;word-break:break-word}
 .hn-next-time{font-variant-numeric:tabular-nums;letter-spacing:.01em}
