@@ -234,6 +234,9 @@ a.file{text-decoration:none;color:inherit}
 #setTabs .tab-row small{display:block;color:var(--text2);word-break:break-all}
 #setTabs .tab-add{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 #setTabs .tab-add .btn{align-self:flex-end}
+.tm-team{border:1px solid var(--border);border-radius:8px;padding:4px 10px 8px;margin:8px 0}
+.tm-team .mg-note{padding:0 4px}
+.tm-sum .warn,.mg-note.warn{color:var(--red)}
 .tm-sum{font-size:13px;background:var(--surface-1);border-radius:8px;padding:8px 10px;margin:6px 0}
 .mg-tbl select{font:inherit;font-size:12px;padding:3px 4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);max-width:100%}
 #setMembers small{color:var(--text2)}
@@ -598,8 +601,7 @@ a.file{text-decoration:none;color:inherit}
       <button type="button" class="btn primary" id="mgExGo">書き出す</button>
     </div>
     <div id="mgTeams" class="mg-form hidden">
-      <select id="tmCh" title="取り込み先"></select>
-      <input type="file" id="tmFile" accept=".json,application/json" title="書き出したファイル">
+      <input type="file" id="tmFile" multiple accept=".json,application/json" title="書き出したファイル">
       <p id="tmNote"></p>
     </div>
     <div class="mg-list" id="mgList"></div>
@@ -3292,101 +3294,206 @@ $('mgExGo').addEventListener('click', async () => {
   finally { $('mgExGo').disabled = false; }
 });
 
-// ---------- Teams のチャンネルの履歴の取り込み（2026-12-17。設計書 4-5-12。Worker の chat/teams.js） ----------
-// 書き出しの道具（scripts/teams-export.mjs）で作ったファイルを読み、書いた人を確かめてから、200通ずつ送る。
-// 取り込んだ投稿では通知・未読は出ない。同じファイルをもう一度入れても重ならない（id が同じものは飛ばす）
+// ---------- Teams からの取り込み（2026-12-17。12-22 まとめて移せるように。設計書 4-5-12・4-5-14。Worker の chat/teams.js） ----------
+// 書き出しの道具（scripts/teams-export.mjs）のファイルを読む。1つ目は「チームの形」（--shape）、次に投稿（--messages。いくつでも一度に選べる）。
+// 人の結び付けを確かめてから送る。取り込んだ投稿では通知・未読は出ない。同じファイルをもう一度入れても重ならない
 const TEAMS_BATCH = 200;
-let TM = null; // { data, people: [{ id, name, count, empId, how }], channelId }
+const TM_KEY = /^[0-9a-z]{8,32}$/;
+let TM = null; // 形：{ mode: 'shape', people, teams } ／ 投稿：{ mode: 'msgs', people, files, today }
+let tmBusy = false;
+const tmChannels = () => S.channels.filter((c) => (c.kind === 'public' || c.kind === 'private') && !isHaloCh(c));
 function openTeamsImport() {
-  const list = S.channels.filter((c) => (c.kind === 'public' || c.kind === 'private') && !isHaloCh(c));
-  $('tmCh').innerHTML = `<option value="">${esc(tr('取り込み先のチャンネルを選ぶ'))}</option>` + list.map((c) => `<option value="${esc(c.id)}">${esc(chLabel(c))}</option>`).join('');
   $('tmFile').value = '';
   TM = null;
-  $('tmNote').textContent = tr('Teams の書き出しの道具（scripts/teams-export.mjs）で作ったファイルを選んでください。取り込んだ投稿では、通知・未読は出ません。同じファイルをもう一度入れても重なりません。Teams のチャンネルの「ファイル」は、チャンネルの設定の「チャンネルの上のタブ」で貼れます。');
+  $('tmNote').textContent = tr('書き出しの道具で作ったファイルを選びます。先に「チームの形」のファイルでチームとチャンネルを作り、そのあと投稿のファイルをまとめて選んでください。通知・未読は出ません。同じファイルをもう一度入れても重なりません。');
 }
 const fiveYearsAgo = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 5); return d.getTime(); };
 $('tmFile').addEventListener('change', async () => {
-  const f = $('tmFile').files[0];
+  const list = [...$('tmFile').files];
   $('mgErr').textContent = ''; $('tmGo').classList.add('hidden'); TM = null;
-  if (!f) { $('mgList').innerHTML = ''; return; }
+  if (!list.length) { $('mgList').innerHTML = ''; return; }
   try {
-    const data = JSON.parse(await f.text());
-    if (!data || data.format !== 'halo-teams-export' || data.version !== 1 || !Array.isArray(data.messages) || !Array.isArray(data.people) || !/^[0-9a-z]{8,32}$/.test(String(data.key || ''))) throw new Error(tr('Teams の書き出しのファイルではありません'));
-    const cut = fiveYearsAgo();
-    const msgs = data.messages.filter((m) => m && Number.isFinite(m.at));
-    const use = msgs.filter((m) => m.at >= cut);
-    const times = use.map((m) => m.at);
-    const sum = {
-      total: use.length, replies: use.filter((m) => m.replyTo).length, old: msgs.length - use.length,
-      images: use.reduce((a, m) => a + (Number(m.images) || 0), 0), links: use.reduce((a, m) => a + ((m.links || []).length), 0),
-      from: times.length ? Math.min(...times) : 0, to: times.length ? Math.max(...times) : 0,
-    };
-    $('mgList').innerHTML = `<div class="more">${esc(tr('書いた人を確かめています…'))}</div>`;
-    const counts = {};
-    for (const m of use) counts[m.from] = (counts[m.from] || 0) + 1;
-    const ppl = data.people.filter((p) => p && counts[p.id]).map((p) => ({ id: String(p.id), name: String(p.name || ''), count: counts[p.id] }));
-    const channelId = $('tmCh').value || '';
-    if (!channelId) throw new Error(tr('先に取り込み先のチャンネルを選んでください'));
-    const r = await api('chatTeamsPeople', { channelId, people: ppl.map((p) => ({ id: p.id, name: p.name })) });
-    const sug = new Map((r.people || []).map((x) => [x.id, x]));
-    for (const p of ppl) { const x = sug.get(p.id) || {}; p.empId = x.empId || ''; p.how = x.how || ''; }
-    ppl.sort((a, b) => b.count - a.count);
-    TM = { data, sum, people: ppl, channelId };
-    renderTeamsImport();
-  } catch (e) { $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
+    $('mgList').innerHTML = `<div class="more">${esc(tr('ファイルを読んでいます…'))}</div>`;
+    const datas = [];
+    for (const f of list) {
+      let data; try { data = JSON.parse(await f.text()); } catch { data = null; }
+      const shape = !!data && data.format === 'halo-teams-shape' && data.version === 1 && Array.isArray(data.teams) && Array.isArray(data.people);
+      const msgs = !!data && data.format === 'halo-teams-export' && data.version === 1 && Array.isArray(data.messages) && Array.isArray(data.people) && TM_KEY.test(String(data.key || ''));
+      if (!shape && !msgs) throw new Error(tf('「{f}」は、Teams の書き出しのファイルではありません', { f: f.name }));
+      datas.push({ shape, data });
+    }
+    if (datas.some((d) => d.shape)) {
+      if (datas.length > 1) throw new Error(tr('「チームの形」のファイルは、1つだけで選んでください（投稿のファイルは、チームを作ったあとで）'));
+      await loadShape(datas[0].data);
+    } else await loadMsgs(datas.map((d) => d.data));
+  } catch (e) { TM = null; $('mgList').innerHTML = ''; $('mgErr').textContent = e.message; }
 });
-$('tmCh').addEventListener('change', () => { if ($('tmFile').files[0]) $('tmFile').dispatchEvent(new Event('change')); });
-function renderTeamsImport() {
-  const { data, sum, people } = TM;
+/** 人の候補と、作ってあるチーム・チャンネル（鍵から）を聞く */
+async function tmPeople(raw, keys) {
+  const r = await api('chatTeamsPeople', { people: raw.map((p) => ({ id: p.id, name: p.name })), keys });
+  const sug = new Map((r.people || []).map((x) => [x.id, x]));
+  const people = raw.map((p) => { const x = sug.get(p.id) || {}; return { ...p, empId: x.empId || '', how: x.how || '' }; });
+  // 決まっていない人を上に（見てほしいのはそこだけなので）
+  people.sort((a, b) => (a.how ? 1 : 0) - (b.how ? 1 : 0) || (b.count || 0) - (a.count || 0) || a.name.localeCompare(b.name, 'ja'));
+  return { people, links: r.links || {}, today: r.today || null };
+}
+function tmPeopleHtml(withCount) {
   const users = Object.values(S.users).filter((u) => !isTeamsId(u.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ja'));
   const how = { saved: '前に決めたもの', name: '名前が同じ', '': '' };
-  $('mgList').innerHTML = `<div class="tm-sum">${esc(tf('{file}：{n}通（返信 {r}）・{from} 〜 {to}', { file: $('tmFile').files[0].name, n: sum.total, r: sum.replies, from: sum.from ? ymd(sum.from) : '—', to: sum.to ? ymd(sum.to) : '—' }))}<br>`
-    + `${esc(tf('本文に貼った画像 {i}（「（画像）」と出します）・添付 {l}（SharePoint のリンクのまま）', { i: sum.images, l: sum.links }))}`
-    + (sum.old ? `<br>${esc(tf('5年より前の {n}通は入れません（残す期間の決まり）', { n: sum.old }))}` : '') + '</div>'
-    + `<div class="mg-h">${esc(tr('書いた人の確かめ（Teams の名前 → HALO の人）'))}</div>`
-    + `<table class="mg-tbl"><tr><th>${esc(tr('Teams の名前'))}</th><th>${esc(tr('通数'))}</th><th>${esc(tr('HALO の人'))}</th><th></th></tr>`
-    + people.map((p, i) => `<tr><td class="who">${esc(p.name || tr('（名前なし）'))}</td><td class="n">${p.count}</td>`
-      + `<td><select data-tm="${i}"><option value="">${esc(tr('（HALO の人なし。Teams の名前で出す）'))}</option>${users.map((u) => `<option value="${esc(u.id)}"${u.id === p.empId ? ' selected' : ''}>${esc(u.name)}　${esc(u.dept || '')}</option>`).join('')}</select></td>`
-      + `<td>${esc(tr(how[p.how] || ''))}</td></tr>`).join('') + '</table>'
-    + `<div class="mg-note">${esc(tr('退職した人・協力会社の人など、HALO にいない人は「HALO の人なし」のままにしてください。決めた結び付けは、次のチャンネルを入れるときにも使います。'))}</div>`;
-  $('tmGo').textContent = tf('{n}通を取り込む', { n: sum.total });
-  $('tmGo').classList.toggle('hidden', !sum.total);
+  const none = TM.people.filter((p) => !p.how).length;
+  return `<div class="mg-h">${esc(tr('人の確かめ（Teams の名前 → HALO の人）'))}</div>`
+    + `<div class="mg-note">${esc(none ? tf('{n}人は候補が見つかりません（上に出しています）。退職した人・社外の人は「HALO の人なし」のままにしてください。', { n: none }) : tr('全員に候補があります。違っていれば選び直してください。'))}</div>`
+    + `<table class="mg-tbl"><tr><th>${esc(tr('Teams の名前'))}</th>${withCount ? `<th>${esc(tr('通数'))}</th>` : ''}<th>${esc(tr('HALO の人'))}</th><th></th></tr>`
+    + TM.people.map((p, i) => `<tr><td class="who">${esc(p.name || tr('（名前なし）'))}</td>${withCount ? `<td class="n">${p.count}</td>` : ''}`
+      + `<td><select data-tm="${i}"><option value="">${esc(tr('（HALO の人なし）'))}</option>${users.map((u) => `<option value="${esc(u.id)}"${u.id === p.empId ? ' selected' : ''}>${esc(u.name)}　${esc(u.dept || '')}</option>`).join('')}</select></td>`
+      + `<td>${esc(tr(how[p.how] || ''))}</td></tr>`).join('') + '</table>';
 }
+const tmPeopleMap = () => Object.fromEntries(TM.people.map((p) => [p.id, p.empId || '']));
+
+// ---- 1. チームの形 → チームとチャンネルを作る ----
+async function loadShape(data) {
+  const teams = data.teams.filter((t) => t && TM_KEY.test(String(t.key || '')));
+  const keys = teams.flatMap((t) => [t.key, ...(t.channels || []).map((c) => c.key)]);
+  const { people, links } = await tmPeople(data.people.map((p) => ({ id: String(p.id), name: String(p.name || '') })), keys);
+  const same = new Map(tmChannels().filter((c) => !c.team).map((c) => [c.name, c.id])); // チームに入っていない同じ名前のチャンネル（ソフト設計など）
+  const haveTeam = new Set((S.teams || []).map((t) => t.name));
+  TM = {
+    mode: 'shape', people,
+    teams: teams.map((t) => ({
+      key: t.key, name: String(t.name || ''), members: t.members || [], on: true, made: !!links[t.key], dup: !links[t.key] && haveTeam.has(t.name), state: '',
+      channels: (t.channels || []).map((c) => ({ ...c, made: !!links[c.key], use: !c.general && same.get(c.name) || 'new' })),
+    })),
+  };
+  renderShape();
+}
+function renderShape() {
+  const chans = tmChannels().filter((c) => !c.team);
+  $('mgList').innerHTML = `<div class="tm-sum">${esc(tf('チーム {t}・チャンネル {c}・人 {p}', { t: TM.teams.length, c: TM.teams.reduce((a, t) => a + t.channels.length, 0), p: TM.people.length }))}<br>`
+    + `${esc(tr('メンバーと持ち主は Teams と同じにします。まだチャットを使えない人は入りません（使えるようになってから同じファイルでもう一度作ると、足りない人だけ入ります）。'))}</div>`
+    + TM.teams.map((t, i) => `<div class="tm-team"><label class="opt"><input type="checkbox" data-tt="${i}"${t.on ? ' checked' : ''}><b>${esc(t.name)}</b><span class="mg-note">${esc(tf('{n}人', { n: t.members.length }))}${t.made ? '・' + esc(tr('作成済み（足りない人・チャンネルだけ足します）')) : ''}</span></label>`
+      + (t.dup ? `<div class="mg-note warn">${esc(tr('同じ名前のチームがもうあります。このまま作ると2つになります'))}</div>` : '')
+      + (t.state ? `<div class="mg-note${t.bad ? ' warn' : ''}">${esc(t.state)}</div>` : '')
+      + '<table class="mg-tbl">' + t.channels.map((c, k) => `<tr><td class="who">${esc(c.general ? '一般' : c.name)}${c.private ? `<span class="mg-note">${esc(tr('招いた人だけ'))}</span>` : ''}${c.unread ? `<div class="mg-note warn">${esc(tr('Teams でメンバーを読めませんでした。自分だけのチャンネルになります'))}</div>` : ''}</td><td>`
+        + (c.made ? esc(tr('作成済み')) : c.general ? esc(tr('作る'))
+          : `<select data-tc="${i}:${k}"><option value="new">${esc(tr('作る'))}</option><option value="skip"${c.use === 'skip' ? ' selected' : ''}>${esc(tr('作らない'))}</option><optgroup label="${esc(tr('今ある HALO のチャンネルを使う'))}">${chans.map((x) => `<option value="${esc(x.id)}"${x.id === c.use ? ' selected' : ''}>${esc(chLabel(x))}</option>`).join('')}</optgroup></select>`)
+        + '</td></tr>').join('') + '</table></div>').join('')
+    + tmPeopleHtml(false);
+  const n = TM.teams.filter((t) => t.on).length;
+  $('tmGo').textContent = tf('チーム{n}つを作る', { n });
+  $('tmGo').classList.toggle('hidden', !n);
+}
+async function goShape() {
+  const todo = TM.teams.filter((t) => t.on);
+  if (!confirm(tf('チーム{n}つと、そのチャンネルを作りますか？（「チームに入りました」の知らせは送りません）', { n: todo.length }))) return;
+  let people = tmPeopleMap(), bad = 0;
+  for (const t of todo) {
+    t.state = tr('作っています…'); t.bad = false; renderShape();
+    try {
+      const r = await api('chatTeamsShape', { r: { people, team: { key: t.key, name: t.name, members: t.members,
+        channels: t.channels.filter((c) => c.use !== 'skip').map((c) => ({ key: c.key, name: c.name, general: !!c.general, private: !!c.private, members: c.members || [], use: c.made ? 'new' : c.use })) } } });
+      people = {}; // 結び付けは1回送れば残る
+      t.made = true; t.on = false; t.channels.forEach((c) => { if (c.use !== 'skip') c.made = true; });
+      t.state = tf('できました：人 {p}・チャンネル {c}', { p: r.people, c: r.channels + r.joined })
+        + (r.unmatched ? tf('・HALO の人なし {n}人', { n: r.unmatched }) : '') + (r.notYet ? tf('・まだチャットを使えない {n}人', { n: r.notYet }) : '');
+    } catch (e) { bad++; t.bad = true; t.state = e.message; }
+  }
+  await reloadChannels(true);
+  renderShape();
+  if (bad) $('mgErr').textContent = tf('{n}つのチームは作れませんでした。もう一度押すと、できていないものだけ作ります', { n: bad });
+  else toast(tr('チームを作りました'));
+}
+
+// ---- 2. 投稿 → 作ったチャンネルへ ----
+async function loadMsgs(datas) {
+  const cut = fiveYearsAgo();
+  const count = new Map(), names = new Map();
+  const files = datas.map((data) => {
+    const msgs = data.messages.filter((m) => m && Number.isFinite(m.at));
+    const use = msgs.filter((m) => m.at >= cut);
+    for (const m of use) count.set(m.from, (count.get(m.from) || 0) + 1);
+    for (const p of data.people) if (p && p.id && !names.get(String(p.id))) names.set(String(p.id), String(p.name || ''));
+    let from = Infinity, to = 0, images = 0;
+    for (const m of use) { from = Math.min(from, m.at); to = Math.max(to, m.at); images += Number(m.images) || 0; }
+    return { key: data.key, team: String(data.team || ''), channel: String(data.channel || ''), msgs: use, old: msgs.length - use.length, from: use.length ? from : 0, to, images, target: '', state: '', done: false };
+  });
+  if (new Set(files.map((f) => f.key)).size !== files.length) throw new Error(tr('同じチャンネルのファイルが2つ以上あります。新しいほうだけを選んでください'));
+  const raw = [...count].map(([id, n]) => ({ id, name: names.get(id) || '', count: n }));
+  const { people, links, today } = await tmPeople(raw, files.map((f) => f.key));
+  const ok = new Set(tmChannels().map((c) => c.id));
+  for (const f of files) { const l = links[f.key]; if (l && ok.has(l.channelId)) f.target = l.channelId; if (!f.msgs.length) { f.done = true; f.state = tr('入れる投稿がありません'); } }
+  files.sort((a, b) => a.team.localeCompare(b.team, 'ja') || b.msgs.length - a.msgs.length);
+  TM = { mode: 'msgs', people, files, today };
+  renderMsgs();
+}
+const tmTodo = () => TM.files.filter((f) => !f.done && f.target);
+function renderMsgs() {
+  const chans = tmChannels();
+  const total = TM.files.reduce((a, f) => a + f.msgs.length, 0), old = TM.files.reduce((a, f) => a + f.old, 0), images = TM.files.reduce((a, f) => a + f.images, 0);
+  const left = TM.today ? Math.max(0, TM.today.max - TM.today.used) : Infinity;
+  const n = tmTodo().reduce((a, f) => a + f.msgs.length, 0);
+  const none = TM.files.filter((f) => !f.done && !f.target).length;
+  $('mgList').innerHTML = `<div class="tm-sum">${esc(tf('ファイル {f}・合計 {n}通', { f: TM.files.length, n: total.toLocaleString() }))}`
+    + (images ? `<br>${esc(tf('本文に貼った画像 {i} は「（画像）」と出します', { i: images }))}` : '')
+    + (old ? `<br>${esc(tf('5年より前の {n}通は入れません（残す期間の決まり）', { n: old }))}` : '')
+    + (none ? `<br><span class="warn">${esc(tf('取り込み先が決まっていないものが {n}あります（選ばないものは入れません）', { n: none }))}</span>` : '')
+    + (n > left ? `<br><span class="warn">${esc(tf('今日入れられるのはあと {n}通です。続きは、次の朝9時をすぎてから、同じファイルでもう一度', { n: left.toLocaleString() }))}</span>` : '') + '</div>'
+    + `<table class="mg-tbl"><tr><th>${esc(tr('Teams のチャンネル'))}</th><th>${esc(tr('通数'))}</th><th>${esc(tr('取り込み先'))}</th></tr>`
+    + TM.files.map((f, i) => `<tr><td class="who">${esc(f.team)} › ${esc(f.channel)}<div class="mg-note${f.bad ? ' warn' : ''}">${esc(f.state || (f.from ? `${ymd(f.from)} 〜 ${ymd(f.to)}` : ''))}</div></td><td class="n">${f.msgs.length.toLocaleString()}</td>`
+      + `<td><select data-tf="${i}"${f.done ? ' disabled' : ''}><option value="">${esc(tr('入れない'))}</option>${chans.map((c) => `<option value="${esc(c.id)}"${c.id === f.target ? ' selected' : ''}>${esc(chLabel(c))}</option>`).join('')}</select></td></tr>`).join('') + '</table>'
+    + tmPeopleHtml(true);
+  $('tmGo').textContent = tf('{n}通を取り込む', { n: n.toLocaleString() });
+  $('tmGo').classList.toggle('hidden', !n);
+}
+async function goMsgs() {
+  const todo = tmTodo();
+  if (!confirm(tf('{c}つのチャンネルに、Teams の履歴 {n}通を取り込みますか？（通知・未読は出ません。終わるまでこの画面を閉じないでください）', { c: todo.length, n: todo.reduce((a, f) => a + f.msgs.length, 0).toLocaleString() }))) return;
+  const names = Object.fromEntries(TM.people.map((p) => [p.id, p.name]));
+  const people = tmPeopleMap();
+  let bad = 0;
+  for (const f of todo) {
+    f.bad = false;
+    const base = { channelId: f.target, key: f.key };
+    const ids = [...new Set(f.msgs.map((m) => m.from))];
+    let added = 0, dup = 0, skipped = 0;
+    try {
+      await api('chatTeamsImport', { r: { ...base, step: 'begin', people: Object.fromEntries(ids.map((id) => [id, people[id] || ''])), range: { from: f.from, to: f.to, total: f.msgs.length }, teamsChannel: f.channel } });
+      for (let i = 0; i < f.msgs.length; i += TEAMS_BATCH) {
+        f.state = tf('取り込んでいます…（{i}/{all}）', { i: Math.min(i + TEAMS_BATCH, f.msgs.length), all: f.msgs.length }); renderMsgs();
+        const r = await api('chatTeamsImport', { r: { ...base, step: 'msgs', msgs: f.msgs.slice(i, i + TEAMS_BATCH)
+          .map((m) => ({ id: m.id, replyTo: m.replyTo || null, at: m.at, from: m.from, text: m.text || '', links: m.links || [], fromName: names[m.from] || '' })) } });
+        added += r.added; dup += r.dup; skipped += r.skipped + r.old;
+        if (TM.today) TM.today.used += r.added;
+      }
+      await api('chatTeamsImport', { r: { ...base, step: 'end', to: f.to } });
+      f.done = true;
+      f.state = tf('{n}通を取り込みました', { n: added }) + (dup ? tf('（前に入れた {d}通は飛ばしました）', { d: dup }) : '') + (skipped ? tf('（入れられなかったもの {s}通）', { s: skipped }) : '');
+    } catch (e) {
+      bad++; f.bad = true; f.state = e.message;
+      if (/次の朝9時/.test(e.message)) { $('mgErr').textContent = e.message; break; } // 今日の分は終わり。残りのファイルも入らない
+    }
+  }
+  await reloadChannels(true);
+  const cur = todo.find((f) => f.target === S.cur);
+  if (cur) openChannel(S.cur);
+  renderMsgs();
+  if (bad && !$('mgErr').textContent) $('mgErr').textContent = tf('{n}つは途中で止まりました。もう一度押すと、入っていない分から続けます', { n: bad });
+  if (!bad) toast(tr('取り込みが終わりました。書き出したファイルは消してください'));
+}
+
 $('mgList').addEventListener('change', (e) => {
-  const sel = e.target.closest('select[data-tm]');
-  if (!sel || !TM) return;
-  const p = TM.people[Number(sel.dataset.tm)];
-  if (p) { p.empId = sel.value; p.how = ''; }
+  if (!TM) return;
+  const el = e.target, d = el.dataset;
+  if (d.tm != null) { const p = TM.people[Number(d.tm)]; if (p) p.empId = el.value; }
+  else if (d.tt != null) { TM.teams[Number(d.tt)].on = el.checked; renderShape(); }
+  else if (d.tc != null) { const [i, k] = d.tc.split(':').map(Number); TM.teams[i].channels[k].use = el.value; }
+  else if (d.tf != null) { TM.files[Number(d.tf)].target = el.value; renderMsgs(); }
 });
 $('tmGo').addEventListener('click', async () => {
-  if (!TM) return;
-  const { data, sum, people, channelId } = TM;
-  const ch = S.channels.find((c) => c.id === channelId);
-  if (!ch || $('tmCh').value !== channelId) { $('mgErr').textContent = tr('取り込み先のチャンネルを選び直してください'); return; }
-  if (!confirm(tf('「{ch}」に Teams の履歴 {n}通を取り込みますか？（通知・未読は出ません。今あるメッセージのあとに並びます）', { ch: chLabel(ch), n: sum.total }))) return;
-  const cut = fiveYearsAgo();
-  const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
-  const msgs = data.messages.filter((m) => m && Number.isFinite(m.at) && m.at >= cut)
-    .map((m) => ({ id: m.id, replyTo: m.replyTo || null, at: m.at, from: m.from, text: m.text || '', links: m.links || [], fromName: names[m.from] || '' }));
-  const base = { channelId, key: data.key };
-  $('tmGo').disabled = true; $('mgErr').textContent = '';
-  let added = 0, dup = 0, skipped = 0;
-  try {
-    await api('chatTeamsImport', { r: { ...base, step: 'begin', people: Object.fromEntries(people.map((p) => [p.id, p.empId || ''])), range: { from: sum.from, to: sum.to, total: sum.total }, teamsChannel: data.channel || '' } });
-    for (let i = 0; i < msgs.length; i += TEAMS_BATCH) {
-      $('mgList').innerHTML = `<div class="more">${esc(tf('取り込んでいます…（{i}/{all}）', { i: Math.min(i + TEAMS_BATCH, msgs.length), all: msgs.length }))}</div>`;
-      const r = await api('chatTeamsImport', { r: { ...base, step: 'msgs', msgs: msgs.slice(i, i + TEAMS_BATCH) } });
-      added += r.added; dup += r.dup; skipped += r.skipped + r.old;
-    }
-    await api('chatTeamsImport', { r: { ...base, step: 'end' } });
-    $('mgList').innerHTML = `<div class="empty">${esc(tf('{n}通を取り込みました', { n: added }) + (dup ? tf('（前に入れた {d}通は飛ばしました）', { d: dup }) : '') + (skipped ? tf('（入れられなかったもの {s}通）', { s: skipped }) : ''))}</div>`;
-    $('tmGo').classList.add('hidden');
-    TM = null;
-    await reloadChannels(true);
-    if (S.cur === channelId) openChannel(channelId);
-  } catch (e) {
-    $('mgErr').textContent = e.message + tr('（もう一度「取り込む」を押すと、入っていない分から続けます）');
-  } finally { $('tmGo').disabled = false; }
+  if (!TM || tmBusy) return;
+  tmBusy = true; $('tmGo').disabled = true; $('mgErr').textContent = '';
+  try { await (TM.mode === 'shape' ? goShape() : goMsgs()); }
+  catch (e) { $('mgErr').textContent = e.message; }
+  finally { tmBusy = false; $('tmGo').disabled = false; }
 });
 
 // 使われ方（K-06。2026-11-26）：まだ開いていない人・通知が届かない人を先に出す（声をかける相手が分かるように）
