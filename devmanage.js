@@ -12,29 +12,30 @@
   // 段階は開発状況の各項目の stage で決める（無いときだけ、古い「状態」から仮に決める）。確認者・承認者は決まるまで画面に出さない。
   // 保留は印（hold）で表し、列にしない。mark は「作成中」「本番に出す前」などの一言の印。
   const STAGES = [
-    { k: 'inbox', t: '受付', c: '#6b7280', bg: '#eceff3' },
-    { k: 'study', t: '優先順位を決める', c: '#a16207', bg: '#fef3c7' },
-    { k: 'design', t: '機能とUIを設計する', c: '#2f6fed', bg: '#e8f0ff' },
-    { k: 'build', t: '構築する', c: '#0e7490', bg: '#cffafe' },
-    { k: 'review', t: 'レビューを行う（機能・UI）', c: '#7c4dcc', bg: '#efe8fb' },
-    { k: 'prod', t: '本番テストを行う', c: '#c2410c', bg: '#ffedd5' },
+    { k: 'inbox', t: '状況調査', c: '#6b7280', bg: '#eceff3' },
+    { k: 'study', t: '優先順位', c: '#a16207', bg: '#fef3c7' },
+    { k: 'design', t: '設計', c: '#2f6fed', bg: '#e8f0ff' },
+    { k: 'build', t: '構築', c: '#0e7490', bg: '#cffafe' },
+    { k: 'review', t: 'レビュー', c: '#7c4dcc', bg: '#efe8fb' },
+    { k: 'prod', t: '本番テスト', c: '#c2410c', bg: '#ffedd5' },
     { k: 'partial', t: '部分リリース', c: '#0f8b8d', bg: '#dff4f4' },
     { k: 'all', t: '全体リリース', c: '#15803d', bg: '#dcfce7' },
-    { k: 'settle', t: '定着を確認する', c: '#0369a1', bg: '#e0f2fe' },
+    { k: 'settle', t: '定着確認', c: '#0369a1', bg: '#e0f2fe' },
   ];
   const FLOW = STAGES.map((x) => x.k);
   // 完了（定着を確認したあと）は、かんばんの列には出さず、「完了分」のボタンで見る（2026-12-15 永野さん）。開発状況の stage に 'done' と書く
   const DONE = { k: 'done', t: '完了', c: '#475569', bg: '#e2e8f0' };
-  const stageDef = (k) => (k === 'done' ? DONE : STAGES.find((x) => x.k === k));
+  const BOTSU = { k: 'botsu', t: '没', c: '#9a3b3b', bg: '#fde8e8' }; // 状況調査で不要になったもの（開発管理アプリのときだけ）
+  const stageDef = (k) => (k === 'done' ? DONE : k === 'botsu' ? BOTSU : STAGES.find((x) => x.k === k));
   const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'review' : s === 'check' ? 'partial' : 'all');
   // 機能レビューとUIレビューは1つの列「レビューを行う（機能・UI）」にまとめた（2026-12-15 永野さん）。データの stage（frev／urev）は変えず、カードに「機能」「UI」の印を出す
-  const stageOf = (i) => (i.stage === 'done' ? 'done' : i.stage === 'frev' || i.stage === 'urev' ? 'review' : FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
+  const stageOf = (i) => (i.stage === 'done' || i.stage === 'botsu' ? i.stage : i.stage === 'frev' || i.stage === 'urev' ? 'review' : FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
   // 各箱の「やること（動詞）・判断材料・次へ進む条件・承認する人」は、開発状況 JSON の flow が正本（2026-12-15 永野さん）
   const flowOf = (k) => { const f = st.data && st.data.status && st.data.status.flow; return (f && f.stages && f.stages[k]) || null; };
-  const apLine = (k) => { const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
+  const apLine = (k) => { if (isApp()) { const a = needOf(k); return a.length ? '承認：' + a.map(nm).join('・') : ''; } const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
   const ulx = (a) => (a && a.length ? '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<div class="dm-mute">（まだ決めていない）</div>');
   const revKind = (i) => (i.stage === 'urev' ? 'UI' : i.stage === 'frev' || (!i.stage && i.state === 'ready') ? '機能' : '');
-  const st = { sel2: null, data: null, loading: false, error: '', view: 'board', who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
+  const st = { sel2: null, data: null, loading: false, error: '', view: 'board', sub: 'list', sort: 'stage', busy: false, open: null, who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = (d) => (d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '');
@@ -54,7 +55,7 @@
       '.dm-yw{display:flex;gap:12px;align-items:flex-start}.dm-rail{display:flex;flex-direction:column;gap:6px;width:88px;flex:none}',
       '.dm-rb{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:9px 6px;cursor:pointer;color:var(--dmt);text-align:center}.dm-rb span{display:block;font-size:.78em;color:var(--dmt2)}.dm-rb.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-rb.on span{opacity:.75}',
       '.dm-steps{display:flex;gap:4px;flex-wrap:wrap}.dm-st{flex:1;min-width:70px;text-align:center;font-size:11px;padding:5px 4px;border-radius:6px;background:#eceff3;color:#6b7280}.dm-st.on{background:var(--c);color:#fff;font-weight:700}.dm-st.past{background:#fff;color:var(--c);border:1px solid var(--c)}',
-      '.dm-cols{flex:1;min-width:0;display:grid;grid-template-columns:repeat(9,minmax(124px,1fr));gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
+      '.dm-cols{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(124px,1fr);gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
       '.dm-done{margin-top:14px;padding:12px;border-radius:12px;background:rgba(127,127,127,.10)}.dm-done h3{margin:0 0 8px;font-size:1em}.dm-done small{margin-left:8px;color:var(--dmt2)}.dm-dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dm-chk{cursor:pointer}.dm-ap{font-size:.74em;color:var(--dmt2);margin:-2px 2px 6px}.dm-sf h4{margin:14px 0 4px}.dm-sf ul{margin:0;padding-left:1.2em}' +
       '.dm-col{background:rgba(127,127,127,.10);border-radius:12px;padding:8px;border-top:4px solid var(--c);min-height:100px}',
       '.dm-ch{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:.9em}.dm-ch i{font-style:normal;background:var(--dms);border-radius:10px;padding:0 8px;font-size:.85em;color:var(--dmt2)}',
@@ -95,6 +96,12 @@
       '.dm-dpg{background:var(--dms);border:1px solid var(--dmb);border-radius:12px;padding:14px 20px 24px;min-width:0}.dm-dpg h2{font-size:1.25em;margin:2px 0 4px}.dm-crm{font-size:.8em;color:var(--dmt2)}.dm-doc p{margin:10px 0}.dm-doc h1{margin:16px 0 10px}.dm-doc h2{margin-bottom:10px}.dm-doc h3{margin:18px 0 6px}.dm-doc h4{margin:14px 0 4px}.dm-doc blockquote{margin:10px 0}.dm-doc ul,.dm-doc ol{margin:6px 0;padding-left:1.6em}.dm-doc li{margin:2px 0}.dm-dsec ul{margin:4px 0;padding-left:1.6em}.dm-dsec li{margin:2px 0}.dm-dsec{border-top:1px solid var(--dmb);margin-top:16px;padding-top:8px}.dm-dsec h3{margin:0 0 6px;font-size:.98em}.dm-dsec h3 span{display:inline-block;width:21px;height:21px;line-height:21px;text-align:center;border-radius:50%;background:var(--dmt);color:var(--dms);font-size:.8em;margin-right:8px}',
       '.dm-ck{display:inline-block;border-radius:10px;padding:0 8px;font-size:.78em;font-weight:700;background:#fff3d6;color:#8a5200;white-space:nowrap}.dm-dfl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.dm-dnd{border:1px solid var(--dmb);border-radius:10px;padding:5px 10px;font-size:.85em;background:rgba(127,127,127,.1)}.dm-dnd.m{background:rgba(47,111,237,.14)}',
       '.dm-dba{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dm-dsh{border:1px dashed var(--dmb);border-radius:10px;min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:.82em;color:var(--dmt2)}',
+      '.dm-sub{display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--dmb);padding-bottom:6px}',
+      '.dm-lw{flex:1;min-width:0;max-width:100%;align-self:stretch;overflow-x:auto}.dm-list{width:100%;min-width:640px;border-collapse:collapse;background:var(--dms);border:1px solid var(--dmb);font-size:.88em}.dm-list th,.dm-list td{padding:8px 10px;border-bottom:1px solid var(--dmb);text-align:left;white-space:nowrap}.dm-list td.t{white-space:normal;font-weight:700;min-width:12em}.dm-list tbody tr{cursor:pointer}.dm-list tbody tr:hover{background:rgba(127,127,127,.1)}.dm-sort{border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0}.late{color:var(--red,#c0392b);font-weight:700}',
+      '.dm-f{margin-bottom:8px}.dm-f>span{display:block;font-size:.82em;font-weight:700;color:var(--dmt2);margin-bottom:2px}.dm-f textarea,.dm-f input[type=date],.dm-f>select,.dm-mb .dm-f textarea{width:100%;box-sizing:border-box;font:inherit;font-size:.95em;border:1px solid var(--dmb);border-radius:8px;padding:6px 8px;background:var(--dms);color:inherit;min-height:0;margin:0}.dm-f textarea{resize:vertical}.dm-v{white-space:pre-wrap;overflow-wrap:anywhere}.dm-f>span select{font:inherit;font-weight:400;margin-left:6px}',
+      '.dm-act{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.dm-btn{border:1px solid var(--dmb);background:var(--dms);color:inherit;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;font-size:.9em}.dm-btn.p{background:#2563eb;border-color:#2563eb;color:#fff}.dm-btn:disabled{opacity:.45;cursor:default}',
+      '.dm-ckl{display:flex;gap:8px;align-items:flex-start;padding:3px 0}.dm-ckl small{color:var(--dmt2);margin-left:6px}.dm-fold{margin-top:10px;border-top:1px solid var(--dmb);padding-top:6px}.dm-fold>summary{cursor:pointer;font-weight:700;font-size:.9em}.dm-f .dm-fold{border:0;margin:2px 0;padding:0}.dm-f .dm-fold>summary{font-weight:400;font-size:.8em;color:var(--dmp)}',
+      '.dm-mb.wide{max-width:560px;max-height:90vh;overflow-y:auto}.dm-pick{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow-y:auto;margin-bottom:8px}.dm-pick button{text-align:left}',
       '@media(max-width:900px){.dm-dsg{grid-template-columns:1fr}.dm-dnav{position:static;max-height:none}.dm-dba{grid-template-columns:1fr}.dm-yw{flex-direction:column}.dm-rail{flex-direction:row;width:auto;flex-wrap:wrap}.dm-rb{flex:1}.dm-cmp{grid-template-columns:1fr}.dm-mn{flex-direction:row;flex-wrap:wrap}}',
     ].join('\n');
     document.head.appendChild(e);
@@ -114,10 +121,23 @@
     }
     draw();
   }
+  const isApp = () => !!(st.data && st.data.mode === 'app');
+  const DEF = () => (st.data && st.data.def) || null;
+  const actOf = (a) => ((st.data && st.data.acts) || {})[a] || null;
+  // 一覧（開発状況.json）と開発管理アプリのカードを、同じ形にそろえる
   function items() {
-    const s = st.data && st.data.status;
-    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, area: i.area, stage: stageOf(i), rev: revKind(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null, pend: i.pending || null }));
+    if (isApp()) {
+      return (st.data.cards || []).map((c, n) => ({ id: n, cid: c.id, crev: c.rev, card: c, title: c.title, area: c.area, stage: c.stage, rev: '', mark: (c.legacy && c.legacy.mark) || '', hold: c.judge === '保留', chk: false,
+        date: (c.stageAt || '').slice(0, 10), who: c.who, where: (c.legacy && c.legacy.where) || '', next: (c.legacy && c.legacy.next) || '', desc: (c.legacy && c.legacy.desc) || '', act: c.activityId || '', pri: c.pri,
+        sh: (c.legacy && c.legacy.sheet) || null, due: c.due, since: c.stageAt || '', pend: c.pending ? { to: c.pending.to, by: c.pending.by, at: c.pending.at, need: c.pending.need, ok: c.pending.ok.map((x) => x.by) } : null }));
+    }
+    const s = st.data && st.data.status, moved = (st.data && st.data.movedAt) || {};
+    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, area: i.area, stage: stageOf(i), rev: revKind(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null, due: '', since: moved[i.title] || '', pend: i.pending || null }));
   }
+  const dueOf = (i) => i.due || ((actOf(i.act) || {}).end) || '';
+  const todayJst = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  const isLate = (i) => !!dueOf(i) && dueOf(i) < todayJst() && i.stage !== 'done' && i.stage !== 'botsu';
+  const stayDays = (i) => (i.since ? Math.max(0, Math.floor((Date.now() - Date.parse(i.since)) / 86400000)) : null);
   const filtered = () => items().filter((i) => (!st.who || i.who === st.who) && (!st.area || i.area === st.area));
 
   // ===== 描画 =====
@@ -126,9 +146,11 @@
     if (st.error) { b.innerHTML = '<div class="dm" style="padding:24px"><div style="color:var(--red,#c0392b)">' + esc(st.error) + '</div><p><button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></p></div>'; return; }
     const D = st.data || {}, S = D.status;
     let h = '<div class="dm"><div class="dm-head"><h2>🛠 開発管理</h2><span class="dm-upd">' + (S && S.updated ? '一覧の更新 ' + esc(S.updated) : '') + '</span>'
-      + [['board', 'かんばん'], ['docs', '設計書']].map((a) => '<button class="dm-vb ' + (st.view === a[0] ? 'on' : '') + '" onclick="DevManage.view(\'' + a[0] + '\')">' + a[1] + '</button>').join('')
-      + '<span class="dm-sp"></span>' + (st.view === 'board' ? '<button class="dm-chip ' + (st.showDone ? 'on' : '') + '" onclick="DevManage.doneToggle()">✓ 完了分（' + items().filter((x) => x.stage === 'done').length + '件）</button>' : '') + '<button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
+      + [['board', 'プロセス'], ['docs', '設計書']].map((a) => '<button class="dm-vb ' + (st.view === a[0] ? 'on' : '') + '" onclick="DevManage.view(\'' + a[0] + '\')">' + a[1] + '</button>').join('')
+      + '<span class="dm-sp"></span>' + (st.view === 'board' && isApp() ? '<button class="dm-chip" onclick="DevManage.todoOpen()">＋ TODOから回す</button>' : '') + (st.view === 'board' ? '<button class="dm-chip ' + (st.showDone ? 'on' : '') + '" onclick="DevManage.doneToggle()">✓ 完了分（' + items().filter((x) => x.stage === 'done').length + '件）</button>' : '') + '<button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
     if (st.view === 'docs') { b.innerHTML = h + docsView() + '</div>'; return; }
+    h += '<div class="dm-sub">' + [['list', 'リスト'], ['kanban', 'かんばん']].map((a) => '<button class="dm-vb ' + (st.sub === a[0] ? 'on' : '') + '" onclick="DevManage.sub(\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>';
+    if (D.cardsError) h += '<div class="dm-wait">' + esc(D.cardsError) + '</div>';
     const wk = D.worker || {};
     h += '<div class="dm-strip"><span>本番 Worker の最後のデプロイ：<b>' + (wk.deployedAt ? esc(String(wk.deployedAt).slice(0, 16).replace('T', ' ')) : 'わかりません') + '</b></span>'
       + ((S && S.release) || []).map((r) => '<span>' + esc(r.label) + '：<b>' + esc(r.value) + '</b>' + (r.date ? ' ' + md(r.date) : '') + '</span>').join('') + '</div>';
@@ -140,9 +162,13 @@
     const cnt = (w) => (w === '' ? base.length : base.filter((i) => i.who === w).length);
     const mine = pendingForMe(all);
     if (mine.length) h += '<div class="dm-wait" style="font-size:.9em;padding:8px 10px;margin-bottom:8px">あなたの承認待ちが ' + mine.length + ' 件あります：' + mine.map((x) => esc(x.title)).join('、') + '（カードの「承認」「差し戻す」を押してください）</div>';
-    h += '<div class="dm-yw"><div class="dm-rail"><div class="dm-lb">担当者</div>' + ['', ...whos].map((w) => '<button class="dm-rb ' + (st.who === w ? 'on' : '') + '" data-w="' + esc(w) + '" onclick="DevManage.who(this.dataset.w)">' + (w ? esc(whoName(w)) : '全員') + '<span>' + cnt(w) + '件</span></button>').join('') + '</div><div class="dm-cols">';
+    h += '<div class="dm-yw"><div class="dm-rail"><div class="dm-lb">担当者</div>' + ['', ...whos].map((w) => '<button class="dm-rb ' + (st.who === w ? 'on' : '') + '" data-w="' + esc(w) + '" onclick="DevManage.who(this.dataset.w)">' + (w ? esc(whoName(w)) : '全員') + '<span>' + cnt(w) + '件</span></button>').join('') + '</div>';
     const list = filtered();
-    h += STAGES.map((s) => {
+    const dl = list.filter((i) => i.stage === 'done');
+    const doneBox = st.showDone ? '<div class="dm-done"><h3>✓ 完了したもの（定着を確認したあと）<small>' + dl.length + '件</small></h3>' + (dl.length ? '<div class="dm-dg">' + dl.map((i) => card(i, DONE)).join('') + '</div>' : '<div class="dm-mute">まだありません。定着を確認すると、ここに入ります。</div>') + '</div>' : '';
+    if (st.sub === 'list') { b.innerHTML = h + listView(list) + '</div>' + doneBox + '</div>'; return; }
+    h += '<div class="dm-cols">';
+    h += STAGES.concat(isApp() ? [BOTSU] : []).map((s) => {
       // 列の中は、優先度の高い順（未判定は一番下）。同じ優先度は、一覧の並びのまま
       const RANK = { high: 0, mid: 1, low: 2 };
       const l = list.filter((i) => i.stage === s.k).sort((a, c) => (RANK[a.pri] ?? 3) - (RANK[c.pri] ?? 3)); let show = l, more = '';
@@ -153,20 +179,36 @@
       }
       return '<div class="dm-col" data-k="' + s.k + '" ondragover="DevManage.over(event,this)" ondragleave="DevManage.leave(this)" ondrop="DevManage.drop(event,\'' + s.k + '\')" style="--c:' + s.c + '"><div class="dm-ch dm-chk" title="押すと、この箱の条件と承認する人が出ます" onclick="DevManage.stage(\'' + s.k + '\')"><b>' + s.t + '</b><i>' + l.length + '</i></div>' + (apLine(s.k) ? '<div class="dm-ap">' + esc(apLine(s.k)) + '</div>' : '') + (show.map((i) => card(i, s)).join('') || '<div class="dm-empty">なし</div>') + more + '</div>';
     }).join('');
-    const dl = list.filter((i) => i.stage === 'done');
-    const doneBox = st.showDone ? '<div class="dm-done"><h3>✓ 完了したもの（定着を確認したあと）<small>' + dl.length + '件</small></h3>' + (dl.length ? '<div class="dm-dg">' + dl.map((i) => card(i, DONE)).join('') + '</div>' : '<div class="dm-mute">まだありません。定着を確認すると、ここに入ります。</div>') + '</div>' : '';
     b.innerHTML = h + '</div></div>' + doneBox + '</div>';
+  }
+  // リスト（一覧が大元）。件名・段階・担当・優先度・期限・承認待ち・停滞日数
+  function listView(list) {
+    const order = FLOW.concat(['botsu', 'done']), RANK = { high: 0, mid: 1, low: 2 };
+    const by = { stage: (a, c) => order.indexOf(a.stage) - order.indexOf(c.stage) || (RANK[a.pri] ?? 3) - (RANK[c.pri] ?? 3),
+      pri: (a, c) => (RANK[a.pri] ?? 3) - (RANK[c.pri] ?? 3), due: (a, c) => (dueOf(a) || '9999').localeCompare(dueOf(c) || '9999') };
+    const l = list.filter((i) => i.stage !== 'done').sort(by[st.sort]);
+    const th = (t, k) => '<th>' + (k ? '<button class="dm-sort ' + (st.sort === k ? 'on' : '') + '" onclick="DevManage.sort(\'' + k + '\')">' + t + (st.sort === k ? ' ▲' : '') + '</button>' : t) + '</th>';
+    const rows = l.map((i) => { const s = stageDef(i.stage), p = PRI[i.pri], d = dueOf(i), n = stayDays(i);
+      const wait = i.pend ? i.pend.need.filter((x) => !i.pend.ok.includes(x)).map(nm).join('・') : '';
+      return '<tr tabindex="0" onclick="DevManage.open(' + i.id + ')" onkeydown="if(event.key===\'Enter\')DevManage.open(' + i.id + ')"><td class="t">' + esc(i.title) + (i.hold ? ' <span class="dm-tag" style="background:#fde8e8;color:#9a3b3b">保留</span>' : '') + '</td>'
+        + '<td><span class="dm-tag" style="background:' + s.bg + ';color:' + s.c + '">' + s.t + '</span></td><td>' + esc(i.who ? whoName(i.who) : '—') + '</td>'
+        + '<td>' + (p ? '<span class="dm-tag" style="background:' + p[1] + ';color:' + p[2] + '">' + p[0] + '</span>' : '<span class="dm-mute">未判定</span>') + '</td>'
+        + '<td class="' + (isLate(i) ? 'late' : '') + '">' + (d ? md(d) + (isLate(i) ? ' 超過' : '') : '<span class="dm-mute">未定</span>') + '</td>'
+        + '<td>' + (wait ? esc(wait) : '—') + '</td><td>' + (n === null ? '—' : n + '日') + '</td></tr>'; }).join('');
+    return '<div class="dm-lw"><table class="dm-list"><thead><tr>' + th('件名') + th('段階', 'stage') + th('担当') + th('優先度', 'pri') + th('期限', 'due') + th('承認待ち') + th('停滞') + '</tr></thead><tbody>'
+      + (rows || '<tr><td colspan="7" class="dm-empty">なし</td></tr>') + '</tbody></table></div>';
   }
   const tags = (i) => (i.rev ? '<span class="dm-tag" style="background:#efe8fb;color:#5b2fa6">' + i.rev + 'レビュー中</span>' : '') + (i.hold ? '<span class="dm-tag" style="background:#fde8e8;color:#9a3b3b">保留</span>' : '')
     + (i.mark ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">' + esc(i.mark) + '</span>' : '')
     + (i.chk ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">確認待ち</span>' : '');
   // ===== ドラッグ＆ドロップで動かす（次の箱にだけ。承認つき。2026-12-15 永野さん）=====
   // 動かせる先。Worker の STAGE_NEXT と同じ（判定は Worker でもする）
-  const NEXT = { inbox: ['study'], study: ['design'], design: ['build'], build: ['review'], review: ['prod'], prod: ['partial', 'all'], partial: ['all'], all: ['settle'], settle: ['done'] };
+  const NEXT = { botsu: [], inbox: ['study'], study: ['design'], design: ['build'], build: ['review'], review: ['prod'], prod: ['partial', 'all'], partial: ['all'], all: ['settle'], settle: ['done'] };
   const me = () => String((st.data && st.data.me) || '');
   const nm = (id) => ((st.data && st.data.names) || {})[id] || ('社員番号' + id);
   const stName = (k) => (stageDef(k) || { t: k }).t;
-  const needOf = (k) => { const f = flowOf(k); return (f && f.approveIds) ? f.approveIds.map(String) : []; };
+  const defStage = (k) => { const d = DEF(); return d && d.stages.find((x) => x.k === k); };
+  const needOf = (k) => { if (isApp()) return ((defStage(k) || {}).approvers || []); const f = flowOf(k); return (f && f.approveIds) ? f.approveIds.map(String) : []; };
   function pendingForMe(all) { return all.filter((x) => x.pend && x.pend.need.includes(me()) && !x.pend.ok.includes(me())); }
   // カードの「承認待ち」の表示（誰の承認が残っているか。自分が承認者なら、ボタンも出す）
   function waitHtml(i) {
@@ -197,17 +239,22 @@
   function closeModal() { const w = document.getElementById('dm-mw'); if (w) w.remove(); }
   // 動かした確認。承認が要る箱なら「承認を送りますか？」
   function ask(id, to) {
-    const i = items()[id]; if (!i) return; const need = needOf(i.stage).filter((x) => x !== me());
+    const i = items()[id]; if (!i) return;
+    if (isApp()) {
+      const miss = (i.card.checklist || []).filter((x) => !x.ok);
+      if (miss.length) { modal('<p>完了条件がそろっていません。<br>' + miss.map((x) => '・' + esc(x.t)).join('<br>') + '</p><div class="r"><button onclick="DevManage.closeModal()">閉じる</button></div>'); return; }
+    } const need = needOf(i.stage).filter((x) => x !== me());
     const msg = need.length
       ? '「' + esc(i.title) + '」を、<b>' + esc(stName(i.stage)) + '</b> から <b>' + esc(stName(to)) + '</b> へ動かします。<br><b>' + esc(need.map(nm).join('・')) + '</b> に承認を送りますか？<br><span class="dm-mute">承認がそろうまで、カードは今の箱に残り、「承認待ち」と出ます。</span>'
       : '「' + esc(i.title) + '」を、<b>' + esc(stName(i.stage)) + '</b> から <b>' + esc(stName(to)) + '</b> へ動かしますか？<br><span class="dm-mute">' + (needOf(i.stage).length ? 'この箱の承認者はあなただけのため、すぐ動きます。' : 'この箱は承認が要らないため、すぐ動きます。') + '</span>';
     modal('<p>' + msg + '</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.send(' + id + ',\'' + to + '\')">' + (need.length ? '承認を送る' : '動かす') + '</button></div>');
   }
   function after(p, okMsg) {
-    return p.then((r) => { closeModal(); st.data = null; render(); return r; })
-      .catch((e) => { closeModal(); alert((e && e.message) || '失敗しました'); st.data = null; render(); });
+    return p.then((r) => { st.busy = false; closeModal(); closeItem(); st.data = null; render(); return r; })
+      .catch((e) => { st.busy = false; closeModal(); closeItem(); alert((e && e.message) || '失敗しました'); st.data = null; render(); });
   }
-  function send(id, to) { const i = items()[id]; if (!i) return; const b = document.querySelector('#dm-mw .p'); if (b) { b.disabled = true; b.textContent = '送っています…'; } after(api('requestDevMove', { title: i.title, to }, '', { quiet: true })); }
+  const cardApi = (i, o) => api('devCard', Object.assign({ cardId: i.cid, rev: i.crev }, o), '', { quiet: true });
+  function send(id, to) { const i = items()[id]; if (!i) return; const b = document.querySelector('#dm-mw .p'); if (b) { b.disabled = true; b.textContent = '送っています…'; } after(isApp() ? cardApi(i, { op: 'request', to }) : api('requestDevMove', { title: i.title, to }, '', { quiet: true })); }
   function decide(id, d) {
     const i = items()[id]; if (!i || !i.pend) return;
     if (d === 'approve') { modal('<p>「' + esc(i.title) + '」を、<b>' + esc(stName(i.pend.to)) + '</b> へ進めることを承認しますか？</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.decide2(' + id + ',\'approve\')">承認する</button></div>'); return; }
@@ -216,16 +263,17 @@
   function decide2(id, d) {
     const i = items()[id]; if (!i) return; const t = document.getElementById('dm-why'); const note = t ? t.value.trim() : '';
     if (d === 'reject' && !note) { alert('差し戻す理由を入力してください'); return; }
-    after(api('decideDevMove', { title: i.title, decision: d, note }, '', { quiet: true }));
+    if (st.busy) return; st.busy = true; // 連打しても1回だけ送る
+    after(isApp() ? cardApi(i, { op: 'decide', decision: d, note }) : api('decideDevMove', { title: i.title, decision: d, note }, '', { quiet: true }));
   }
   function cancel(id) { const i = items()[id]; if (!i) return; modal('<p>「' + esc(i.title) + '」の承認依頼を取り下げますか？（元の箱のままです）</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.cancel2(' + id + ')">取り下げる</button></div>'); }
-  function cancel2(id) { const i = items()[id]; if (!i) return; after(api('cancelDevMove', { title: i.title }, '', { quiet: true })); }
+  function cancel2(id) { const i = items()[id]; if (!i) return; if (st.busy) return; st.busy = true; after(isApp() ? cardApi(i, { op: 'cancel' }) : api('cancelDevMove', { title: i.title }, '', { quiet: true })); }
 
   // 一覧のカードの表面は簡易版：題名・優先度・担当・開始日→期日・B/A。そのほかは詳細に出す（2026-11-26 永野さん）
   // 開始日・期日は、連動した945の活動の「開始日」「終了日」（Worker の acts）。未連動・未入力は「—」
   function card(i, s) {
     const p = PRI[i.pri], a = ((st.data && st.data.acts) || {})[i.act];
-    const dt = a && (a.start || a.end) ? (a.start ? md(a.start) : '—') + ' → ' + (a.end ? md(a.end) : '—') : '日付なし';
+    const dt = i.due ? '期限 ' + md(i.due) : a && (a.start || a.end) ? (a.start ? md(a.start) : '—') + ' → ' + (a.end ? md(a.end) : '—') : '日付なし';
     const canDrag = !i.pend && ((NEXT[i.stage] || []).length > 0);
     return '<div class="dm-card" ' + (canDrag ? 'draggable="true" ondragstart="DevManage.dstart(event,' + i.id + ')" ondragend="DevManage.dend()" ' : '') + 'style="--c:' + s.c + ';--bg2:' + s.bg + '" onclick="DevManage.open(' + i.id + ')"><div class="t">' + esc(i.title) + '</div>'
       + waitHtml(i)
@@ -239,21 +287,171 @@
       const cls = x === i.stage ? 'on' : (idx >= 0 && n < idx ? 'past' : '');
       return '<div class="dm-st ' + cls + '" style="--c:' + t.c + '">' + t.t + '</div>'; }).join('');
   }
+  // ===== 開発カード：上から 承認待ち → ①〜⑤ → この段階の入力 → チェックシート → 折りたたみ（2026-12-23） =====
+  const FIVE = [['now', '① 現状・現象'], ['problem', '② 問題提起'], ['cause', '③ 原因'], ['ideal', '④ 理想'], ['need', '⑤ 必要なこと']];
+  const fold = (t, body, id) => '<details class="dm-fold"' + (id ? ' data-f="' + id + '"' : '') + '><summary>' + t + '</summary>' + body + '</details>';
+  const at = (s) => (s ? new Date(s).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+  const ta = (k, v, label) => '<textarea data-k="' + k + '" data-o="' + esc(v || '') + '" rows="2" aria-label="' + esc(label) + '">' + esc(v || '') + '</textarea>';
+  const sel = (k, v, opts, label) => '<select data-k="' + k + '" data-o="' + esc(v || '') + '" aria-label="' + esc(label) + '">' + opts.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === (v || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+  const dateIn = (k, v, label) => '<input type="date" data-k="' + k + '" data-o="' + esc(v || '') + '" value="' + esc(v || '') + '" aria-label="' + esc(label) + '">';
+  const field = (label, ctl) => '<div class="dm-f"><span>' + label + '</span>' + ctl + '</div>';
+  const ro = (v) => '<div class="dm-v">' + (v ? esc(v) : '<span class="dm-mute">未記入</span>') + '</div>';
+
+  function fiveBlock(i) {
+    if (!isApp()) {
+      const s = i.sh || {}, v = { now: s.now, problem: s.problem };
+      return '<h4>①〜⑤</h4><div class="dm-bx">' + FIVE.map(([k, t]) => field(t, ro(v[k]))).join('') + '</div>';
+    }
+    const c = i.card, locked = !!c.pending || c.stage === 'done' || c.stage === 'botsu', inbox = c.stage === 'inbox';
+    return '<h4>①〜⑤' + (inbox ? '（調べて直す）' : '（調査後の内容）') + '</h4><div class="dm-bx">' + FIVE.map(([k, t]) => {
+      const before = (c.todoFive || {})[k] || '', changed = before && before !== c.five[k];
+      const mark = (changed ? fold('変更あり：最初の内容を見る', ro(before)) : '');
+      const edit = !locked && (inbox || (c.legacy && !c.five[k]));
+      const sure = inbox && !locked ? sel('sure.' + k, c.sure[k], [['', '区分を選ぶ'], ['確認済み', '確認済み'], ['仮説', '仮説']], t + 'の区分') : (c.sure[k] ? '<span class="dm-tag" style="background:#eceff3;color:#4b5563">' + esc(c.sure[k]) + '</span>' : '');
+      return '<div class="dm-f"><span>' + t + ' ' + sure + '</span>' + (edit ? ta('five.' + k, c.five[k], t) : ro(c.five[k])) + mark + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function stageBlock(i) {
+    const c = i.card, d = defStage(c.stage); if (!d) return c.stage === 'botsu' ? '<h4>没の理由</h4><div class="dm-bx">' + ro(c.reason) + '</div>' : '';
+    const locked = !!c.pending;
+    let h = '';
+    const who = () => field('担当', locked ? ro(c.who ? whoName(c.who) : '') : sel('who', c.who, [['', '選ぶ']].concat(Object.entries((st.data && st.data.names) || {}).concat(c.who && !(st.data.names || {})[c.who] ? [[c.who, '社員番号' + c.who]] : [])), '担当'));
+    if (c.stage === 'inbox') {
+      h += field('出どころ', locked ? ro(c.source) : ta('source', c.source, '出どころ'))
+        + field('判定', locked ? ro(c.judge) : sel('judge', c.judge === '没' ? '' : c.judge, [['', '選ぶ'], ['進める', '進める'], ['保留', '保留']], '判定'))
+        + field('再確認する日（保留のとき）', locked ? ro(c.recheck) : dateIn('recheck', c.recheck, '再確認する日')) + who();
+    }
+    if (c.stage === 'study') {
+      h += who() + field('期限', locked ? ro(c.due) : dateIn('due', c.due, '期限'))
+        + field('優先度', locked ? ro((PRI[c.pri] || [''])[0]) : sel('pri', c.pri, [['', '選ぶ'], ['high', '高'], ['mid', '中'], ['low', '低']], '優先度'));
+    }
+    h += d.inputs.map((x) => field(x.t, locked ? ro(c.inputs[x.k]) : x.k === 'd_checkDate' ? dateIn('inputs.' + x.k, c.inputs[x.k], x.t) : ta('inputs.' + x.k, c.inputs[x.k], x.t))).join('');
+    return '<h4>この段階の入力</h4><div class="dm-bx">' + h + (locked ? '' : '<div class="dm-act"><button class="dm-btn" onclick="DevManage.save()">保存</button></div>') + '</div>';
+  }
+
+  function checkBlock(i) {
+    const c = i.card, list = c.checklist || []; if (!list.length) return '';
+    const ok = list.filter((x) => x.ok).length, all = ok === list.length;
+    let h = '<h4>チェックシート ' + ok + '／' + list.length + '</h4><div class="dm-bx">' + list.map((x) => '<label class="dm-ckl"><input type="checkbox"' + (x.ok ? ' checked' : '') + (x.auto || c.pending ? ' disabled' : '') + ' onchange="DevManage.check(\'' + x.k + '\',this.checked)"><span>' + esc(x.t)
+      + (x.auto ? ' <small>自動</small>' : x.ok ? ' <small>' + esc(nm(x.by)) + ' ' + at(x.at) + '</small>' : '') + '</span></label>').join('');
+    if (!c.pending) {
+      h += '<div class="dm-act">' + (NEXT[c.stage] || []).map((k) => '<button class="dm-btn p"' + (all ? '' : ' disabled') + ' onclick="DevManage.req(\'' + k + '\')">' + (needOf(c.stage).some((x) => x !== me()) ? '承認を依頼' : '次へ進める') + '（→ ' + esc(stName(k)) + '）</button>').join('') + '</div>'
+        + (all ? '' : '<div class="dm-mute">すべてにチェックが付くと押せます。入力は「保存」を押すと反映されます。</div>');
+    }
+    return h + '</div>';
+  }
+
+  const LOG_T = { create: '作成', save: '入力を保存', check: 'チェック', uncheck: 'チェックを外した', request: '承認を依頼', approve: '承認', reject: '差し戻し', cancel: '依頼を取り下げ', move: '段階を移動' };
+  function logBlock(i) {
+    const log = isApp() ? i.card.log : ((st.data && st.data.moveLog) || []).filter((x) => x.title === i.title);
+    const rows = log.slice().reverse().map((x) => '<div class="dm-tk"><span class="dm-mute">' + at(x.at) + '</span><span class="dm-tkt">' + (LOG_T[x.kind] || esc(x.kind)) + (x.to ? '（→ ' + esc(stName(x.to)) + '）' : '') + '</span><span class="dm-mute">' + esc(x.by === 'migrate' ? '移行' : nm(x.by)) + (x.note ? '：' + esc(x.note) : '') + '</span></div>').join('');
+    return fold('履歴', rows || '<div class="dm-mute">まだありません</div>', 'log');
+  }
+
+  // 前の段階で入力した内容（今の段階より前だけ。先の段階は出さない）
+  function pastBlock(i) {
+    const c = i.card, d = DEF(); if (!d) return '';
+    const idx = c.stage === 'done' ? FLOW.length : c.stage === 'botsu' ? 1 : FLOW.indexOf(c.stage);
+    return d.stages.filter((s, n) => n < idx).map((s) => {
+      const rows = (s.k === 'inbox' ? field('出どころ', ro(c.source)) + field('判定', ro(c.judge)) : '') + s.inputs.map((x) => field(x.t, ro(c.inputs[x.k]))).join('');
+      return rows ? fold(esc(s.t) + 'の内容', rows, s.k) : '';
+    }).join('');
+  }
+
   function openItem(id) {
     const i = items()[id]; if (!i) return; const s = stageDef(i.stage);
+    st.open = isApp() ? i.cid : i.title;
     const el = document.createElement('div'); el.id = 'dm-drw';
-    el.innerHTML = '<div class="dm-ov" onclick="DevManage.closeItem()"></div><div class="dm dm-dr"><button class="x" onclick="DevManage.closeItem()">×</button><h2>' + esc(i.title) + '</h2><div class="dm-meta"><span class="dm-tag" style="background:' + s.bg + ';color:' + s.c + '">' + s.t + '</span>'
-      + tags(i)
-      + (i.area ? '<span class="dm-area">' + esc(i.area) + '</span>' : '') + (i.who ? '<span>担当 ' + esc(whoName(i.who)) + '</span>' : '') + (i.date ? '<span>' + md(i.date) + '</span>' : '') + '</div>'
-      + (i.desc ? '<h4>機能の説明</h4><div class="dm-bx">' + esc(i.desc) + '</div>' : '')
-      + '<h4>流れ</h4><div class="dm-steps">' + flowHtml(i) + '</div>'
-      + (i.pend ? '<h4>承認待ち</h4><div class="dm-bx">' + waitHtml(i) + '</div>' : ((NEXT[i.stage] || []).length ? '<h4>次の箱へ動かす</h4><div class="dm-bx">' + NEXT[i.stage].map((k) => '<button class="dm-chip" onclick="DevManage.closeItem();DevManage.ask(' + i.id + ',\'' + k + '\')">→ ' + esc(stName(k)) + '</button>').join(' ') + '<div class="dm-mute">スマホなど、ドラッグできないときはこちら。</div></div>' : ''))
-      + (flowOf(i.stage) ? '<h4>この箱の承認と条件</h4><div class="dm-bx dm-sf"><b>承認する人</b>' + ulx(flowOf(i.stage).approver) + '<b>次へ進む条件</b>' + ulx(flowOf(i.stage).cond) + '<div class="dm-mute">承認の記録は、下の「レビュー記録」の欄に残します。</div></div>' : '')
-      + (i.where ? '<h4>いまの状態</h4><div class="dm-bx">' + esc(i.where) + '</div>' : '') + (i.next ? '<h4>次にやること</h4><div class="dm-bx">' + esc(i.next) + '</div>' : '')
-      + '<div id="dm-tasks">' + tasksBox(i) + '</div>'
-      + sheetHtml(i) + '</div>';
-    closeItem(); document.body.appendChild(el);
+    const n = stayDays(i), d = dueOf(i);
+    let h = '<div class="dm-ov" onclick="DevManage.closeItem(true)"></div><div class="dm dm-dr"><button class="x" aria-label="閉じる" onclick="DevManage.closeItem(true)">×</button><h2>' + esc(i.title) + '</h2><div class="dm-meta"><span class="dm-tag" style="background:' + s.bg + ';color:' + s.c + '">' + s.t + '</span>'
+      + tags(i) + (i.area ? '<span class="dm-area">' + esc(i.area) + '</span>' : '') + (i.who ? '<span>担当 ' + esc(whoName(i.who)) + '</span>' : '')
+      + (d ? '<span' + (isLate(i) ? ' class="late"' : '') + '>期限 ' + md(d) + '</span>' : '') + (n === null ? '' : '<span>停滞 ' + n + '日</span>') + (isApp() && i.card.todoId ? '<span>元TODO #' + esc(i.card.todoId) + '</span>' : '') + '</div>';
+    if (i.pend) h += waitHtml(i);
+    h += fiveBlock(i);
+    if (isApp()) {
+      h += stageBlock(i) + checkBlock(i);
+      const c = i.card;
+      const acts = [];
+      if (c.stage === 'inbox' && !c.pending) acts.push('<button class="dm-btn" onclick="DevManage.reason(\'botsu\')">没にする</button>');
+      if (c.stage === 'botsu') acts.push('<button class="dm-btn" onclick="DevManage.revive()">状況調査に戻す</button>');
+      if (!['inbox', 'botsu', 'done'].includes(c.stage)) acts.push('<button class="dm-btn" onclick="DevManage.reason(\'back\')">状況調査に戻す</button>');
+      if (acts.length) h += '<div class="dm-act">' + acts.join('') + '</div>';
+      h += pastBlock(i);
+    } else {
+      const f = flowOf(i.stage);
+      if (f) h += '<h4>この段階の条件と承認</h4><div class="dm-bx dm-sf"><b>次へ進む条件</b>' + ulx(f.cond) + '<b>承認する人</b>' + ulx(f.approver) + '<div class="dm-mute">チェックと入力の保存は、開発管理アプリを作ると使えます。</div></div>';
+      if (!i.pend && (NEXT[i.stage] || []).length) h += '<div class="dm-act">' + NEXT[i.stage].map((k) => '<button class="dm-btn" onclick="DevManage.closeItem();DevManage.ask(' + i.id + ',\'' + k + '\')">→ ' + esc(stName(k)) + '</button>').join('') + '</div>';
+    }
+    const info = (i.desc ? '<h4>機能の説明</h4><div class="dm-bx">' + esc(i.desc) + '</div>' : '') + (i.where ? '<h4>いまの状態</h4><div class="dm-bx">' + esc(i.where) + '</div>' : '') + (i.next ? '<h4>次にやること</h4><div class="dm-bx">' + esc(i.next) + '</div>' : '');
+    h += fold('タスク', '<div id="dm-tasks">' + tasksBox(i) + '</div>', 'task') + logBlock(i) + (info || i.sh ? fold('これまでの記録（説明・設計図の項目）', info + sheetHtml(i), 'old') : '') + '</div>';
+    el.innerHTML = h;
+    closeItem(); st.open = isApp() ? i.cid : i.title; document.body.appendChild(el);
     loadTasks(i);
+  }
+
+  // ---- 開発管理アプリのカードの操作 ----
+  const openCard = () => (isApp() && st.open ? items().find((x) => x.cid === st.open) : null);
+  function patchFromForm() {
+    const p = {}; let n = 0;
+    document.querySelectorAll('#dm-drw [data-k]').forEach((e) => {
+      if (e.value === e.dataset.o) return;
+      const [a, b] = e.dataset.k.split('.'); n++;
+      if (b) { p[a] = p[a] || {}; p[a][b] = e.value; } else p[a] = e.value;
+    });
+    return n ? p : null;
+  }
+  async function reload() {
+    st.data = await api('getDevManage', {}, '', { quiet: true }); draw();
+    const i = openCard(); if (i) openItem(i.id); else closeItem();
+  }
+  // 入力中のものを先に保存してから操作する。失敗したら画面は描き直さない（入力した文字を消さない）
+  async function run(op) {
+    if (st.busy) return; let i = openCard(); if (!i) return;
+    st.busy = true;
+    try {
+      const patch = patchFromForm();
+      if (patch) { await cardApi(i, { op: 'save', patch }); await reload(); i = openCard(); }
+      if (op && i) { await cardApi(i, op); await reload(); }
+    } catch (e) { alert((e && e.message) || '失敗しました'); const again = openCard(); if (again && !patchFromForm()) openItem(again.id); }
+    finally { st.busy = false; }
+  }
+  function reason(op) {
+    modal('<p>' + (op === 'botsu' ? '没にする理由を入力してください。' : '状況調査に戻す理由を入力してください。') + '</p><textarea id="dm-why"></textarea><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.reason2(\'' + op + '\')">' + (op === 'botsu' ? '没にする' : '戻す') + '</button></div>');
+  }
+  function reason2(op) { const t = document.getElementById('dm-why'); const note = t ? t.value.trim() : ''; if (!note) { alert('理由を入力してください'); return; } closeModal(); run({ op, note }); }
+
+  // ---- TODO から回す ----
+  async function todoOpen(todoId) {
+    css();
+    try {
+      if (!st.data) st.data = await api('getDevManage', {}, '', { quiet: true });
+      if (!isApp()) { alert('開発へ回すのは、開発管理アプリを作ってから使えます'); return; }
+      if (!todoId) {
+        const r = await api('devTodoList', {}, '', { quiet: true });
+        modal('<p><b>開発に回すTODOを選ぶ</b><br><span class="dm-mute">鍵なし・未完了で、自分が直せるものだけ出ます。</span></p><div class="dm-pick">' + ((r.todos || []).map((x) => '<button onclick="DevManage.closeModal();DevManage.todoOpen(\'' + esc(x.id) + '\')">#' + esc(x.id) + '　' + esc(x.title) + '</button>').join('') || '<span class="dm-mute">ありません</span>') + '</div><div class="r"><button onclick="DevManage.closeModal()">閉じる</button></div>');
+        return;
+      }
+      const d = await api('devTodoGet', { todoId: String(todoId) }, '', { quiet: true });
+      const w = modal('<p><b>TODO #' + esc(d.id) + '</b>　' + esc(d.title) + '</p>' + field('出どころ', '<textarea id="dm-t-source" rows="2">' + esc(d.source) + '</textarea>')
+        + FIVE.map(([k, t]) => field(t, '<textarea id="dm-t-' + k + '" rows="2">' + esc(d.five[k]) + '</textarea>')).join('')
+        + '<p class="dm-mute">下書きは TODO の詳細に保存され、TODOと同じ人が読めます。開発に回すと、TODOは完了になります。</p><div class="r"><button onclick="DevManage.closeModal()">閉じる</button><button onclick="DevManage.todoPost(\'' + esc(d.id) + '\',false)">下書き保存</button><button class="p" onclick="DevManage.todoPost(\'' + esc(d.id) + '\',true)">開発へ回す</button></div>');
+      w.querySelector('.dm-mb').classList.add('wide');
+    } catch (e) { alert((e && e.message) || '読み込めませんでした'); }
+  }
+  async function todoPost(id, send2) {
+    if (st.busy) return;
+    const g = (k) => { const e = document.getElementById('dm-t-' + k); return e ? e.value.trim() : ''; };
+    const input = { source: g('source'), five: Object.fromEntries(FIVE.map(([k]) => [k, g(k)])) };
+    const miss = FIVE.filter(([k]) => !input.five[k]).map((x) => x[1]);
+    if (send2 && miss.length) { alert('開発に回すには、次を入力してください：' + miss.join('・')); return; }
+    st.busy = true;
+    try {
+      const r = await api(send2 ? 'devTodoSend' : 'devTodoSave', { todoId: id, input }, '', { quiet: true });
+      if (send2) { closeModal(); st.data = null; st.open = r.cardId; st.data = await api('getDevManage', {}, '', { quiet: true }); if (box()) draw(); const i = openCard(); if (i) openItem(i.id); }
+      else alert('下書きを保存しました');
+    } catch (e) { alert((e && e.message) || '失敗しました'); }
+    finally { st.busy = false; }
   }
   // ===== タスク（タスク管理 Kintone 945 の「活動」と連動。見るだけ。追加・更新は945で行う） =====
   const TK_ORDER = { '進行中': 0, '確認待ち': 1, '未着手': 2, '保留': 3, '完了': 4 };
@@ -313,7 +511,9 @@
     return h;
   }
   function stageInfo(k) {
-    const t = STAGES.find((x) => x.k === k), f = flowOf(k); if (!t) return;
+    const t = STAGES.find((x) => x.k === k); if (!t) return;
+    const d = defStage(k);
+    const f = isApp() && d ? { verb: t.t, judge: [], cond: d.checks.map((c) => c.t), approver: d.approvers.map(nm) } : flowOf(k);
     const el = document.createElement('div'); el.id = 'dm-drw';
     el.innerHTML = '<div class="dm-ov" onclick="DevManage.closeItem()"></div><div class="dm dm-dr dm-sf"><button class="x" onclick="DevManage.closeItem()">×</button><h2>' + esc(t.t) + '</h2>'
       + (f ? (f.check ? '<div class="dm-mute">中身は Claude の案です（要確認）。12/15 の #970 で決めます。</div>' : '')
@@ -322,7 +522,10 @@
         : '<div class="dm-mute">この箱の条件は、まだ入っていません。</div>') + '</div>';
     closeItem(); document.body.appendChild(el);
   }
-  function closeItem() { const e = document.getElementById('dm-drw'); if (e) e.remove(); }
+  function closeItem(byUser) {
+    if (byUser === true && patchFromForm() && !confirm('保存していない入力があります。閉じますか？')) return;
+    const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null;
+  }
 
   // ===== 設計書 =====
   function inl(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
@@ -615,6 +818,9 @@
     area: (a) => { st.area = a; draw(); },
     doneAll: () => { st.doneAll = !st.doneAll; draw(); },
     open: openItem, closeItem, stage: stageInfo,
+    sub: (v) => { st.sub = v; draw(); }, sort: (k) => { st.sort = k; draw(); },
+    save: () => run(null), check: (k, on) => run({ op: 'check', key: k, on }), req: (to) => run({ op: 'request', to }),
+    revive: () => run({ op: 'revive' }), reason, reason2, todoOpen, todoPost,
     doneToggle: () => { st.showDone = !st.showDone; draw(); },
     ask, dstart, dend, over, leave, drop, send, decide, decide2, cancel, cancel2, closeModal,
     doc: openDoc,

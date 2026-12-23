@@ -5614,6 +5614,8 @@ async function tkTodoOpen(id){
     +'<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="tktm-priv" '+(r.priv?'checked':'')+(r.canEdit?'':' disabled')+'> 🔒 鍵をかける（ほかの人には中身を見せず、件数だけ見せます）</label>'
     +(r.canEdit?'':'<div class="ds" style="margin:6px 0">ほかの人のTODOなので、見るだけです（変更は本人だけ）。</div>')
     +'<div class="btns">'+(r.canEdit?'<button class="tk-btn tk-new" onclick="tkTodoSave()">保存</button>':'')+'<button class="tk-btn" onclick="tkTodoClose()">閉じる</button>'
+    // 開発管理へ回す（2026-12-23）。開発に関わる人で、鍵がなく、自分が直せる、未完了の TODO だけ
+    +(r.canEdit&&!r.priv&&t.st!=='完了'&&devStatusAllowed()&&window.DevManage?'<button class="tk-btn" onclick="tkTodoClose();DevManage.todoOpen(\''+tkEsc(id)+'\')">開発へ回す</button>':'')
     +(r.canDelete?'<button class="tk-btn" style="margin-left:auto;color:var(--red)" onclick="tkTodoDelete()">削除</button>':'')+'</div>'
     +'<details><summary style="cursor:pointer;font-weight:700">タスクに昇格（日程と活動を決める）</summary>'
     +(acts.length?'<label>紐づける活動</label><input type="hidden" id="tktm-parent" value=""><button type="button" class="tk-btn" id="tktm-pick" style="width:100%;text-align:left" onclick="tkTodoPick()">🌳 施策・活動をツリーから選ぶ…</button>'
@@ -15840,6 +15842,6 @@ async function initPushNotifications(opts) {
 </script>
 <script src="peer-memo.js"></script>
 <script src="halo-design.js?v=16"></script>
-<script src="devmanage.js?v=25"></script>
+<script src="devmanage.js?v=26"></script>
 </body>
 </html>
