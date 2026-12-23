@@ -35,7 +35,7 @@
   const apLine = (k) => { if (isApp()) { const a = needOf(k); return a.length ? '承認：' + a.map(nm).join('・') : ''; } const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
   const ulx = (a) => (a && a.length ? '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<div class="dm-mute">（まだ決めていない）</div>');
   const revKind = (i) => (i.stage === 'urev' ? 'UI' : i.stage === 'frev' || (!i.stage && i.state === 'ready') ? '機能' : '');
-  const st = { sel2: null, data: null, loading: false, error: '', view: 'board', sub: 'list', sort: 'stage', busy: false, open: null, who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
+  const st = { sel2: null, data: null, loading: false, error: '', view: 'board', sub: 'list', sort: 'stage', busy: false, open: null, who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, todos: null, todoErr: '', todoAll: false, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = (d) => (d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '');
@@ -111,7 +111,7 @@
   function render(reload) {
     const b = box(); if (!b) return;
     css();
-    if (reload && !st.loading) { st.data = null; st.error = ''; st.docs = {}; st.ui = null; st.tasks = {}; }
+    if (reload && !st.loading) { st.data = null; st.error = ''; st.docs = {}; st.ui = null; st.tasks = {}; st.todos = null; st.todoErr = ''; }
     if (!st.data && !st.error && !st.loading) {
       st.loading = true;
       b.innerHTML = '<div class="dm" style="padding:24px;color:var(--text2)">読み込んでいます…</div>';
@@ -142,6 +142,46 @@
   const stayDays = (i) => (i.since ? Math.max(0, Math.floor((Date.now() - Date.parse(i.since)) / 86400000)) : null);
   const filtered = () => items().filter((i) => (!st.who || i.who === st.who) && (!st.area || i.area === st.area));
 
+  // ===== TODO（タスク管理 945 の種別 Todo。状況調査の前に見せる。2026-12-24 永野さん） =====
+  // 出すのは鍵なし・未完了だけ。中身の追加・直しはタスク管理の TODO タブで行う
+  const TODO_STAGE = { k: 'todo', t: 'TODO', c: '#475569', bg: '#e2e8f0' }, TODO_MAX = 10;
+  let todoBusy = false;
+  function loadTodos() {
+    if (st.todos || st.todoErr || todoBusy) return;
+    todoBusy = true;
+    const data = st.data;
+    api('getTasks', { scope: 'all' }, '', { quiet: true })
+      .then((r) => { if (data === st.data) st.todos = ((r && r.todos) || []).filter((x) => !x.priv && x.st !== '完了'); })
+      .catch((e) => { if (data === st.data) st.todoErr = (e && e.message) || 'TODOを読み込めませんでした'; })
+      .finally(() => { todoBusy = false; draw(); });
+  }
+  const bare = (w) => String(w || '').replace(/さん$|[\s　]/g, '');
+  // TODOには分野が無いので、分野で絞ったときは出さない
+  const todoList = () => (st.area ? [] : (st.todos || []).filter((x) => !st.who || bare(x.who).startsWith(bare(whoName(st.who)))));
+  const todoNote = () => (st.todoErr ? st.todoErr : st.todos ? (st.area ? '分野で絞っている間は出ません' : 'なし') : '読み込んでいます…');
+  function todoCard(x) {
+    return '<div class="dm-card dm-todo" tabindex="0" data-t="' + esc(x.id) + '" onclick="DevManage.todoShow(this.dataset.t)" onkeydown="if(event.key===\'Enter\')DevManage.todoShow(this.dataset.t)"><div>' + esc(x.title) + '</div><div class="dm-mute">' + esc(x.who || '担当なし') + (x.tag ? '・' + esc(x.tag) : '') + '</div></div>';
+  }
+  function todoColumn() {
+    const l = todoList(), show = st.todoAll ? l : l.slice(0, TODO_MAX);
+    return '<div class="dm-col" data-k="todo" style="--c:' + TODO_STAGE.c + '"><div class="dm-ch"><b>TODO</b><i>' + l.length + '</i></div><div class="dm-ap">タスク管理（鍵なし）</div>'
+      + (show.map(todoCard).join('') || '<div class="dm-empty">' + esc(todoNote()) + '</div>')
+      + (l.length > TODO_MAX ? '<div class="dm-more" onclick="DevManage.todoMore()">' + (st.todoAll ? '閉じる' : 'ほか ' + (l.length - TODO_MAX) + '件を見る') + '</div>' : '') + '</div>';
+  }
+  // リストでは、状況調査の前（いちばん上）に並べる
+  function todoRows() {
+    const l = todoList(), show = st.todoAll ? l : l.slice(0, TODO_MAX);
+    return show.map((x) => '<tr tabindex="0" data-t="' + esc(x.id) + '" onclick="DevManage.todoShow(this.dataset.t)" onkeydown="if(event.key===\'Enter\')DevManage.todoShow(this.dataset.t)"><td class="t">' + esc(x.title) + '</td><td><span class="dm-tag" style="background:' + TODO_STAGE.bg + ';color:' + TODO_STAGE.c + '">TODO</span></td><td>' + esc(x.who || '—') + '</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>').join('')
+      + (l.length > TODO_MAX ? '<tr onclick="DevManage.todoMore()"><td colspan="7" class="dm-mute">' + (st.todoAll ? 'TODOを閉じる' : 'ほかのTODO ' + (l.length - TODO_MAX) + '件を見る') + '</td></tr>' : '')
+      + (!st.todos || st.todoErr ? '<tr><td colspan="7" class="dm-mute">TODO：' + esc(todoNote()) + '</td></tr>' : '');
+  }
+  function todoMore() { st.todoAll = !st.todoAll; draw(); }
+  function todoShow(id) {
+    const x = (st.todos || []).find((t) => String(t.id) === String(id)); if (!x) return;
+    if (isApp()) { todoOpen(x.id); return; }
+    modal('<p><b>' + esc(x.title) + '</b></p><p class="dm-mute">担当：' + esc(x.who || '担当なし') + (x.tag ? '　タグ：' + esc(x.tag) : '') + '</p><p class="dm-mute">内容の確認と直しは、タスク管理のTODOタブで行います。「開発へ回す」は、開発管理アプリを作った後に使えます。</p><div class="r"><button onclick="DevManage.closeModal()">閉じる</button></div>');
+  }
+
   // ===== 描画 =====
   function draw() {
     const b = box(); if (!b || st.loading) return;
@@ -151,6 +191,7 @@
       + [['board', 'プロセス'], ['docs', '設計書']].map((a) => '<button class="dm-vb ' + (st.view === a[0] ? 'on' : '') + '" onclick="DevManage.view(\'' + a[0] + '\')">' + a[1] + '</button>').join('')
       + '<span class="dm-sp"></span>' + (st.view === 'board' && isApp() ? '<button class="dm-chip" onclick="DevManage.todoOpen()">＋ TODOから回す</button>' : '') + (st.view === 'board' ? '<button class="dm-chip ' + (st.showDone ? 'on' : '') + '" onclick="DevManage.doneToggle()">✓ 完了分（' + items().filter((x) => x.stage === 'done').length + '件）</button>' : '') + '<button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
     if (st.view === 'docs') { b.innerHTML = h + docsView() + '</div>'; return; }
+    loadTodos();
     h += '<div class="dm-sub">' + [['list', 'リスト'], ['kanban', 'かんばん']].map((a) => '<button class="dm-vb ' + (st.sub === a[0] ? 'on' : '') + '" onclick="DevManage.sub(\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>';
     if (D.cardsError) h += '<div class="dm-wait">' + esc(D.cardsError) + '</div>';
     const wk = D.worker || {};
@@ -169,7 +210,7 @@
     const dl = list.filter((i) => i.stage === 'done');
     const doneBox = st.showDone ? '<div class="dm-done"><h3>✓ 完了したもの（定着を確認したあと）<small>' + dl.length + '件</small></h3>' + (dl.length ? '<div class="dm-dg">' + dl.map((i) => card(i, DONE)).join('') + '</div>' : '<div class="dm-mute">まだありません。定着を確認すると、ここに入ります。</div>') + '</div>' : '';
     if (st.sub === 'list') { b.innerHTML = h + listView(list) + '</div>' + doneBox + '</div>'; return; }
-    h += '<div class="dm-cols">';
+    h += '<div class="dm-cols">' + todoColumn();
     h += STAGES.concat(isApp() ? [BOTSU] : []).map((s) => {
       // 列の中は、優先度の高い順（未判定は一番下）。同じ優先度は、一覧の並びのまま
       const RANK = { high: 0, mid: 1, low: 2 };
@@ -198,7 +239,7 @@
         + '<td class="' + (isLate(i) ? 'late' : '') + '">' + (d ? md(d) + (isLate(i) ? ' 超過' : '') : '<span class="dm-mute">未定</span>') + '</td>'
         + '<td>' + (wait ? esc(wait) : '—') + '</td><td>' + (n === null ? '—' : n + '日') + '</td></tr>'; }).join('');
     return '<div class="dm-lw"><table class="dm-list"><thead><tr>' + th('件名') + th('段階', 'stage') + th('担当') + th('優先度', 'pri') + th('期限', 'due') + th('承認待ち') + th('停滞') + '</tr></thead><tbody>'
-      + (rows || '<tr><td colspan="7" class="dm-empty">なし</td></tr>') + '</tbody></table></div>';
+      + todoRows() + (rows || '<tr><td colspan="7" class="dm-empty">開発のカードはありません</td></tr>') + '</tbody></table></div>';
   }
   const tags = (i) => (i.rev ? '<span class="dm-tag" style="background:#efe8fb;color:#5b2fa6">' + i.rev + 'レビュー中</span>' : '') + (i.hold ? '<span class="dm-tag" style="background:#fde8e8;color:#9a3b3b">保留</span>' : '')
     + (i.mark ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">' + esc(i.mark) + '</span>' : '')
@@ -870,7 +911,7 @@
     open: openItem, closeItem, stage: stageInfo,
     sub: (v) => { st.sub = v; draw(); }, sort: (k) => { st.sort = k; draw(); },
     save: () => run(null), check: (k, on) => run({ op: 'check', key: k, on }), req: (to) => run({ op: 'request', to }),
-    revive: () => run({ op: 'revive' }), reason, reason2, todoOpen, todoPost, todoClose, todoText,
+    revive: () => run({ op: 'revive' }), reason, reason2, todoOpen, todoShow, todoMore, todoPost, todoClose, todoText,
     doneToggle: () => { st.showDone = !st.showDone; draw(); },
     ask, dstart, dend, over, leave, drop, send, decide, decide2, cancel, cancel2, closeModal,
     doc: openDoc,
