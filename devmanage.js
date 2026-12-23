@@ -55,7 +55,7 @@
       '.dm-yw{display:flex;gap:12px;align-items:flex-start}.dm-rail{display:flex;flex-direction:column;gap:6px;width:88px;flex:none}',
       '.dm-rb{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:9px 6px;cursor:pointer;color:var(--dmt);text-align:center}.dm-rb span{display:block;font-size:.78em;color:var(--dmt2)}.dm-rb.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-rb.on span{opacity:.75}',
       '.dm-steps{display:flex;gap:4px;flex-wrap:wrap}.dm-st{flex:1;min-width:70px;text-align:center;font-size:11px;padding:5px 4px;border-radius:6px;background:#eceff3;color:#6b7280}.dm-st.on{background:var(--c);color:#fff;font-weight:700}.dm-st.past{background:#fff;color:var(--c);border:1px solid var(--c)}',
-      '.dm-cols{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(124px,1fr);gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
+      '.dm-cols{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:8px;align-items:start;overflow-x:auto;padding-bottom:8px}',
       '.dm-done{margin-top:14px;padding:12px;border-radius:12px;background:rgba(127,127,127,.10)}.dm-done h3{margin:0 0 8px;font-size:1em}.dm-done small{margin-left:8px;color:var(--dmt2)}.dm-dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dm-chk{cursor:pointer}.dm-ap{font-size:.74em;color:var(--dmt2);margin:-2px 2px 6px}.dm-sf h4{margin:14px 0 4px}.dm-sf ul{margin:0;padding-left:1.2em}' +
       '.dm-col{background:rgba(127,127,127,.10);border-radius:12px;padding:8px;border-top:4px solid var(--c);min-height:100px}',
       '.dm-ch{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:.9em}.dm-ch i{font-style:normal;background:var(--dms);border-radius:10px;padding:0 8px;font-size:.85em;color:var(--dmt2)}',
@@ -160,7 +160,7 @@
   const todoList = () => (st.area ? [] : (st.todos || []).filter((x) => !st.who || bare(x.who).startsWith(bare(whoName(st.who)))));
   const todoNote = () => (st.todoErr ? st.todoErr : st.todos ? (st.area ? '分野で絞っている間は出ません' : 'なし') : '読み込んでいます…');
   function todoCard(x) {
-    return '<div class="dm-card dm-todo" tabindex="0" data-t="' + esc(x.id) + '" onclick="DevManage.todoShow(this.dataset.t)" onkeydown="if(event.key===\'Enter\')DevManage.todoShow(this.dataset.t)"><div>' + esc(x.title) + '</div><div class="dm-mute">' + esc(x.who || '担当なし') + (x.tag ? '・' + esc(x.tag) : '') + '</div></div>';
+    return '<div class="dm-card dm-todo" tabindex="0" data-t="' + esc(x.id) + '"' + (isApp() ? ' draggable="true" ondragstart="DevManage.tstart(event,this.dataset.t)" ondragend="DevManage.dend()"' : '') + ' onclick="DevManage.todoShow(this.dataset.t)" onkeydown="if(event.key===\'Enter\')DevManage.todoShow(this.dataset.t)"><div>' + esc(x.title) + '</div><div class="dm-mute">' + esc(x.who || '担当なし') + (x.tag ? '・' + esc(x.tag) : '') + '</div>' + (isApp() ? '<button class="dm-btn dm-botsu" data-t="' + esc(x.id) + '" onclick="event.stopPropagation();DevManage.todoBotsu(this.dataset.t)" onkeydown="event.stopPropagation()">没にする</button>' : '') + '</div>';
   }
   function todoColumn() {
     const l = todoList(), show = st.todoAll ? l : l.slice(0, TODO_MAX);
@@ -176,10 +176,54 @@
       + (!st.todos || st.todoErr ? '<tr><td colspan="7" class="dm-mute">TODO：' + esc(todoNote()) + '</td></tr>' : '');
   }
   function todoMore() { st.todoAll = !st.todoAll; draw(); }
-  function todoShow(id) {
+  // 押すと、タスク管理で登録した内容を読み直して出す
+  let todoSeq = 0;
+  async function todoShow(id) {
     const x = (st.todos || []).find((t) => String(t.id) === String(id)); if (!x) return;
-    if (isApp()) { todoOpen(x.id); return; }
-    modal('<p><b>' + esc(x.title) + '</b></p><p class="dm-mute">担当：' + esc(x.who || '担当なし') + (x.tag ? '　タグ：' + esc(x.tag) : '') + '</p><p class="dm-mute">内容の確認と直しは、タスク管理のTODOタブで行います。「開発へ回す」は、開発管理アプリを作った後に使えます。</p><div class="r"><button onclick="DevManage.closeModal()">閉じる</button></div>');
+    const seq = ++todoSeq;
+    const head = '<p><b>' + esc(x.title) + '</b></p><p class="dm-mute">担当：' + esc(x.who || '担当なし') + (x.tag ? '　タグ：' + esc(x.tag) : '') + '</p>';
+    const foot = (more) => '<div class="r"><button onclick="DevManage.closeModal()">閉じる</button>' + more + '</div>';
+    const w = modal(head + '<p class="dm-mute">読み込んでいます…</p>' + foot(''));
+    let body;
+    try {
+      const d = await api('getTaskRecord', { id: String(x.id) }, '', { quiet: true });
+      const links = (d.docLinks || []).filter((l) => /^https?:\/\//i.test(l.u));
+      body = field('内容', '<div class="dm-v">' + (d.detail ? esc(d.detail) : '<span class="dm-mute">登録されていません</span>') + '</div>')
+        + ((d.co || []).length ? field('共同担当', '<div class="dm-v">' + esc(d.co.join('、')) + '</div>') : '')
+        + ((d.rel || []).length ? field('社内関係者', '<div class="dm-v">' + esc(d.rel.join('、')) + '</div>') : '')
+        + (links.length ? field('資料', links.map((l) => '<div><a href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.t || l.u) + '</a></div>').join('')) : '');
+    } catch (e) { body = '<p class="dm-wait">' + esc((e && e.message) || '読み込めませんでした') + '</p>'; }
+    if (seq !== todoSeq || !w.isConnected) return; // 読み込む間に閉じた・別の TODO を開いた
+    const act = isApp() ? '<button data-t="' + esc(x.id) + '" onclick="DevManage.todoBotsu(this.dataset.t)">没にする</button><button data-t="' + esc(x.id) + '" onclick="DevManage.closeModal();DevManage.todoOpen(this.dataset.t)">状況調査へ回す</button>' : '';
+    w.querySelector('.dm-mb').innerHTML = head + body + (isApp() ? '' : '<p class="dm-mute">「没にする」と「状況調査へ回す」は、開発管理アプリを作った後に使えます。</p>') + foot(act);
+    w.querySelector('.dm-mb').classList.add('wide');
+  }
+  function todoBotsu(id) {
+    const x = (st.todos || []).find((t) => String(t.id) === String(id)); if (!x) return;
+    modal('<p><b>没にする</b>　' + esc(x.title) + '</p>' + field('理由（必ず書きます）', '<textarea id="dm-t-why" rows="3"></textarea>') + '<p class="dm-mute">没の列に移ります。TODOは完了になり、ここには出なくなります。</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button data-t="' + esc(x.id) + '" onclick="DevManage.todoBotsuGo(this.dataset.t)">没にする</button></div>');
+  }
+  async function todoBotsuGo(id) {
+    if (st.busy) return;
+    const e = document.getElementById('dm-t-why'), reason = e ? e.value.trim() : '';
+    if (!reason) { alert('没にする理由を入力してください'); return; }
+    st.busy = true;
+    const btns = [...document.querySelectorAll('#dm-mw button')]; btns.forEach((b) => { b.disabled = true; });
+    try {
+      await api('devTodoBotsu', { todoId: id, reason }, '', { quiet: true });
+      closeModal(); todoGone(id);
+      if (typeof window.onDevTodoSent === 'function') window.onDevTodoSent(id);
+      st.data = await api('getDevManage', {}, '', { quiet: true }); badge(); draw();
+    } catch (err) { alert((err && err.message) || '失敗しました'); }
+    finally { st.busy = false; btns.forEach((b) => { b.disabled = false; }); }
+  }
+  const todoGone = (id) => { if (st.todos) st.todos = st.todos.filter((t) => String(t.id) !== String(id)); };
+  // TODO は「状況調査」の列にだけ落とせる。落とすと①〜⑤の確認の窓が開く
+  let dragTodo = null;
+  function tstart(ev, id) {
+    dragTodo = id; dragId = null;
+    ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(id)); } catch (e) { /* noop */ }
+    ev.currentTarget.classList.add('drag');
+    document.querySelectorAll('.dm-col').forEach((c) => c.classList.add(c.dataset.k === 'inbox' ? 'ok0' : 'ng'));
   }
 
   // ===== 描画 =====
@@ -270,11 +314,11 @@
     document.querySelectorAll('.dm-col').forEach((c) => c.classList.add(ok.includes(c.dataset.k) ? 'ok0' : 'ng'));
     if (ok.includes('done')) { const z = document.createElement('div'); z.id = 'dm-dz'; z.className = 'dm-dz'; z.textContent = '✓ ここに落とすと「完了」にします'; z.ondragover = (e) => { e.preventDefault(); z.classList.add('ok'); }; z.ondragleave = () => z.classList.remove('ok'); z.ondrop = (e) => { e.preventDefault(); dend(); ask(id, 'done'); }; document.body.appendChild(z); }
   }
-  function dend() { dragId = null; document.querySelectorAll('.dm-col').forEach((c) => c.classList.remove('ok', 'ok0', 'ng')); document.querySelectorAll('.dm-card.drag').forEach((c) => c.classList.remove('drag')); const z = document.getElementById('dm-dz'); if (z) z.remove(); }
-  function over(ev, col) { if (dragId == null) return; const i = items()[dragId]; if (i && (NEXT[i.stage] || []).includes(col.dataset.k)) { ev.preventDefault(); col.classList.add('ok'); } }
+  function dend() { dragId = null; dragTodo = null; document.querySelectorAll('.dm-col').forEach((c) => c.classList.remove('ok', 'ok0', 'ng')); document.querySelectorAll('.dm-card.drag').forEach((c) => c.classList.remove('drag')); const z = document.getElementById('dm-dz'); if (z) z.remove(); }
+  function over(ev, col) { if (dragTodo != null) { if (col.dataset.k === 'inbox') { ev.preventDefault(); col.classList.add('ok'); } return; } if (dragId == null) return; const i = items()[dragId]; if (i && (NEXT[i.stage] || []).includes(col.dataset.k)) { ev.preventDefault(); col.classList.add('ok'); } }
   function leave(col) { col.classList.remove('ok'); }
   function drop(ev, k) {
-    ev.preventDefault(); const id = dragId; dend(); if (id == null) return;
+    ev.preventDefault(); const id = dragId, todo = dragTodo; dend(); if (todo != null) { if (k === 'inbox') todoOpen(todo); return; } if (id == null) return;
     const i = items()[id]; if (!i || !(NEXT[i.stage] || []).includes(k)) return;
     ask(id, k);
   }
@@ -537,7 +581,7 @@
     try {
       const r = await api(send2 ? 'devTodoSend' : 'devTodoSave', { todoId: id, input }, '', { quiet: true });
       if (send2) {
-        closeModal(); st.data = null;
+        closeModal(); st.data = null; todoGone(id);
         if (typeof window.onDevTodoSent === 'function') window.onDevTodoSent(id); // タスクの TODO の一覧を「完了」にする
         st.data = await api('getDevManage', {}, '', { quiet: true }); badge(); st.open = r.cardId; if (box()) draw(); const i = openCard(); if (i) openItem(i.id);
       } else { document.querySelectorAll('#dm-mw textarea').forEach((e) => { e.dataset.o = e.value; }); alert('下書きを保存しました'); }
@@ -911,7 +955,7 @@
     open: openItem, closeItem, stage: stageInfo,
     sub: (v) => { st.sub = v; draw(); }, sort: (k) => { st.sort = k; draw(); },
     save: () => run(null), check: (k, on) => run({ op: 'check', key: k, on }), req: (to) => run({ op: 'request', to }),
-    revive: () => run({ op: 'revive' }), reason, reason2, todoOpen, todoShow, todoMore, todoPost, todoClose, todoText,
+    revive: () => run({ op: 'revive' }), reason, reason2, todoOpen, todoShow, todoBotsu, todoBotsuGo, tstart, todoMore, todoPost, todoClose, todoText,
     doneToggle: () => { st.showDone = !st.showDone; draw(); },
     ask, dstart, dend, over, leave, drop, send, decide, decide2, cancel, cancel2, closeModal,
     doc: openDoc,
