@@ -752,6 +752,7 @@ body[data-tab="chat"] .fab{display:none!important}
 #tab-keiei.content{max-width:none;padding:12px 16px}
 /* 開発状況タブ（2026-11-25。81・90だけ） */
 #tab-devstatus.content{max-width:none;padding:12px 16px}
+.tkt-nodate .tk-fl-row td:nth-last-child(2),.tkt-nodate thead th:nth-last-child(2){display:none} /* TODOには期限の列を出さない（開発管理アプリを使い始めたら。2026-12-23） */
 .ds-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
 .ds-head h2{font-size:1.15em;margin:0}
 .ds-head .ds-upd{color:var(--text2);font-size:.85em}
@@ -1180,7 +1181,7 @@ body.tk-mving,body.tk-mving *{cursor:grabbing!important;user-select:none}
     <button class="sidebar-btn" data-tab="inquiry" data-tip="問い合わせ" disabled style="opacity:0.4;cursor:not-allowed"><span class="sidebar-icon">💬</span><span class="sidebar-label">問い合わせ <span style="font-size:0.72em">（準備中）</span></span><span class="sidebar-short">問い合わせ</span></button>
     <button class="sidebar-btn" data-tab="tasks" data-tip="タスク" onclick="switchTab('tasks',this)"><span class="sidebar-icon">✅</span><span class="sidebar-label">タスク</span><span class="sidebar-short">タスク</span><span id="task-badge-side" style="display:none;background:#e53935;color:white;font-size:0.68em;font-weight:700;min-width:16px;height:16px;border-radius:8px;padding:0 4px;line-height:16px;text-align:center;margin-left:auto"></span></button>
     <button class="sidebar-btn" data-tab="keiei" data-tip="経営" id="keiei-sidebar-btn" onclick="switchTab('keiei',this)" style="display:none"><span class="sidebar-icon">📊</span><span class="sidebar-label">経営</span><span class="sidebar-short">経営</span></button>
-    <button class="sidebar-btn" data-tab="devstatus" data-tip="開発管理" id="devstatus-sidebar-btn" onclick="switchTab('devstatus',this)" style="display:none"><span class="sidebar-icon">🛠</span><span class="sidebar-label">開発管理</span><span class="sidebar-short">開発</span></button>
+    <button class="sidebar-btn" data-tab="devstatus" data-tip="開発管理" id="devstatus-sidebar-btn" onclick="switchTab('devstatus',this)" style="display:none"><span class="sidebar-icon">🛠</span><span class="sidebar-label">開発管理</span><span class="sidebar-short">開発</span><span id="dev-badge-side" style="display:none;background:#e53935;color:white;font-size:0.68em;font-weight:700;min-width:16px;height:16px;border-radius:8px;padding:0 4px;line-height:16px;text-align:center;margin-left:auto"></span></button>
     <button class="sidebar-btn" data-tab="elearning" data-tip="eラーニング" id="elearning-sidebar-btn" onclick="switchTab('elearning',this)" style="display:none"><span class="sidebar-icon">📚</span><span class="sidebar-label">eラーニング</span><span class="sidebar-short">eラーニング</span></button>
     <button class="sidebar-btn" data-tab="settings" data-tip="設定" onclick="switchTab('settings',this)"><span class="sidebar-icon">🔧</span><span class="sidebar-label">設定</span><span class="sidebar-short">設定</span></button>
     <button class="sidebar-btn admin-side" data-tab="admin" data-tip="管理" id="admin-sidebar-btn" onclick="switchTab('admin',this)" style="display:none"><span class="sidebar-icon">⚙️</span><span class="sidebar-label">管理</span><span class="sidebar-short">管理</span></button>
@@ -3549,6 +3550,22 @@ const MORE_TABS=['apply','mypage','kintone','rooms','inquiry','tasks','elearning
 let _currentTab='home';
 let _moreNotifCount=0;
 let _tkUnread=new Set(); // まだ開いていないタスクの番号（2026-12-23）
+let _devPending=0; // 開発管理で、自分の承認を待っている件数（2026-12-23）
+function devPendingSet(n){
+  _devPending=Number(n)||0;
+  const el=document.getElementById('dev-badge-side');if(el){el.textContent=_devPending||'';el.style.display=_devPending?'inline-block':'none';}
+  _renderMoreBadge();renderBottomNav();
+}
+async function devPendingRefresh(){
+  if(!currentUser||!devStatusAllowed()){if(_devPending)devPendingSet(0);return;}
+  const uid=currentUser.id;
+  try{
+    const r=await api('devPendingCount',{},null,{quiet:true});
+    if(currentUser&&currentUser.id===uid&&r&&typeof r.n==='number')devPendingSet(r.n);
+  }catch(e){} // Worker が古いときなどは、出さないだけ
+}
+setInterval(()=>{if(document.visibilityState==='visible'&&currentUser)devPendingRefresh();},5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser)devPendingRefresh();});
 function _applyNavLabels(){
   document.querySelectorAll('.sidebar-btn[data-tab="tasks"],.tab-btn[data-tab="tasks"]').forEach(b=>{const ok=tkAllowed();b.disabled=!ok;b.style.opacity=ok?'':'0.4';b.style.cursor=ok?'':'not-allowed';});
   document.querySelectorAll('.sidebar-btn[data-tab="cars"],.tab-btn[data-tab="cars"]').forEach(b=>{const ok=carAllowed();b.disabled=!ok;b.style.opacity=ok?'':'0.4';b.style.cursor=ok?'':'not-allowed';});
@@ -3589,7 +3606,7 @@ function renderBottomNav(){
   grid.innerHTML=MORE_TABS.filter(_canSeeNavTab).map(tab=>{
     const m=NAV_META[tab];
     if(m.prep)return '<button class="more-tile" disabled><span class="mt-icon">'+m.e+'</span>'+t(m.k)+'<span class="mt-prep">'+t('nav.preparing')+'</span></button>';
-    const n=tab==='mypage'?_moreNotifCount:(tab==='tasks'?_tkUnread.size:0);
+    const n=tab==='mypage'?_moreNotifCount:(tab==='tasks'?_tkUnread.size:(tab==='devstatus'?_devPending:0));
     const badge=n?'<span class="bn-badge">'+n+'</span>':'';
     return '<button class="more-tile'+(tab===_currentTab?' active':'')+'" onclick="switchTab(\''+tab+'\')"><span class="mt-icon">'+m.e+'</span>'+t(m.k)+badge+'</button>';
   }).join('');
@@ -4226,6 +4243,7 @@ function showApp(opts){
   _applyNavLabels();
   if(typeof tkFetchAccess==='function')tkFetchAccess();
   tkUnreadSet([]); tkUnreadRefresh(); // タスクの未読の数（2026-12-23）
+  devPendingSet(0); devPendingRefresh(); // 開発管理の承認待ちの件数（2026-12-23）
   _initChatAccess();
   loadAvatars(true); // アイコン（2026-11-18）
   buildFilterUI();
@@ -4984,7 +5002,7 @@ let _tkUnreadReloaded='',_tkSeq=0;
 const _tkReadSeq={}; // 開いた順番（古い返事で印が戻らないように）
 function _renderMoreBadge(){ // スマホの「その他」＝お知らせの数＋タスクの数
   const el=document.getElementById('bottom-notif-badge');if(!el)return;
-  const n=_moreNotifCount+_tkUnread.size;
+  const n=_moreNotifCount+_tkUnread.size+_devPending;
   el.textContent=n||'';el.style.display=n?'inline-block':'none';
 }
 function tkUnreadBadge(){
@@ -5062,7 +5080,7 @@ async function tkLoad(scope,keep,fresh,quiet){
     const r=await api('getTasks',{scope:_tk.scope,fresh:fresh?1:0},'タスクを読み込み中...',quiet?{quiet:true}:undefined);
     if(quiet&&(who!==_tk||tkUnreadBusy())){_tkUnreadReloaded='';return;} // 待つ間に操作が始まった・ログアウトした
     _tk.me=r.me;_tk.canAll=r.canAll;_tk.scope=r.scope;_tk.error='';_tk.parents=r.parents||[];_tk.caps=r.caps||{};_tk.pmap={};_tk.parents.forEach(p=>{_tk.pmap[p.id]=p;});
-    _tk.todos=r.todos||[];_tk.todoBoxes=r.todoBoxes||[];
+    _tk.todos=r.todos||[];_tk.todoBoxes=r.todoBoxes||[];_tk.devflow=!!r.devflow; // devflow：開発管理アプリを使い始めた（TODOの画面が新しい形）
     if(Array.isArray(r.unread))tkUnreadSet(r.unread,since);
     tkBuild(r.nodes);_tk.loaded=true;_tk.fresh=!keep;
   }catch(e){if(quiet){_tkUnreadReloaded='';return;}_tk.error=(e&&e.message)||String(e);}
@@ -5563,11 +5581,11 @@ function tkTodoHtml(){
   const terms=tkNorm(_tk.q).split(/\s+/).filter(Boolean);
   const hit=t=>{if(!terms.length)return true;const h=tkNorm(t.title)+' '+tkNorm(t.tag);return terms.every(w=>h.includes(w));};
   const items=all.filter(t=>hit(t)&&(tkWmode()!=='mine'||t.who===_tk.me)&&tkWhoOK({who:t.who,co:[]})&&(!_tk.st||t.st===_tk.st)&&(_tk.done||t.st!=='完了'))
-    .map(t=>({id:t.id,type:'タスク',title:(t.priv?'🔒 ':'')+t.title,who:t.who,st:t.st,start:'',end:t.end||'',p:t.st==='完了'?100:0,parent:'',ch:[],hold:false,co:[]}));
+    .map(t=>({id:t.id,type:'タスク',title:(t.priv?'🔒 ':'')+t.title,who:t.who,st:t.st,start:'',end:_tk.devflow?'':(t.end||''),p:t.st==='完了'?100:0,parent:'',ch:[],hold:false,co:[]}));
   const list=tkDashFlat(items);
   return '<div id="tk-dash"><div class="tkt-add"><input type="text" id="tkt-new" placeholder="TODOを入力して Enter（鍵をかけないものは、社員全員に見えます。鍵は開いたあとで付けられます）" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){event.preventDefault();tkTodoAdd()}">'
-    +'<input type="date" id="tkt-end" title="期限（任意）"><button class="tk-btn tk-new" onclick="tkTodoAdd()">＋ 追加</button></div>'
-    +tkTodoBoxes()+'<div class="tk-dp" style="margin-bottom:12px"><h4>TODO <small>'+items.length+'件</small></h4>'+(list||'<div class="ds">'+(all.length?'該当なし':'TODOはまだありません')+'</div>')+'</div></div>';
+    +(_tk.devflow?'':'<input type="date" id="tkt-end" title="期限（任意）">')+'<button class="tk-btn tk-new" onclick="tkTodoAdd()">＋ 追加</button></div>'
+    +tkTodoBoxes()+'<div class="tk-dp'+(_tk.devflow?' tkt-nodate':'')+'" style="margin-bottom:12px"><h4>TODO <small>'+items.length+'件</small></h4>'+(list||'<div class="ds">'+(all.length?'該当なし':'TODOはまだありません')+'</div>')+'</div></div>';
 }
 function tkTodoBoxes(){
   const b=(_tk.todoBoxes||[]).filter(x=>tkWmode()!=='mine'&&tkWhoOK({who:x.who,co:[]}));
@@ -5609,13 +5627,13 @@ async function tkTodoOpen(id){
   m.innerHTML='<div class="box"><h3 style="margin:0 0 6px">TODO #'+tkEsc(id)+'</h3>'
     +'<label>内容</label><input type="text" id="tktm-title" value="'+tkEsc(r.title||t.title)+'">'
     +'<label>状態</label><select id="tktm-st">'+TK_STS.map(x=>'<option'+(x===t.st?' selected':'')+'>'+x+'</option>').join('')+'</select>'
-    +'<label>期限（任意）</label><input type="date" id="tktm-end" value="'+tkEsc(r.end||'')+'">'
-    +'<label>詳細・メモ</label><textarea id="tktm-detail" rows="5">'+tkEsc(r.detail||'')+'</textarea>'
+    +(_tk.devflow?'<input type="hidden" id="tktm-end" value="'+tkEsc(r.end||'')+'">':'<label>期限（任意）</label><input type="date" id="tktm-end" value="'+tkEsc(r.end||'')+'">')
+    +tkTodoDetailHtml(r.detail||'')
     +'<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="tktm-priv" '+(r.priv?'checked':'')+(r.canEdit?'':' disabled')+'> 🔒 鍵をかける（ほかの人には中身を見せず、件数だけ見せます）</label>'
     +(r.canEdit?'':'<div class="ds" style="margin:6px 0">ほかの人のTODOなので、見るだけです（変更は本人だけ）。</div>')
     +'<div class="btns">'+(r.canEdit?'<button class="tk-btn tk-new" onclick="tkTodoSave()">保存</button>':'')+'<button class="tk-btn" onclick="tkTodoClose()">閉じる</button>'
     // 開発管理へ回す（2026-12-23）。開発に関わる人で、鍵がなく、自分が直せる、未完了の TODO だけ
-    +(r.canEdit&&!r.priv&&t.st!=='完了'&&devStatusAllowed()&&window.DevManage?'<button class="tk-btn" onclick="tkTodoClose();DevManage.todoOpen(\''+tkEsc(id)+'\')">開発へ回す</button>':'')
+    +(_tk.devflow&&r.canEdit&&!r.priv&&t.st!=='完了'&&devStatusAllowed()&&window.DevManage?'<button class="tk-btn" onclick="tkTodoToDev(\''+tkEsc(id)+'\')">開発へ回す</button>':'')
     +(r.canDelete?'<button class="tk-btn" style="margin-left:auto;color:var(--red)" onclick="tkTodoDelete()">削除</button>':'')+'</div>'
     +'<details><summary style="cursor:pointer;font-weight:700">タスクに昇格（日程と活動を決める）</summary>'
     +(acts.length?'<label>紐づける活動</label><input type="hidden" id="tktm-parent" value=""><button type="button" class="tk-btn" id="tktm-pick" style="width:100%;text-align:left" onclick="tkTodoPick()">🌳 施策・活動をツリーから選ぶ…</button>'
@@ -5625,7 +5643,31 @@ async function tkTodoOpen(id){
     +'</details></div>';
   if(!r.canEdit){const dt=m.querySelector('details');if(dt)dt.remove();}   // ほかの人のTODOは見るだけ
   document.body.appendChild(m);
+  m.dataset.first=tkTodoFormState(m);
 }
+// TODO の「詳細」の欄。開発管理アプリを使うときは、目的思考の5項目を分けて入れる（保存は「詳細」に見出しつきでまとめる）
+function tkTodoDetailHtml(detail){
+  const five=_tk.devflow&&window.DevManage&&DevManage.todoText;
+  if(!five)return '<label>詳細・メモ</label><textarea id="tktm-detail" rows="5">'+tkEsc(detail)+'</textarea>';
+  const p=five.parse(detail);
+  return five.five.map(([k,t])=>'<label>'+t+'</label><textarea id="tktm-f-'+k+'" rows="2">'+tkEsc(p.five[k])+'</textarea>').join('')
+    +'<label>メモ</label><textarea id="tktm-detail" rows="3">'+tkEsc(p.rest)+'</textarea>'
+    +'<input type="hidden" id="tktm-source" value="'+tkEsc(encodeURIComponent(p.source))+'">';
+}
+function tkTodoDetailValue(){
+  const memo=document.getElementById('tktm-detail').value,src=document.getElementById('tktm-source');
+  if(!src)return memo;
+  const x=DevManage.todoText;
+  return x.compose({rest:memo,source:decodeURIComponent(src.value),five:Object.fromEntries(x.five.map(([k])=>[k,document.getElementById('tktm-f-'+k).value]))});
+}
+function tkTodoFormState(m){return JSON.stringify([...m.querySelectorAll('#tktm-title,#tktm-st,#tktm-end,#tktm-priv,textarea')].map(e=>e.type==='checkbox'?e.checked:e.value));}
+// 開発へ回す前に、直した内容があれば先に保存する（保存できなければ、そのまま開いておく）
+async function tkTodoToDev(id){
+  const m=document.getElementById('tkt-modal');if(!m)return;
+  if(tkTodoFormState(m)!==m.dataset.first){if(!await tkTodoSave())return;}else tkTodoClose();
+  DevManage.todoOpen(id);
+}
+function onDevTodoSent(id){const t=tkTodoFind(id);if(!t)return;t.st='完了';if(_currentTab==='tasks'&&_tk.view==='todo')tkRender(true);}
 
 // 活動をツリー（上位→施策→活動）で選ぶポップアップ（2026-11-14）
 function tkTodoPick(){
@@ -5700,13 +5742,14 @@ async function tkTodoSave(){
   const id=m.dataset.id,t=tkTodoFind(id);if(!t)return;
   const title=document.getElementById('tktm-title').value.trim();
   if(!title){showToast('内容を入力してください');return;}
-  const end=document.getElementById('tktm-end').value,detail=document.getElementById('tktm-detail').value;
+  const end=document.getElementById('tktm-end').value,detail=tkTodoDetailValue();
   try{
     const st=document.getElementById('tktm-st').value;
     const priv=!!document.getElementById('tktm-priv').checked;
     await api('saveTask',{task:{id,type:'Todo',title,status:st,owner:t.who||_tk.me,end,tag:t.tag||'',parent:'',detail,priv}},'保存中...');
     t.title=title;t.end=end;t.st=st;t.priv=priv;
     tkTodoClose();tkRender(true);showToast('保存しました');
+    return true;
   }catch(e){showToast('保存に失敗：'+((e&&e.message)||e));}
 }
 async function tkTodoDelete(){
@@ -5729,7 +5772,7 @@ async function tkTodoPromote(){
   if(s&&e&&s>e){showToast('終了日は開始日以降にしてください');return;}
   const title=document.getElementById('tktm-title').value.trim();
   if(!title){showToast('内容を入力してください');return;}
-  const detail=document.getElementById('tktm-detail').value;
+  const detail=tkTodoDetailValue();
   try{
     await api('saveTask',{task:{id,type:'タスク',title,status:t.st==='完了'?'完了':'未着手',owner:t.who||_tk.me,parent,start:s,end:e,progress:t.st==='完了'?100:0,detail,tag:t.tag||'',co:[]}},'タスクにしています...');
     _tk.todos=(_tk.todos||[]).filter(x=>String(x.id)!==String(id));
@@ -15755,6 +15798,7 @@ async function initPushNotifications(opts) {
       const body  = payload.notification?.body  || '';
       showToast(`🔔 ${title}：${body}`);
       if(payload.data&&String(payload.data.type||'').startsWith('task_'))tkUnreadRefresh();
+      if(payload.data&&payload.data.type==='dev_approve')devPendingRefresh();
       // HALO が画面に見えていると Firebase は端末の通知を出さず、ここ（画面内の小さな表示）だけになる。
       // PC で HALO を開いたまま別のウィンドウで作業していると気づけないので、HALO を操作していないとき（hasFocus でない）は
       // 端末の通知も出す。中身・tag は firebase-messaging-sw.js の onBackgroundMessage と同じ（2026-11-24）
