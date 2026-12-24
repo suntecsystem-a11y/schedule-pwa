@@ -659,8 +659,10 @@
     const found = c.stage === 'build' && findParse(v('r_find')).length ? '<h4>レビューの指摘</h4><div class="dm-bx">' + findView(v('r_find')) + '</div>' : '';
     // 構築とレビューは、設計の項目をそのまま読む（2026-12-24 永野さん）
     if (['build', 'review'].includes(c.stage)) return found + '<h4>設計の内容</h4><div class="dm-bx">' + ((defStage('design') || {}).inputs || []).filter((x) => x.k !== 'd_screens').map((x) => field(x.t, x.k === 'd_req' ? reqView(v(x.k)) : ro(v(x.k)))).join('') + '</div>';
-    if (['prod', 'partial', 'all'].includes(c.stage) && v('rels')) return '<h4>部分リリース（期日設定で決めた内容）</h4><div class="dm-bx">' + relView(v('rels')) + '</div>';
-    if (c.stage === 'settle') return box('定着の条件（設計の内容）', [['完了条件と定着の指標', v('d_done')], ['確認日', v('d_checkDate')]]);
+    // 部分リリースと全体リリースでも、定着確認の条件を見ながら進める（2026-12-24 永野さん）
+    const rel = ['prod', 'partial', 'all'].includes(c.stage) && v('rels') ? '<h4>部分リリース（期日設定で決めた内容）</h4><div class="dm-bx">' + relView(v('rels')) + '</div>' : '';
+    if (['partial', 'all', 'settle'].includes(c.stage)) return rel + box('定着の条件（設計の内容）', [['完了条件と定着の指標', v('d_done')], ['確認日', v('d_checkDate')]]);
+    if (rel) return rel;
     return '';
   }
   // 「詳細」：全項目を出して直せる（承認待ち・完了・没は読むだけ）
