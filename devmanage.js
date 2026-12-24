@@ -198,13 +198,18 @@
     w.querySelector('.dm-mb').innerHTML = head + body + (isApp() ? '' : '<p class="dm-mute">「没にする」と「状況調査へ回す」は、開発管理アプリを作った後に使えます。</p>') + foot(act);
     w.querySelector('.dm-mb').classList.add('wide');
   }
+  const TODO_BOTSU_REASONS = ['対応済み', '重複している', '必要なくなった', '今はやらない', 'システムでは扱わない'];
   function todoBotsu(id) {
     const x = (st.todos || []).find((t) => String(t.id) === String(id)); if (!x) return;
-    modal('<p><b>没にする</b>　' + esc(x.title) + '</p>' + field('理由（必ず書きます）', '<textarea id="dm-t-why" rows="3"></textarea>') + '<p class="dm-mute">没の列に移ります。ToDoは完了になり、ここには出なくなります。</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button data-t="' + esc(x.id) + '" onclick="DevManage.todoBotsuGo(this.dataset.t)">没にする</button></div>');
+    const btn = (r) => '<button data-t="' + esc(x.id) + '" data-r="' + r + '" onclick="DevManage.todoBotsuGo(this.dataset.t,this.dataset.r)">' + r + '</button>';
+    modal('<p><b>没にする</b>　' + esc(x.title) + '</p><p class="dm-mute">理由を1つ押すと、没になります。</p><div class="dm-act">' + TODO_BOTSU_REASONS.map(btn).join('') + '<button onclick="DevManage.todoBotsuOther()">その他（書いて入力）</button></div>'
+      + '<div id="dm-t-other" hidden>' + field('理由', '<textarea id="dm-t-why" rows="3"></textarea>') + '<div class="r"><button data-t="' + esc(x.id) + '" onclick="DevManage.todoBotsuGo(this.dataset.t)">この理由で没にする</button></div></div>'
+      + '<p class="dm-mute">没の列に移ります。ToDoは完了になり、ここには出なくなります。</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button></div>');
   }
-  async function todoBotsuGo(id) {
+  function todoBotsuOther() { const e = document.getElementById('dm-t-other'); if (e) { e.hidden = false; document.getElementById('dm-t-why').focus(); } }
+  async function todoBotsuGo(id, preset) {
     if (st.busy) return;
-    const e = document.getElementById('dm-t-why'), reason = e ? e.value.trim() : '';
+    const e = document.getElementById('dm-t-why'), reason = preset || (e ? e.value.trim() : '');
     if (!reason) { alert('没にする理由を入力してください'); return; }
     st.busy = true;
     const btns = [...document.querySelectorAll('#dm-mw button')]; btns.forEach((b) => { b.disabled = true; });
@@ -955,7 +960,7 @@
     open: openItem, closeItem, stage: stageInfo,
     sub: (v) => { st.sub = v; draw(); }, sort: (k) => { st.sort = k; draw(); },
     save: () => run(null), check: (k, on) => run({ op: 'check', key: k, on }), req: (to) => run({ op: 'request', to }),
-    revive: () => run({ op: 'revive' }), reason, reason2, todoOpen, todoShow, todoBotsu, todoBotsuGo, tstart, todoMore, todoPost, todoClose, todoText,
+    revive: () => run({ op: 'revive' }), reason, reason2, todoOpen, todoShow, todoBotsu, todoBotsuGo, todoBotsuOther, tstart, todoMore, todoPost, todoClose, todoText,
     doneToggle: () => { st.showDone = !st.showDone; draw(); },
     ask, dstart, dend, over, leave, drop, send, decide, decide2, cancel, cancel2, closeModal,
     doc: openDoc,
