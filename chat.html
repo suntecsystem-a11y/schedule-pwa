@@ -237,6 +237,14 @@ a.file{text-decoration:none;color:inherit}
 .sec.grp .team-set{margin-left:auto;border:0;background:none;color:var(--text2);font-size:calc(12px*var(--fs,1));padding:2px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;flex:none}
 .sec.grp .team-set:hover{background:var(--surface-1);color:var(--text)}
 .sec.grp .badge{position:static}
+/* 一覧の区切り（2026-12-24 ユーザー要望：チームの区切りが無くて見づらい）。たためる見出し（お気に入り・まとまり・チーム）は帯にして、字をチャンネル名と同じ大きさの太字に */
+#chList>.sec{border-top:1px solid var(--border);margin-top:6px;padding-top:10px}
+#chList>.sec.grp{background:var(--surface-1);font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--text);letter-spacing:0;padding-top:7px;padding-bottom:7px}
+#chList>.sec.grp>span:nth-child(3){flex:none;font-size:calc(11px*var(--fs,1));font-weight:400;color:var(--text2)}
+#chList>.sec.grp.drop-on{background:var(--primary-light)}
+#chList>.sec.grp .team-set{font-weight:400}
+#chList>.sec.grp .team-set:hover{background:var(--surface)}
+#chList>.sec.team-h+.sec.grp,#chList>.sec.grp.closed+.sec.grp{margin-top:0}
 .fold-un{display:inline-flex;gap:4px;letter-spacing:0}
 .fold-un .badge{min-width:18px;height:18px;padding:0 5px}
 .fold-un .badge.at{background:var(--red)}
@@ -487,6 +495,7 @@ a.file{text-decoration:none;color:inherit}
   #back{display:inline-block}
   .ch{padding-top:8px;padding-bottom:8px}
   .ch .nm b{font-size:calc(15px*var(--fs,1))}
+  #chList>.sec.grp{font-size:calc(15px*var(--fs,1));padding-top:9px;padding-bottom:9px}
   .ch .nm small{font-size:calc(12px*var(--fs,1))}
   #thread,#panel{width:100%;border-left:0}
   #pinsBtn,#filesBtn,#muteBtn,#chTabs{display:none}
