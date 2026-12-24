@@ -93,6 +93,7 @@
       '.dm-tk{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.86em;padding:5px 0;border-bottom:1px solid var(--dmb)}.dm-tk:last-of-type{border-bottom:0}.dm-tkt{font-weight:600}',
       '.dm-pop{position:fixed;inset:2vh 2vw;background:var(--bg,#f6f7f9);color:var(--dmt);border-radius:14px;z-index:3001;display:flex;flex-direction:column;padding:12px 14px;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.3)}.dm-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}',
       '.dm-cmp{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;align-items:start}.dm-mn{display:flex;flex-direction:column;gap:5px}.dm-mi{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:8px 10px;font-size:.85em;cursor:pointer;text-align:left;color:var(--dmt)}.dm-mi.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-mi i{font-style:normal;margin-left:6px;font-size:.7em;background:#fff3d6;color:#8a5200;border-radius:6px;padding:0 5px}',
+      '.dm-pop.dm-side{inset:0 min(460px,100%) 0 0;border-radius:0;z-index:3002}.dm-side .dm-cmp{grid-template-columns:1fr 1fr}.dm-side .dm-mn{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}.dm-side .dm-cp iframe{height:calc(96vh - 250px)}@media(max-width:900px){.dm-pop.dm-side{inset:0}}',
       '.dm-cp{position:relative}.dm-cl{font-weight:700;font-size:.85em;border-left:4px solid var(--c);padding-left:8px;margin-bottom:4px}.dm-cp iframe{width:100%;height:calc(96vh - 215px);min-height:380px;border:1px solid var(--dmb);border-radius:10px;background:#fff}',
       '.dm-ovn{display:none;position:absolute;left:0;right:0;bottom:0;top:26px;background:#f1efe9;border:1px dashed #b9b4a6;border-radius:10px;align-items:center;justify-content:center;text-align:center;color:#6b7280;line-height:1.8}.dm-ovn.on{display:flex}',
       '.dm-spec{width:100%;border-collapse:separate;border-spacing:0;font-size:.85em;background:var(--dms);border:1px solid var(--dmb);border-radius:10px;overflow:hidden}.dm-spec th,.dm-spec td{padding:7px 10px;border-bottom:1px solid var(--dmb);vertical-align:top;text-align:left}.dm-spec thead th{background:rgba(127,127,127,.12);text-align:center}.dm-spec thead th.l{text-align:left}.dm-spec td.c{text-align:center}.dm-spec .gb{border-left:2px solid var(--dmb)}.dm-spec .y{color:#1f8a5b;font-weight:700}.dm-spec .n{color:#a0a6b0}.dm-spec .df{background:#fff3d6;color:#222}.dm-spec .nt{display:block;font-size:.78em;color:var(--dmt2);font-weight:400}.dm-spec tr.dim{opacity:.35}.dm-spec details summary{cursor:pointer}.dm-spec details>div{margin-top:4px;color:var(--dmt2);font-size:.9em}.dm-sph{font-weight:700;margin:16px 0 6px}.dm-spn{font-size:.82em;color:var(--dmt2);margin-bottom:6px}',
@@ -471,7 +472,8 @@
   const screens = (c) => { try { const a = JSON.parse((c.inputs || {}).d_screens || '[]'); return Array.isArray(a) ? a.filter((x) => x && (x.before || x.after)) : []; } catch (e) { return []; } };
   function baButton(c) {
     if (!hasScreens() || (!['design', 'build', 'review'].includes(c.stage) && !screens(c).length)) return '';
-    return '<div class="dm-act"><button class="dm-btn" onclick="DevManage.ba()">ビフォー／アフターを見る' + (screens(c).length ? '（' + screens(c).length + '画面）' : '') + '</button></div>';
+    // もともとの比較画面（設計図）を開く。このカードだけの画面の案があるときは、別のボタンで出す（2026-12-24）
+    return '<div class="dm-act"><button class="dm-btn" onclick="DevManage.baCompare()">ビフォー／アフターを見る</button>' + (screens(c).length ? '<button class="dm-btn" onclick="DevManage.ba()">このカードの画面の案（' + screens(c).length + '）</button>' : '') + '</div>';
   }
   // 中の HTML はスクリプトも外への読み込みもできない枠で出す
   const baDoc = (h) => '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><style>body{font-family:sans-serif;font-size:14px;margin:12px;color:#222;background:#fff}*{box-sizing:border-box}</style>' + h;
@@ -486,7 +488,8 @@
       + (x ? '<div class="dm-bag">' + side('ビフォー（今の画面）', x.before) + side('アフター（案）', x.after) + '</div>' : '<div class="dm-bx dm-mute">まだ画面の案がありません。話しながら作って、ここに入れます。</div>');
     root.appendChild(el);
   }
-  function baToggle() { const i = openCard(); if (!i) return; st.ba = st.ba === i.cid ? null : i.cid; st.baN = 0; baDraw(); }
+  function baToggle() { const i = openCard(); if (!i) return; closePop(); st.ba = st.ba === i.cid ? null : i.cid; st.baN = 0; baDraw(); }
+  function baCompare() { const i = openCard(); if (!i) return; st.ba = null; baDraw(); openCompare(i.id, true); }
   function baTab(n) { st.baN = n; baDraw(); }
 
   function fiveBlock(i) {
@@ -862,7 +865,7 @@
   }
   function closeItem(byUser) {
     if (byUser === true && patchFromForm() && !confirm('保存していない入力があります。閉じますか？')) return;
-    const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null; if (byUser === true) { st.detail = null; st.ba = null; }
+    const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null; if (byUser === true) { st.detail = null; st.ba = null; if (document.querySelector('#dm-pop .dm-side')) closePop(); }
   }
 
   // ===== 設計書 =====
@@ -1036,14 +1039,17 @@
   const press = (w, sel) => { const b = w.document.querySelector(sel); if (b) b.click(); };
   function note(m) { const e = document.getElementById('dm-msg'); if (e) { e.textContent = m; clearTimeout(note.t); if (m) note.t = setTimeout(() => { e.textContent = ''; }, 4000); } }
 
-  function openCompare(id) {
+  function openCompare(id, beside) {
     const i = id == null ? null : items()[id];
     closePop(); // 先に閉じる（閉じると飛び先 cmp.start が空になるため、設定はあと）
     cmp.start = i ? (AREAMENU[i.area] == null ? 0 : AREAMENU[i.area]) : 0; cmp.from = i ? i.title : '';
     const el = document.createElement('div'); el.id = 'dm-pop';
-    el.innerHTML = '<div class="dm-ov" onclick="DevManage.closePop()"></div><div class="dm dm-pop"><div class="dm-ph"><b>◧ ビフォー／アフター' + (cmp.from ? '：' + esc(cmp.from) : '') + '</b><button class="dm-chip" onclick="DevManage.closePop()">閉じる ×</button></div><div id="dm-mode"></div><div id="dm-body"></div></div>';
-    document.body.appendChild(el); modeBar(); renderCmp();
+    // beside：カードを右に出したまま、左の広い場所に開く
+    el.innerHTML = (beside ? '<div class="dm dm-pop dm-side">' : '<div class="dm-ov" onclick="DevManage.closePop()"></div><div class="dm dm-pop">') + '<div class="dm-ph"><b>◧ ビフォー／アフター' + (cmp.from ? '：' + esc(cmp.from) : '') + '</b><button class="dm-chip" onclick="DevManage.closePop()">閉じる ×</button></div><div id="dm-mode"></div><div id="dm-body"></div></div>';
+    document.body.appendChild(el); fitBeside(); modeBar(); renderCmp();
   }
+  function fitBeside() { const p = document.querySelector('#dm-pop .dm-side'), d = document.querySelector('#dm-drw .dm-dr'); if (p && d && window.innerWidth > 900) p.style.right = (window.innerWidth - d.getBoundingClientRect().left) + 'px'; else if (p) p.style.right = ''; }
+  window.addEventListener('resize', fitBeside);
   function closePop() { const e = document.getElementById('dm-pop'); if (e) e.remove(); cmp.start = null; }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.getElementById('dm-pop')) closePop(); else closeItem(); } });
   function modeBar() { const e = document.getElementById('dm-mode'); if (e) e.innerHTML = '<div class="dm-chips"><button class="dm-chip ' + (cmp.mode === 'screen' ? 'on' : '') + '" onclick="DevManage.mode(\'screen\')">画面を並べる</button><button class="dm-chip ' + (cmp.mode === 'table' ? 'on' : '') + '" onclick="DevManage.mode(\'table\')">比較表（スペック比較）</button></div>'; }
@@ -1167,7 +1173,7 @@
     dp: (n) => { st.dp = n; st.sel = 'page'; draw(); scrollTo(0, 0); },
     cat: (k) => { st.sel = k === 'pages' ? 'page' : k === 'net' ? 'net' : 'doc'; if (k !== 'pages') st.doc = -1; draw(); scrollTo(0, 0); },
     tog: (k) => { const was = st.op[k]; st.op = { files: false, pages: false, net: false }; st.op[k] = !was; draw(); },
-    compare: openCompare, closePop,
+    compare: openCompare, baCompare, closePop,
     mode: (m) => { cmp.mode = m; modeBar(); renderCmp(); },
     go: go2, set: setOpt, reset: resetBoth, sync: () => { cmp.sync = !cmp.sync; bar(); },
     role: (r) => { const i = cmp.roles.indexOf(r); if (i >= 0) { if (cmp.roles.length > 1) cmp.roles.splice(i, 1); } else cmp.roles.push(r); cmp.roles.sort((a, b) => ['user', 'lead', 'admin', 'exec'].indexOf(a) - ['user', 'lead', 'admin', 'exec'].indexOf(b)); renderCmp(); },
