@@ -25,6 +25,8 @@
   const FLOW = STAGES.map((x) => x.k);
   // 完了（定着を確認したあと）は、かんばんの列には出さず、「完了分」のボタンで見る（2026-12-15 永野さん）。開発状況の stage に 'done' と書く
   const DONE = { k: 'done', t: '完了', c: '#475569', bg: '#e2e8f0' };
+  // システム名はタスク管理の施策と合わせる（worker の devflow-def.js の SYSTEMS と同じ並び）
+  const SYSTEMS = ['HALO', 'kintone', 'Smile', 'Teams・M365', 'KING OF TIME', '社内環境'];
   const BOTSU = { k: 'botsu', t: '没', c: '#9a3b3b', bg: '#fde8e8' }; // 状況調査で不要になったもの（開発管理アプリのときだけ）
   const stageDef = (k) => (k === 'done' ? DONE : k === 'botsu' ? BOTSU : STAGES.find((x) => x.k === k) || { k, t: String(k).replace(/[&<>"']/g, ''), c: '#6b7280', bg: '#eceff3' });
   const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'review' : s === 'check' ? 'partial' : 'all');
@@ -35,7 +37,7 @@
   const apLine = (k) => { if (isApp()) { const a = needOf(k); return a.length ? '承認：' + a.map(nm).join('・') : ''; } const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
   const ulx = (a) => (a && a.length ? '<ul>' + a.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<div class="dm-mute">（まだ決めていない）</div>');
   const revKind = (i) => (i.stage === 'urev' ? 'UI' : i.stage === 'frev' || (!i.stage && i.state === 'ready') ? '機能' : '');
-  const st = { sel2: null, data: null, loading: false, error: '', view: 'board', sub: 'list', sort: 'stage', busy: false, open: null, who: '', area: '', doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, todos: null, todoErr: '', todoAll: false, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
+  const st = { sel2: null, data: null, loading: false, error: '', view: 'board', sub: 'list', sort: 'stage', busy: false, open: null, who: '', sys: '', showBotsu: false, doneAll: false, doc: -1, docs: {}, ui: null, uiLoading: false, tasks: {}, todos: null, todoErr: '', todoAll: false, dview: 'files', dcat: 'sys', dp: 0, sel: 'doc', op: { files: true, pages: false, net: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const md = (d) => (d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '');
@@ -129,18 +131,18 @@
     if (isApp()) {
       return (st.data.cards || []).map((c, n) => { const lg = c.legacy || {}, born = ((c.log || []).find((x) => x.by === 'migrate') || {}).at || '';
         const moves = (c.log || []).filter((x) => x.kind === 'move'), same = !!c.legacy && !moves.some((x) => String(x.at) > born); // same：移してから段階を動かしていない
-        return { id: n, cid: c.id, crev: c.rev, card: c, title: c.title, area: c.area, stage: c.stage, rev: same && !moves.length ? revKind({ stage: lg.stage, state: lg.state }) : '', mark: (same && lg.mark) || '', hold: c.judge === '保留' || (same && !c.judge && lg.state === 'hold'), chk: same && lg.state === 'check',
+        return { id: n, cid: c.id, crev: c.rev, card: c, title: c.title, sys: c.system || 'HALO', area: c.area, stage: c.stage, rev: same && !moves.length ? revKind({ stage: lg.stage, state: lg.state }) : '', mark: (same && lg.mark) || '', hold: c.judge === '保留' || (same && !c.judge && lg.state === 'hold'), chk: same && lg.state === 'check',
         date: (c.stageAt || lg.date || '').slice(0, 10), who: c.who, where: (c.legacy && c.legacy.where) || '', next: (c.legacy && c.legacy.next) || '', desc: (c.legacy && c.legacy.desc) || '', act: c.activityId || '', pri: c.pri,
         sh: (c.legacy && c.legacy.sheet) || null, due: c.due, since: c.stageAt || '', pend: c.pending ? { to: c.pending.to, by: c.pending.by, at: c.pending.at, need: c.pending.need, ok: c.pending.ok.map((x) => x.by) } : null }; });
     }
     const s = st.data && st.data.status, moved = (st.data && st.data.movedAt) || {};
-    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, area: i.area, stage: stageOf(i), rev: revKind(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null, due: '', since: moved[i.title] || '', pend: i.pending || null }));
+    return ((s && s.items) || []).map((i, n) => ({ id: n, title: i.title, sys: 'HALO', area: i.area, stage: stageOf(i), rev: revKind(i), mark: i.mark || '', hold: i.state === 'hold', chk: i.state === 'check', date: i.date, who: i.who, where: i.where, next: i.next, desc: i.desc || '', act: i.activityId ? String(i.activityId) : '', pri: (i.sheet && i.sheet.priority) || '', sh: i.sheet || null, due: '', since: moved[i.title] || '', pend: i.pending || null }));
   }
   const dueOf = (i) => i.due || ((actOf(i.act) || {}).end) || '';
   const todayJst = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
   const isLate = (i) => !!dueOf(i) && dueOf(i) < todayJst() && i.stage !== 'done' && i.stage !== 'botsu';
   const stayDays = (i) => (i.since ? Math.max(0, Math.floor((Date.now() - Date.parse(i.since)) / 86400000)) : null);
-  const filtered = () => items().filter((i) => (!st.who || i.who === st.who) && (!st.area || i.area === st.area));
+  const filtered = () => items().filter((i) => (!st.who || i.who === st.who) && (!st.sys || i.sys === st.sys));
 
   // ===== TODO（タスク管理 945 の種別 Todo。状況調査の前に見せる。2026-12-24 永野さん） =====
   // 出すのは鍵なし・未完了だけ。中身の追加・直しはタスク管理の TODO タブで行う
@@ -157,8 +159,8 @@
   }
   const bare = (w) => String(w || '').replace(/さん$|[\s　]/g, '');
   // TODOには分野が無いので、分野で絞ったときは出さない
-  const todoList = () => (st.area ? [] : (st.todos || []).filter((x) => !st.who || bare(x.who).startsWith(bare(whoName(st.who)))));
-  const todoNote = () => (st.todoErr ? st.todoErr : st.todos ? (st.area ? '分野で絞っている間は出ません' : 'なし') : '読み込んでいます…');
+  const todoList = () => ((st.todos || []).filter((x) => !st.who || bare(x.who).startsWith(bare(whoName(st.who)))));
+  const todoNote = () => (st.todoErr ? st.todoErr : st.todos ? 'なし' : '読み込んでいます…');
   function todoCard(x) {
     return '<div class="dm-card dm-todo" tabindex="0" data-t="' + esc(x.id) + '"' + (isApp() ? ' draggable="true" ondragstart="DevManage.tstart(event,this.dataset.t)" ondragend="DevManage.dend()"' : '') + ' onclick="DevManage.todoShow(this.dataset.t)" onkeydown="if(event.key===\'Enter\')DevManage.todoShow(this.dataset.t)"><div>' + esc(x.title) + '</div><div class="dm-mute">' + esc(x.who || '担当なし') + (x.tag ? '・' + esc(x.tag) : '') + '</div>' + (isApp() ? '<button class="dm-btn dm-botsu" data-t="' + esc(x.id) + '" onclick="event.stopPropagation();DevManage.todoBotsu(this.dataset.t)" onkeydown="event.stopPropagation()">没にする</button>' : '') + '</div>';
   }
@@ -204,7 +206,7 @@
     const btn = (r) => '<button data-t="' + esc(x.id) + '" data-r="' + r + '" onclick="DevManage.todoBotsuGo(this.dataset.t,this.dataset.r)">' + r + '</button>';
     modal('<p><b>没にする</b>　' + esc(x.title) + '</p><p class="dm-mute">理由を1つ押すと、没になります。</p><div class="dm-act">' + TODO_BOTSU_REASONS.map(btn).join('') + '<button onclick="DevManage.todoBotsuOther()">その他（書いて入力）</button></div>'
       + '<div id="dm-t-other" hidden>' + field('理由', '<textarea id="dm-t-why" rows="3"></textarea>') + '<div class="r"><button data-t="' + esc(x.id) + '" onclick="DevManage.todoBotsuGo(this.dataset.t)">この理由で没にする</button></div></div>'
-      + '<p class="dm-mute">没の列に移ります。ToDoは完了になり、ここには出なくなります。</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button></div>');
+      + '<p class="dm-mute">ToDoは完了になり、列から消えます。没にしたものは、右上の「没」ボタンで見られます。</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button></div>');
   }
   function todoBotsuOther() { const e = document.getElementById('dm-t-other'); if (e) { e.hidden = false; document.getElementById('dm-t-why').focus(); } }
   async function todoBotsuGo(id, preset) {
@@ -238,7 +240,7 @@
     const D = st.data || {}, S = D.status;
     let h = '<div class="dm"><div class="dm-head"><h2>🛠 開発管理</h2><span class="dm-upd">' + (!isApp() && S && S.updated ? '一覧の更新 ' + esc(S.updated) : '') + '</span>'
       + [['board', 'プロセス'], ['docs', '設計書']].map((a) => '<button class="dm-vb ' + (st.view === a[0] ? 'on' : '') + '" onclick="DevManage.view(\'' + a[0] + '\')">' + a[1] + '</button>').join('')
-      + '<span class="dm-sp"></span>' + (st.view === 'board' && isApp() ? '<button class="dm-chip" onclick="DevManage.todoOpen()">＋ ToDoから回す</button>' : '') + (st.view === 'board' ? '<button class="dm-chip ' + (st.showDone ? 'on' : '') + '" onclick="DevManage.doneToggle()">✓ 完了分（' + items().filter((x) => x.stage === 'done').length + '件）</button>' : '') + '<button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
+      + '<span class="dm-sp"></span>' + (st.view === 'board' && isApp() ? '<button class="dm-chip" onclick="DevManage.todoOpen()">＋ ToDoから回す</button>' : '') + (st.view === 'board' ? '<button class="dm-chip ' + (st.showDone ? 'on' : '') + '" onclick="DevManage.doneToggle()">✓ 完了分（' + items().filter((x) => x.stage === 'done').length + '件）</button>' : '') + (st.view === 'board' && isApp() ? '<button class="dm-chip ' + (st.showBotsu ? 'on' : '') + '" onclick="DevManage.botsuToggle()">没（' + items().filter((x) => x.stage === 'botsu').length + '件）</button>' : '') + '<button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
     if (st.view === 'docs') { b.innerHTML = h + docsView() + '</div>'; return; }
     loadTodos();
     h += '<div class="dm-sub">' + [['list', 'リスト'], ['kanban', 'かんばん']].map((a) => '<button class="dm-vb ' + (st.sub === a[0] ? 'on' : '') + '" onclick="DevManage.sub(\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>';
@@ -247,9 +249,8 @@
     h += '<div class="dm-strip"><span>本番 Worker の最後のデプロイ：<b>' + (wk.deployedAt ? esc(String(wk.deployedAt).slice(0, 16).replace('T', ' ')) : 'わかりません') + '</b></span>'
       + ((S && S.release) || []).map((r) => '<span>' + esc(r.label) + '：<b>' + esc(r.value) + '</b>' + (r.date ? ' ' + md(r.date) : '') + '</span>').join('') + '</div>';
     if (!S) { b.innerHTML = h + '<div class="dm-empty">一覧がまだ置かれていません（schedule-dev の worker で node scripts/devstatus-put.mjs --prod）</div></div>'; return; }
-    const all = items(), base = all.filter((i) => !st.area || i.area === st.area);
-    const areas = [...new Set(all.map((i) => i.area).filter(Boolean))];
-    h += '<div class="dm-chips"><span class="dm-lb">分野</span>' + ['', ...areas].map((a) => '<button class="dm-chip ' + (st.area === a ? 'on' : '') + '" data-a="' + esc(a) + '" onclick="DevManage.area(this.dataset.a)">' + (a ? esc(a) : 'すべて') + '</button>').join('') + '</div>';
+    const all = items(), base = all.filter((i) => !st.sys || i.sys === st.sys);
+    h += '<div class="dm-chips"><span class="dm-lb">システム</span>' + ['', ...SYSTEMS].map((a) => '<button class="dm-chip ' + (st.sys === a ? 'on' : '') + '" data-a="' + esc(a) + '" onclick="DevManage.system(this.dataset.a)">' + (a ? esc(a) : 'すべて') + '</button>').join('') + '</div>';
     const whos = [...new Set(all.map((i) => i.who).filter(Boolean))];
     const cnt = (w) => (w === '' ? base.length : base.filter((i) => i.who === w).length);
     const mine = pendingForMe(all);
@@ -258,9 +259,11 @@
     const list = filtered();
     const dl = list.filter((i) => i.stage === 'done');
     const doneBox = st.showDone ? '<div class="dm-done"><h3>✓ 完了したもの（定着を確認したあと）<small>' + dl.length + '件</small></h3>' + (dl.length ? '<div class="dm-dg">' + dl.map((i) => card(i, DONE)).join('') + '</div>' : '<div class="dm-mute">まだありません。定着を確認すると、ここに入ります。</div>') + '</div>' : '';
-    if (st.sub === 'list') { b.innerHTML = h + listView(list) + '</div>' + doneBox + '</div>'; return; }
+    const bl = list.filter((i) => i.stage === 'botsu');
+    const botsuBox = st.showBotsu && isApp() ? '<div class="dm-done"><h3>没にしたもの<small>' + bl.length + '件</small></h3>' + (bl.length ? '<div class="dm-dg">' + bl.map((i) => card(i, BOTSU)).join('') + '</div>' : '<div class="dm-mute">ありません</div>') + '</div>' : '';
+    if (st.sub === 'list') { b.innerHTML = h + listView(list) + '</div>' + botsuBox + doneBox + '</div>'; return; }
     h += '<div class="dm-cols">' + todoColumn();
-    h += STAGES.concat(isApp() ? [BOTSU] : []).map((s) => {
+    h += STAGES.map((s) => {
       // 列の中は、優先度の高い順（未判定は一番下）。同じ優先度は、一覧の並びのまま
       const RANK = { high: 0, mid: 1, low: 2 };
       const l = list.filter((i) => i.stage === s.k).sort((a, c) => (RANK[a.pri] ?? 3) - (RANK[c.pri] ?? 3)); let show = l, more = '';
@@ -271,14 +274,14 @@
       }
       return '<div class="dm-col" data-k="' + s.k + '" ondragover="DevManage.over(event,this)" ondragleave="DevManage.leave(this)" ondrop="DevManage.drop(event,\'' + s.k + '\')" style="--c:' + s.c + '"><div class="dm-ch dm-chk" title="押すと、この箱の条件と承認する人が出ます" onclick="DevManage.stage(\'' + s.k + '\')"><b>' + s.t + '</b><i>' + l.length + '</i></div>' + (apLine(s.k) ? '<div class="dm-ap">' + esc(apLine(s.k)) + '</div>' : '') + (show.map((i) => card(i, s)).join('') || '<div class="dm-empty">なし</div>') + more + '</div>';
     }).join('');
-    b.innerHTML = h + '</div></div>' + doneBox + '</div>';
+    b.innerHTML = h + '</div></div>' + botsuBox + doneBox + '</div>';
   }
   // リスト（一覧が大元）。件名・段階・担当・優先度・期限・承認待ち・停滞日数
   function listView(list) {
     const order = FLOW.concat(['botsu', 'done']), RANK = { high: 0, mid: 1, low: 2 };
     const by = { stage: (a, c) => order.indexOf(a.stage) - order.indexOf(c.stage) || (RANK[a.pri] ?? 3) - (RANK[c.pri] ?? 3),
       pri: (a, c) => (RANK[a.pri] ?? 3) - (RANK[c.pri] ?? 3), due: (a, c) => (dueOf(a) || '9999').localeCompare(dueOf(c) || '9999') };
-    const l = list.filter((i) => i.stage !== 'done').sort(by[st.sort]);
+    const l = list.filter((i) => i.stage !== 'done' && i.stage !== 'botsu').sort(by[st.sort]);
     const th = (t, k) => '<th>' + (k ? '<button class="dm-sort ' + (st.sort === k ? 'on' : '') + '" onclick="DevManage.sort(\'' + k + '\')">' + t + (st.sort === k ? ' ▲' : '') + '</button>' : t) + '</th>';
     const rows = l.map((i) => { const s = stageDef(i.stage), p = PRI[i.pri], d = dueOf(i), n = stayDays(i);
       const wait = i.pend ? i.pend.need.filter((x) => !i.pend.ok.includes(x)).map(nm).join('・') : '';
@@ -411,7 +414,7 @@
       return '<h4>①〜⑤</h4><div class="dm-bx">' + FIVE.map(([k, t]) => field(t, ro(v[k]))).join('') + '</div>';
     }
     const c = i.card, locked = !!c.pending || c.stage === 'done' || c.stage === 'botsu', inbox = c.stage === 'inbox';
-    return '<h4>①〜⑤' + (inbox ? '（調べて直す）' : '（調査後の内容）') + '</h4><div class="dm-bx">' + FIVE.map(([k, t]) => {
+    return '<h4>①〜⑤' + (inbox ? '（調べて直す）' : '（調査後の内容）') + '</h4><div class="dm-bx">' + field('システム', locked ? ro(c.system || 'HALO') : sel('system', c.system || 'HALO', SYSTEMS.map((x) => [x, x]), 'システム')) + FIVE.map(([k, t]) => {
       const before = (c.todoFive || {})[k] || '', changed = before && before !== c.five[k];
       const mark = (changed ? fold('変更あり：最初の内容を見る', ro(before)) : '');
       const edit = !locked && (inbox || (c.legacy && !c.five[k]));
@@ -564,7 +567,7 @@
         return;
       }
       const d = await api('devTodoGet', { todoId: String(todoId) }, '', { quiet: true });
-      const w = modal('<p><b>ToDo #' + esc(d.id) + '</b>　' + esc(d.title) + '</p>' + field('出どころ', '<textarea id="dm-t-source" rows="2">' + esc(d.source) + '</textarea>')
+      const w = modal('<p><b>ToDo #' + esc(d.id) + '</b>　' + esc(d.title) + '</p>' + field('システム（開発へ回すときに1つ選びます）', '<div class="dm-act">' + SYSTEMS.map((x) => '<label class="dm-btn"><input type="radio" name="dm-t-system" value="' + esc(x) + '"> ' + esc(x) + '</label>').join('') + '</div>') + field('出どころ', '<textarea id="dm-t-source" rows="2">' + esc(d.source) + '</textarea>')
         + FIVE.map(([k, t]) => field(t, '<textarea id="dm-t-' + k + '" rows="2">' + esc(d.five[k]) + '</textarea>')).join('')
         + '<p class="dm-mute">下書きは ToDo の詳細に保存され、ToDoと同じ人が読めます。開発に回すと、ToDoは完了になります。</p><div class="r"><button onclick="DevManage.todoClose()">閉じる</button><button onclick="DevManage.todoPost(\'' + esc(d.id) + '\',false)">下書き保存</button><button class="p" onclick="DevManage.todoPost(\'' + esc(d.id) + '\',true)">開発へ回す</button></div>');
       w.querySelector('.dm-mb').classList.add('wide');
@@ -578,8 +581,10 @@
   async function todoPost(id, send2) {
     if (st.busy) return;
     const g = (k) => { const e = document.getElementById('dm-t-' + k); return e ? e.value.trim() : ''; };
-    const input = { source: g('source'), five: Object.fromEntries(FIVE.map(([k]) => [k, g(k)])) };
+    const picked = document.querySelector('#dm-mw input[name=dm-t-system]:checked');
+    const input = { system: picked ? picked.value : '', source: g('source'), five: Object.fromEntries(FIVE.map(([k]) => [k, g(k)])) };
     const miss = FIVE.filter(([k]) => !input.five[k]).map((x) => x[1]);
+    if (send2 && !input.system) { alert('システムを1つ選んでください'); return; }
     if (send2 && miss.length) { alert('開発に回すには、次を入力してください：' + miss.join('・')); return; }
     st.busy = true;
     const btns = [...document.querySelectorAll('#dm-mw button')]; btns.forEach((b) => { b.disabled = true; });
@@ -955,7 +960,7 @@
     render,
     view: (v) => { st.view = v; st.doc = -1; draw(); },
     who: (w) => { st.who = w; draw(); },
-    area: (a) => { st.area = a; draw(); },
+    system: (a) => { st.sys = a; draw(); }, botsuToggle: () => { st.showBotsu = !st.showBotsu; draw(); },
     doneAll: () => { st.doneAll = !st.doneAll; draw(); },
     open: openItem, closeItem, stage: stageInfo,
     sub: (v) => { st.sub = v; draw(); }, sort: (k) => { st.sort = k; draw(); },
