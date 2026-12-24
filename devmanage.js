@@ -74,6 +74,10 @@
       '.dm-cbtn{margin-top:8px;width:100%;border:1px solid var(--dmb);background:rgba(47,111,237,.08);color:var(--dmp);border-radius:8px;padding:5px 8px;font-size:.8em;cursor:pointer}',
       '.dm-more{font-size:.85em;color:var(--dmp);cursor:pointer;padding:2px 6px}.dm-empty{color:var(--dmt2);padding:14px;text-align:center;font-size:.85em}',
       '.dm-ov{position:fixed;inset:0;background:rgba(20,24,35,.4);z-index:3000}',
+      '.dm-to{border:1px solid var(--dml,#ddd);border-radius:8px;margin:0 0 6px;padding:6px 8px;max-height:150px;overflow:auto}.dm-to legend{font-size:.85em}.dm-to label{display:inline-block;margin:2px 12px 2px 0;white-space:nowrap}',
+      '.dm-rel{border:1px solid var(--dml,#ddd);border-radius:10px;padding:8px;margin:0 0 8px}',
+      '.dm-rq{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;padding:9px 0;border-bottom:1px solid var(--dml,#ddd);counter-increment:dmr}.dm-rows{counter-reset:dmr}.dm-rows .dm-rno::before{content:counter(dmr)}.dm-rno{opacity:.6}.dm-rt{font-weight:600;line-height:1.5}.dm-rn{margin:3px 0 0;padding-left:18px;line-height:1.6}.dm-rc{margin-top:4px;line-height:1.6}.dm-rc .dm-tag{margin-right:6px}.dm-rl{display:block;font-size:.85em;margin-bottom:5px}.dm-rl input,.dm-rl textarea{display:block;width:100%;box-sizing:border-box;font-size:1.1em}.dm-rdel{border:0;background:none;color:inherit;opacity:.6;font-size:.8em;cursor:pointer;padding:0}',
+      '#dm-ba{position:fixed;top:0;left:0;bottom:0;right:min(460px,100%);z-index:3002;background:var(--dms);color:var(--dmt);padding:14px;display:flex;flex-direction:column;overflow:auto}.dm-bah{display:flex;justify-content:space-between;gap:8px;align-items:center}.dm-bag{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;min-height:320px}.dm-bas{display:flex;flex-direction:column;min-height:0}.dm-bas iframe{flex:1;width:100%;border:1px solid var(--dml,#ddd);border-radius:8px;background:#fff}@media(max-width:900px){#dm-ba{right:0}.dm-bag{grid-template-columns:1fr;grid-auto-rows:minmax(360px,auto)}}',
       '.dm-dr{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--dms);color:var(--dmt);z-index:3001;overflow-y:auto;padding:16px 18px;box-shadow:-4px 0 18px rgba(0,0,0,.2)}.dm-dr h2{font-size:1.1em;margin:0 0 6px;line-height:1.4}.dm-dr .x{float:right;border:0;background:none;font-size:22px;cursor:pointer;color:var(--dmt2)}.dm-dr h4{font-size:.8em;color:var(--dmt2);margin:16px 0 6px}',
       '.dm-bx{border:1px solid var(--dmb);border-radius:10px;padding:9px 12px;font-size:.9em}',
       '.dm-dg{font-size:.82em;color:var(--dmt2);font-weight:700;margin:14px 0 6px}.dm-dc{background:var(--dms);border:1px solid var(--dmb);border-radius:10px;padding:10px 14px;margin-bottom:8px;cursor:pointer;display:flex;gap:10px;align-items:center}.dm-dc:hover{border-color:var(--dmp)}.dm-dc .t{font-weight:700}.dm-dc .d{font-size:.82em;color:var(--dmt2)}.dm-dc .v{margin-left:auto;font-size:.78em;color:var(--dmt2);white-space:nowrap}',
@@ -407,6 +411,84 @@
   const field = (label, ctl) => '<div class="dm-f"><span>' + label + '</span>' + ctl + '</div>';
   const ro = (v) => '<div class="dm-v">' + (v ? esc(v) : '<span class="dm-mute">未記入</span>') + '</div>';
 
+  // ===== 必要要件（1件ずつ）。保存の形は読める文章：■ 要件／・補足／確かめ方：… =====
+  function reqParse(v) {
+    const text = String(v || '').replace(/\r/g, ''); if (!text.trim()) return [];
+    const rows = [];
+    if (/^■ /m.test(text)) {
+      text.split('\n').forEach((l) => {
+        if (l.startsWith('■ ')) rows.push({ t: l.slice(2), note: '', ck: '' });
+        else if (!rows.length || !l.trim()) return;
+        else if (l.startsWith('確かめ方：')) rows[rows.length - 1].ck = l.slice(5);
+        else rows[rows.length - 1].note += (rows[rows.length - 1].note ? '\n' : '') + l.replace(/^・/, '');
+      });
+      return rows;
+    }
+    // 前の書き方「1. 要件｜確かめ方」。番号の無い行だけなら、そのまま1件にする
+    const lines = text.split('\n').filter((l) => l.trim() && !/^【.*】$/.test(l.trim()));
+    if (!lines.some((l) => /^\d+[.．]/.test(l))) return [{ t: lines[0] || '', note: lines.slice(1).join('\n'), ck: '' }];
+    lines.forEach((l) => { const [a, b] = l.replace(/^\d+[.．]\s*/, '').split('｜'); rows.push({ t: a || '', note: '', ck: b || '' }); });
+    return rows;
+  }
+  const reqText = (rows) => rows.filter((r) => (r.t + r.note + r.ck).trim()).map((r) => '■ ' + (r.t.trim() || '（要件を書く）')
+    + r.note.split('\n').filter((l) => l.trim()).map((l) => '\n・' + l.trim()).join('') + (r.ck.trim() ? '\n確かめ方：' + r.ck.trim().replace(/\n/g, ' ') : '')).join('\n\n');
+  const reqBody = (r) => '<div class="dm-rt">' + esc(r.t) + '</div>' + (r.note.trim() ? '<ul class="dm-rn">' + r.note.split('\n').filter((l) => l.trim()).map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul>' : '')
+    + (r.ck.trim() ? '<div class="dm-rc"><span class="dm-tag">確かめ方</span>' + esc(r.ck) + '</div>' : '');
+  function reqView(v) {
+    const rows = reqParse(v);
+    return rows.length ? '<div class="dm-mute">' + rows.length + '件</div>' + rows.map((r, n) => '<div class="dm-rq"><span class="dm-rno">' + (n + 1) + '</span><div>' + reqBody(r) + '</div></div>').join('') : ro('');
+  }
+  function reqRow(r) {
+    const f = (c, label, v, rows) => '<label class="dm-rl">' + label + (rows ? '<textarea data-r="' + c + '" rows="' + rows + '" oninput="DevManage.reqSync(this)">' + esc(v) + '</textarea>' : '<input type="text" data-r="' + c + '" value="' + esc(v) + '" oninput="DevManage.reqSync(this)">') + '</label>';
+    return '<div class="dm-rq"><span class="dm-rno"></span><div>' + f('t', '要件', r.t) + f('note', '補足（1行に1つ）', r.note, Math.max(2, r.note.split('\n').length)) + f('ck', '確かめ方', r.ck, 2)
+      + '<button type="button" class="dm-rdel" onclick="DevManage.reqDel(this)">この要件を削除</button></div></div>';
+  }
+  const reqEdit = (raw) => '<div class="dm-req"><textarea hidden data-k="inputs.d_req" data-o="' + esc(raw || '') + '">' + esc(raw || '') + '</textarea><div class="dm-rows">'
+    + reqParse(raw).map(reqRow).join('') + '</div><button type="button" class="dm-btn" onclick="DevManage.reqAdd(this)">＋ 要件を足す</button></div>';
+  function reqWrite(box) {
+    const g = (row, c) => row.querySelector('[data-r="' + c + '"]').value;
+    box.querySelector('textarea[hidden]').value = reqText([...box.querySelectorAll('.dm-rows .dm-rq')].map((r) => ({ t: g(r, 't'), note: g(r, 'note'), ck: g(r, 'ck') })));
+  }
+  const reqSync = (el) => reqWrite(el.closest('.dm-req'));
+  function reqAdd(btn) { const box = btn.closest('.dm-req'); box.querySelector('.dm-rows').insertAdjacentHTML('beforeend', reqRow({ t: '', note: '', ck: '' })); box.querySelector('.dm-rows .dm-rq:last-child input').focus(); }
+  function reqDel(btn) { const box = btn.closest('.dm-req'); if (!confirm('この要件を削除しますか？（保存を押すまで反映されません）')) return; btn.closest('.dm-rq').remove(); reqWrite(box); }
+  // 本番テスト：同じ行に合否を付ける（保存の形は「合格｜要件」の行）
+  const passMap = (v) => Object.fromEntries(String(v || '').split('\n').filter((l) => l.includes('｜')).map((l) => [l.slice(l.indexOf('｜') + 1), l.slice(0, l.indexOf('｜'))]));
+  function passEdit(dreq, raw, locked) {
+    const rows = reqParse(dreq), m = passMap(raw);
+    if (!rows.length) return ro('');
+    return '<div class="dm-pass">' + (locked ? '' : '<textarea hidden data-k="inputs.p_req" data-o="' + esc(raw || '') + '">' + esc(raw || '') + '</textarea>')
+      + rows.map((r, n) => '<div class="dm-rq"><span class="dm-rno">' + (n + 1) + '</span><div>' + reqBody(r) + (locked ? '<div class="dm-rc">結果：' + esc(m[r.t] || '未実施') + '</div>'
+        : '<select data-t="' + esc(r.t) + '" aria-label="結果" onchange="DevManage.passSync(this)">' + ['未実施', '合格', '不合格'].map((o) => '<option' + ((m[r.t] || '未実施') === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>') + '</div></div>').join('') + '</div>';
+  }
+  function passSync(el) {
+    const box = el.closest('.dm-pass');
+    box.querySelector('textarea[hidden]').value = [...box.querySelectorAll('select[data-t]')].filter((s) => s.value !== '未実施').map((s) => s.value + '｜' + s.dataset.t).join('\n');
+  }
+
+  // ===== ビフォー／アフター（カードは右に出したまま、左の広い場所に開く） =====
+  const hasScreens = () => { const d = defStage('design'); return !!(d && d.inputs.some((x) => x.k === 'd_screens')); };
+  const screens = (c) => { try { const a = JSON.parse((c.inputs || {}).d_screens || '[]'); return Array.isArray(a) ? a.filter((x) => x && (x.before || x.after)) : []; } catch (e) { return []; } };
+  function baButton(c) {
+    if (!hasScreens() || (!['design', 'build', 'review'].includes(c.stage) && !screens(c).length)) return '';
+    return '<div class="dm-act"><button class="dm-btn" onclick="DevManage.ba()">ビフォー／アフターを見る' + (screens(c).length ? '（' + screens(c).length + '画面）' : '') + '</button></div>';
+  }
+  // 中の HTML はスクリプトも外への読み込みもできない枠で出す
+  const baDoc = (h) => '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><style>body{font-family:sans-serif;font-size:14px;margin:12px;color:#222;background:#fff}*{box-sizing:border-box}</style>' + h;
+  function baDraw() {
+    const old = document.getElementById('dm-ba'); if (old) old.remove();
+    const i = openCard(), root = document.getElementById('dm-drw'); if (!i || !root || st.ba !== i.cid) return;
+    const list = screens(i.card), n = Math.min(st.baN || 0, Math.max(list.length - 1, 0)), x = list[n];
+    const el = document.createElement('div'); el.id = 'dm-ba'; el.className = 'dm';
+    const side = (t, h) => '<div class="dm-bas"><div class="dm-mute">' + t + '</div>' + (h ? '<iframe sandbox="" title="' + t + '" srcdoc="' + esc(baDoc(h)) + '"></iframe>' : '<div class="dm-bx dm-mute">ありません</div>') + '</div>';
+    el.innerHTML = '<div class="dm-bah"><b>' + esc(i.title) + '　ビフォー／アフター</b><button class="dm-btn" onclick="DevManage.ba()">閉じる</button></div>'
+      + (list.length > 1 ? '<div class="dm-act">' + list.map((s, k) => '<button class="dm-btn' + (k === n ? ' p' : '') + '" onclick="DevManage.baTab(' + k + ')">' + esc(s.name || ('画面' + (k + 1))) + '</button>').join('') + '</div>' : '')
+      + (x ? '<div class="dm-bag">' + side('ビフォー（今の画面）', x.before) + side('アフター（案）', x.after) + '</div>' : '<div class="dm-bx dm-mute">まだ画面の案がありません。話しながら作って、ここに入れます。</div>');
+    root.appendChild(el);
+  }
+  function baToggle() { const i = openCard(); if (!i) return; st.ba = st.ba === i.cid ? null : i.cid; st.baN = 0; baDraw(); }
+  function baTab(n) { st.baN = n; baDraw(); }
+
   function fiveBlock(i) {
     if (!isApp()) {
       const s = i.sh || {}, v = { now: s.now, problem: s.problem };
@@ -422,6 +504,44 @@
     }).join('') + '</div>';
   }
 
+  // 部分リリース（段階ごとに行を足せる）。保存の形は [{date, dept:[], role:[], etc}] の JSON
+  function relParse(v) {
+    try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.map((r) => ({ date: String(r.date || ''), dept: r.dept || [], role: r.role || [], etc: String(r.etc || '') })) : []; } catch (e) { return []; }
+  }
+  const relWho = (r) => r.dept.concat(r.role, r.etc ? [r.etc] : []).join('、');
+  const relTag = (v) => { const a = relParse(v); if (!a.length) return ''; const r = a[0];
+    return '<span class="dm-tag" style="background:#e8eefc;color:#1d3f8f">部分リリース ' + (r.date ? md(r.date) : '期日未定') + (relWho(r) ? '（' + esc(relWho(r)) + '）' : '') + (a.length > 1 ? ' ほか' + (a.length - 1) + '件' : '') + '</span>'; };
+  const relView = (v) => { const a = relParse(v); return a.length ? a.map((r, n) => '<div class="dm-v">' + (n + 1) + '回目　' + (r.date ? md(r.date) : '期日未定') + '　' + esc(relWho(r) || '対象未定') + '</div>').join('') : '<div class="dm-v"><span class="dm-mute">なし（最初から全体リリース）</span></div>'; };
+  function relRow(r) {
+    const org = (st.data && st.data.org) || { depts: [], roles: [] };
+    const group = (kind, label, all, on) => { const list = all.concat(on.filter((x) => !all.includes(x)));
+      return '<fieldset class="dm-to"><legend>' + label + '（複数選べます）</legend>' + (list.length ? list.map((x) => '<label><input type="checkbox" data-to="' + kind + '" value="' + esc(x) + '"' + (on.includes(x) ? ' checked' : '') + ' onchange="DevManage.relSync(this)"> ' + esc(x) + '</label>').join('') : '<span class="dm-mute">一覧を読めませんでした</span>') + '</fieldset>'; };
+    return '<div class="dm-rel"><label class="dm-rl">期日<input type="date" data-to="date" value="' + esc(r.date) + '" onchange="DevManage.relSync(this)"></label>' + group('dept', '部門', org.depts, r.dept) + group('role', '役職', org.roles, r.role)
+      + '<label class="dm-rl">そのほか（人の名前など）<input type="text" data-to="etc" value="' + esc(r.etc) + '" oninput="DevManage.relSync(this)"></label>'
+      + '<button type="button" class="dm-rdel" onclick="DevManage.relDel(this)">この部分リリースを削除</button></div>';
+  }
+  const relEdit = (raw) => '<div class="dm-rels"><textarea hidden data-k="inputs.rels" data-o="' + esc(raw || '') + '">' + esc(raw || '') + '</textarea><div class="dm-relrows">' + relParse(raw).map(relRow).join('') + '</div>'
+    + '<button type="button" class="dm-btn" onclick="DevManage.relAdd(this)">＋ 部分リリースを足す</button></div>';
+  function relWrite(box) {
+    const rows = [...box.querySelectorAll('.dm-rel')].map((e) => { const on = (k) => [...e.querySelectorAll('input[data-to="' + k + '"]:checked')].map((x) => x.value);
+      return { date: e.querySelector('input[data-to="date"]').value, dept: on('dept'), role: on('role'), etc: e.querySelector('input[data-to="etc"]').value.trim() }; })
+      .filter((r) => r.date || r.dept.length || r.role.length || r.etc);
+    box.querySelector('textarea[hidden]').value = rows.length ? JSON.stringify(rows) : '';
+  }
+  const relSync = (el) => relWrite(el.closest('.dm-rels'));
+  function relAdd(el) { el.closest('.dm-rels').querySelector('.dm-relrows').insertAdjacentHTML('beforeend', relRow({ date: '', dept: [], role: [], etc: '' })); }
+  function relDel(el) {
+    const box = el.closest('.dm-rels'); if (!confirm('この部分リリースを削除しますか？')) return;
+    el.closest('.dm-rel').remove(); relWrite(box);
+  }
+  function inputCtl(c, x, locked) {
+    const v = c.inputs[x.k];
+    if (x.k === 'd_req') return field(x.t, locked ? reqView(v) : reqEdit(v));
+    if (x.k === 'p_req') return field(x.t, passEdit(c.inputs.d_req, v, locked));
+    if (locked) return field(x.t, x.k === 'rels' ? relView(v) : ro(v));
+    if (x.k === 'rels') return '<div class="dm-f"><span>' + x.t + '</span>' + relEdit(v) + '</div>';
+    return field(x.t, x.k === 'd_checkDate' ? dateIn('inputs.' + x.k, v, x.t) : ta('inputs.' + x.k, v, x.t));
+  }
   function stageBlock(i) {
     const c = i.card, d = defStage(c.stage); if (!d) return c.stage === 'botsu' ? '<h4>没の理由</h4><div class="dm-bx">' + ro(c.reason) + '</div>' : '';
     const locked = !!c.pending;
@@ -435,7 +555,7 @@
     if (c.stage === 'study') {
       h += who() + field('期限', locked ? ro(c.due) : dateIn('due', c.due, '期限'));
     }
-    h += d.inputs.map((x) => field(x.t, locked ? ro(c.inputs[x.k]) : x.k === 'd_checkDate' ? dateIn('inputs.' + x.k, c.inputs[x.k], x.t) : ta('inputs.' + x.k, c.inputs[x.k], x.t))).join('');
+    h += d.inputs.filter((x) => x.k !== 'd_screens').map((x) => inputCtl(c, x, locked)).join('');
     return '<h4>この段階の入力</h4><div class="dm-bx">' + h + (locked ? '' : '<div class="dm-act"><button class="dm-btn" onclick="DevManage.save()">保存</button></div>') + '</div>';
   }
 
@@ -478,7 +598,9 @@
   function refBlock(i) {
     const c = i.card, v = (k) => c.inputs[k];
     const box = (t, rows) => '<h4>' + t + '</h4><div class="dm-bx">' + rows.map(([l, x]) => field(l, ro(x))).join('') + '</div>';
-    if (['build', 'review', 'prod'].includes(c.stage)) return box('必要要件（設計の内容）', [['必要要件', v('d_req')]]);
+    // 構築とレビューは、設計の項目をそのまま読む（2026-12-24 永野さん）
+    if (['build', 'review'].includes(c.stage)) return '<h4>設計の内容</h4><div class="dm-bx">' + ((defStage('design') || {}).inputs || []).filter((x) => x.k !== 'd_screens').map((x) => field(x.t, x.k === 'd_req' ? reqView(v(x.k)) : ro(v(x.k)))).join('') + '</div>';
+    if (['prod', 'partial', 'all'].includes(c.stage) && v('rels')) return '<h4>部分リリース（期日設定で決めた内容）</h4><div class="dm-bx">' + relView(v('rels')) + '</div>';
     if (c.stage === 'settle') return box('定着の条件（設計の内容）', [['完了条件と定着の指標', v('d_done')], ['確認日', v('d_checkDate')]]);
     return '';
   }
@@ -491,7 +613,7 @@
       + txt('source', c.source, '出どころ') + FIVE.map(([k, t]) => txt('five.' + k, c.five[k], t)).join('') + '</div>';
     h += '<h4>担当と期限</h4><div class="dm-bx">' + field('担当', locked ? ro(c.who ? whoName(c.who) : '') : sel('who', c.who, names, '担当')) + field('期限', locked ? ro(c.due) : dateIn('due', c.due, '期限')) + '</div>';
     h += d.stages.filter((s) => s.inputs.length).map((s) => '<h4>' + esc(s.t) + '</h4><div class="dm-bx">'
-      + s.inputs.map((x) => field(x.t, locked ? ro(c.inputs[x.k]) : x.k === 'd_checkDate' ? dateIn('inputs.' + x.k, c.inputs[x.k], x.t) : ta('inputs.' + x.k, c.inputs[x.k], x.t))).join('') + '</div>').join('');
+      + s.inputs.map((x) => (x.k !== 'd_screens' ? inputCtl(c, x, locked) : locked ? '' : fold('画面の案のデータ（Claudeが入れる欄）', ta('inputs.d_screens', c.inputs.d_screens, x.t), 'scr'))).join('') + '</div>').join('');
     return h + (locked ? '' : '<div class="dm-act"><button class="dm-btn p" onclick="DevManage.save()">保存</button></div>');
   }
   function changedBlock(list) {
@@ -512,7 +634,7 @@
     const detail = isApp() && st.detail === i.cid, changed = (isApp() && i.card.changed) || [];
     let h = '<div class="dm-ov" onclick="DevManage.closeItem(true)"></div><div class="dm dm-dr"><button class="x" aria-label="閉じる" onclick="DevManage.closeItem(true)">×</button><h2>' + esc(i.title) + '</h2><div class="dm-meta"><span class="dm-tag" style="background:' + s.bg + ';color:' + s.c + '">' + s.t + '</span>'
       + tags(i) + (i.area ? '<span class="dm-area">' + esc(i.area) + '</span>' : '') + (i.who ? '<span>担当 ' + esc(whoName(i.who)) + '</span>' : '')
-      + (d ? '<span' + (isLate(i) ? ' class="late"' : '') + '>期限 ' + md(d) + '</span>' : '') + (n === null ? '' : '<span>停滞 ' + n + '日</span>') + (isApp() && i.card.todoId ? '<span>元ToDo #' + esc(i.card.todoId) + '</span>' : '') + (changed.length ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">変更あり ' + changed.length + '件</span>' : '') + '</div>';
+      + (d ? '<span' + (isLate(i) ? ' class="late"' : '') + '>期限 ' + md(d) + '</span>' : '') + (n === null ? '' : '<span>停滞 ' + n + '日</span>') + (isApp() && i.card.todoId ? '<span>元ToDo #' + esc(i.card.todoId) + '</span>' : '') + (isApp() ? relTag(i.card.inputs.rels) : '') + (changed.length ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">変更あり ' + changed.length + '件</span>' : '') + '</div>';
     if (isApp()) h += '<div class="dm-act"><button class="dm-btn" onclick="DevManage.detail()">' + (detail ? '← この段階の表示に戻る' : '詳細（全項目）') + '</button></div>';
     if (i.pend) h += waitHtml(i);
     else h += rejectHtml(i);
@@ -521,6 +643,7 @@
     if (detail) h += detailBlock(i) + changedBlock(changed);
     else h += fiveBlock(i);
     if (isApp()) {
+      h += baButton(i.card);
       if (!detail) h += refBlock(i) + stageBlock(i);
       if (detail || stg === 'study') h += '<div id="dm-gantt">' + ganttBox(i) + '</div>';
       if (!detail) h += checkBlock(i);
@@ -545,6 +668,7 @@
     el.querySelector('.dm-dr').dataset.card = String(isApp() ? i.cid : i.title);
     closeItem(); st.open = isApp() ? i.cid : i.title; document.body.appendChild(el);
     opened.forEach((f) => { const x = el.querySelector('details[data-f="' + f + '"]'); if (x) x.open = true; });
+    baDraw();
     el.querySelector('.dm-dr').scrollTop = top;
     loadTasks(i);
   }
@@ -582,7 +706,7 @@
     } catch (e) {
       // 読み直して描き直し、打った内容は入れ直す（保存はしない。見直して、もう一度押してもらう）
       try { await reload(); } catch (e2) { lock(false); }
-      keep.forEach(([k, v]) => { const x = document.querySelector('#dm-drw [data-k="' + k + '"]'); if (x) x.value = v; });
+      keep.forEach(([k, v]) => { const x = document.querySelector('#dm-drw [data-k="' + k + '"]'); if (!x) return; x.value = v; const box = x.closest('.dm-req'); if (box) box.querySelector('.dm-rows').innerHTML = reqParse(v).map(reqRow).join(''); const rb = x.closest('.dm-rels'); if (rb) rb.querySelector('.dm-relrows').innerHTML = relParse(v).map(relRow).join(''); });
       alert(((e && e.message) || '失敗しました') + (keep.length ? '\n入力した内容は画面に残しています。' : ''));
     } finally { st.busy = false; lock(false); }
   }
@@ -738,7 +862,7 @@
   }
   function closeItem(byUser) {
     if (byUser === true && patchFromForm() && !confirm('保存していない入力があります。閉じますか？')) return;
-    const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null; if (byUser === true) st.detail = null;
+    const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null; if (byUser === true) { st.detail = null; st.ba = null; }
   }
 
   // ===== 設計書 =====
@@ -1026,7 +1150,7 @@
   }
 
   window.DevManage = {
-    render, detail: toggleDetail,
+    render, detail: toggleDetail, ba: baToggle, baTab, reqSync, reqAdd, reqDel, passSync, relSync, relAdd, relDel,
     view: (v) => { st.view = v; st.doc = -1; draw(); },
     who: (w) => { st.who = w; draw(); },
     system: (a) => { st.sys = a; draw(); }, botsuToggle: () => { st.showBotsu = !st.showBotsu; draw(); },
