@@ -144,7 +144,7 @@
 
   // ===== TODO（タスク管理 945 の種別 Todo。状況調査の前に見せる。2026-12-24 永野さん） =====
   // 出すのは鍵なし・未完了だけ。中身の追加・直しはタスク管理の TODO タブで行う
-  const TODO_STAGE = { k: 'todo', t: 'TODO', c: '#475569', bg: '#e2e8f0' }, TODO_MAX = 10;
+  const TODO_STAGE = { k: 'todo', t: 'ToDo', c: '#475569', bg: '#e2e8f0' }, TODO_MAX = 10;
   let todoBusy = false;
   function loadTodos() {
     if (st.todos || st.todoErr || todoBusy) return;
@@ -152,7 +152,7 @@
     const data = st.data;
     api('getTasks', { scope: 'all' }, '', { quiet: true })
       .then((r) => { if (data === st.data) st.todos = ((r && r.todos) || []).filter((x) => !x.priv && x.st !== '完了'); })
-      .catch((e) => { if (data === st.data) st.todoErr = (e && e.message) || 'TODOを読み込めませんでした'; })
+      .catch((e) => { if (data === st.data) st.todoErr = (e && e.message) || 'ToDoを読み込めませんでした'; })
       .finally(() => { todoBusy = false; draw(); });
   }
   const bare = (w) => String(w || '').replace(/さん$|[\s　]/g, '');
@@ -164,16 +164,16 @@
   }
   function todoColumn() {
     const l = todoList(), show = st.todoAll ? l : l.slice(0, TODO_MAX);
-    return '<div class="dm-col" data-k="todo" style="--c:' + TODO_STAGE.c + '"><div class="dm-ch"><b>TODO</b><i>' + l.length + '</i></div><div class="dm-ap">タスク管理（鍵なし）</div>'
+    return '<div class="dm-col" data-k="todo" style="--c:' + TODO_STAGE.c + '"><div class="dm-ch"><b>ToDo</b><i>' + l.length + '</i></div><div class="dm-ap">タスク管理（鍵なし）</div>'
       + (show.map(todoCard).join('') || '<div class="dm-empty">' + esc(todoNote()) + '</div>')
       + (l.length > TODO_MAX ? '<div class="dm-more" onclick="DevManage.todoMore()">' + (st.todoAll ? '閉じる' : 'ほか ' + (l.length - TODO_MAX) + '件を見る') + '</div>' : '') + '</div>';
   }
   // リストでは、状況調査の前（いちばん上）に並べる
   function todoRows() {
     const l = todoList(), show = st.todoAll ? l : l.slice(0, TODO_MAX);
-    return show.map((x) => '<tr tabindex="0" data-t="' + esc(x.id) + '" onclick="DevManage.todoShow(this.dataset.t)" onkeydown="if(event.key===\'Enter\')DevManage.todoShow(this.dataset.t)"><td class="t">' + esc(x.title) + '</td><td><span class="dm-tag" style="background:' + TODO_STAGE.bg + ';color:' + TODO_STAGE.c + '">TODO</span></td><td>' + esc(x.who || '—') + '</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>').join('')
-      + (l.length > TODO_MAX ? '<tr onclick="DevManage.todoMore()"><td colspan="7" class="dm-mute">' + (st.todoAll ? 'TODOを閉じる' : 'ほかのTODO ' + (l.length - TODO_MAX) + '件を見る') + '</td></tr>' : '')
-      + (!st.todos || st.todoErr ? '<tr><td colspan="7" class="dm-mute">TODO：' + esc(todoNote()) + '</td></tr>' : '');
+    return show.map((x) => '<tr tabindex="0" data-t="' + esc(x.id) + '" onclick="DevManage.todoShow(this.dataset.t)" onkeydown="if(event.key===\'Enter\')DevManage.todoShow(this.dataset.t)"><td class="t">' + esc(x.title) + '</td><td><span class="dm-tag" style="background:' + TODO_STAGE.bg + ';color:' + TODO_STAGE.c + '">ToDo</span></td><td>' + esc(x.who || '—') + '</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>').join('')
+      + (l.length > TODO_MAX ? '<tr onclick="DevManage.todoMore()"><td colspan="7" class="dm-mute">' + (st.todoAll ? 'ToDoを閉じる' : 'ほかのToDo ' + (l.length - TODO_MAX) + '件を見る') + '</td></tr>' : '')
+      + (!st.todos || st.todoErr ? '<tr><td colspan="7" class="dm-mute">ToDo：' + esc(todoNote()) + '</td></tr>' : '');
   }
   function todoMore() { st.todoAll = !st.todoAll; draw(); }
   // 押すと、タスク管理で登録した内容を読み直して出す
@@ -200,7 +200,7 @@
   }
   function todoBotsu(id) {
     const x = (st.todos || []).find((t) => String(t.id) === String(id)); if (!x) return;
-    modal('<p><b>没にする</b>　' + esc(x.title) + '</p>' + field('理由（必ず書きます）', '<textarea id="dm-t-why" rows="3"></textarea>') + '<p class="dm-mute">没の列に移ります。TODOは完了になり、ここには出なくなります。</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button data-t="' + esc(x.id) + '" onclick="DevManage.todoBotsuGo(this.dataset.t)">没にする</button></div>');
+    modal('<p><b>没にする</b>　' + esc(x.title) + '</p>' + field('理由（必ず書きます）', '<textarea id="dm-t-why" rows="3"></textarea>') + '<p class="dm-mute">没の列に移ります。ToDoは完了になり、ここには出なくなります。</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button data-t="' + esc(x.id) + '" onclick="DevManage.todoBotsuGo(this.dataset.t)">没にする</button></div>');
   }
   async function todoBotsuGo(id) {
     if (st.busy) return;
@@ -233,7 +233,7 @@
     const D = st.data || {}, S = D.status;
     let h = '<div class="dm"><div class="dm-head"><h2>🛠 開発管理</h2><span class="dm-upd">' + (!isApp() && S && S.updated ? '一覧の更新 ' + esc(S.updated) : '') + '</span>'
       + [['board', 'プロセス'], ['docs', '設計書']].map((a) => '<button class="dm-vb ' + (st.view === a[0] ? 'on' : '') + '" onclick="DevManage.view(\'' + a[0] + '\')">' + a[1] + '</button>').join('')
-      + '<span class="dm-sp"></span>' + (st.view === 'board' && isApp() ? '<button class="dm-chip" onclick="DevManage.todoOpen()">＋ TODOから回す</button>' : '') + (st.view === 'board' ? '<button class="dm-chip ' + (st.showDone ? 'on' : '') + '" onclick="DevManage.doneToggle()">✓ 完了分（' + items().filter((x) => x.stage === 'done').length + '件）</button>' : '') + '<button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
+      + '<span class="dm-sp"></span>' + (st.view === 'board' && isApp() ? '<button class="dm-chip" onclick="DevManage.todoOpen()">＋ ToDoから回す</button>' : '') + (st.view === 'board' ? '<button class="dm-chip ' + (st.showDone ? 'on' : '') + '" onclick="DevManage.doneToggle()">✓ 完了分（' + items().filter((x) => x.stage === 'done').length + '件）</button>' : '') + '<button class="dm-chip" onclick="DevManage.render(true)">読み直す</button></div>';
     if (st.view === 'docs') { b.innerHTML = h + docsView() + '</div>'; return; }
     loadTodos();
     h += '<div class="dm-sub">' + [['list', 'リスト'], ['kanban', 'かんばん']].map((a) => '<button class="dm-vb ' + (st.sub === a[0] ? 'on' : '') + '" onclick="DevManage.sub(\'' + a[0] + '\')">' + a[1] + '</button>').join('') + '</div>';
@@ -475,7 +475,7 @@
     const n = stayDays(i), d = dueOf(i);
     let h = '<div class="dm-ov" onclick="DevManage.closeItem(true)"></div><div class="dm dm-dr"><button class="x" aria-label="閉じる" onclick="DevManage.closeItem(true)">×</button><h2>' + esc(i.title) + '</h2><div class="dm-meta"><span class="dm-tag" style="background:' + s.bg + ';color:' + s.c + '">' + s.t + '</span>'
       + tags(i) + (i.area ? '<span class="dm-area">' + esc(i.area) + '</span>' : '') + (i.who ? '<span>担当 ' + esc(whoName(i.who)) + '</span>' : '')
-      + (d ? '<span' + (isLate(i) ? ' class="late"' : '') + '>期限 ' + md(d) + '</span>' : '') + (n === null ? '' : '<span>停滞 ' + n + '日</span>') + (isApp() && i.card.todoId ? '<span>元TODO #' + esc(i.card.todoId) + '</span>' : '') + '</div>';
+      + (d ? '<span' + (isLate(i) ? ' class="late"' : '') + '>期限 ' + md(d) + '</span>' : '') + (n === null ? '' : '<span>停滞 ' + n + '日</span>') + (isApp() && i.card.todoId ? '<span>元ToDo #' + esc(i.card.todoId) + '</span>' : '') + '</div>';
     if (i.pend) h += waitHtml(i);
     else h += rejectHtml(i);
     h += fiveBlock(i);
@@ -555,13 +555,13 @@
       if (!isApp()) { alert('開発へ回すのは、開発管理アプリを作ってから使えます'); return; }
       if (!todoId) {
         const r = await api('devTodoList', {}, '', { quiet: true });
-        modal('<p><b>開発に回すTODOを選ぶ</b><br><span class="dm-mute">鍵なし・未完了で、自分が直せるものだけ出ます。</span></p><div class="dm-pick">' + ((r.todos || []).map((x) => '<button onclick="DevManage.closeModal();DevManage.todoOpen(\'' + esc(x.id) + '\')">#' + esc(x.id) + '　' + esc(x.title) + '</button>').join('') || '<span class="dm-mute">ありません</span>') + '</div><div class="r"><button onclick="DevManage.closeModal()">閉じる</button></div>');
+        modal('<p><b>開発に回すToDoを選ぶ</b><br><span class="dm-mute">鍵なし・未完了で、自分が直せるものだけ出ます。</span></p><div class="dm-pick">' + ((r.todos || []).map((x) => '<button onclick="DevManage.closeModal();DevManage.todoOpen(\'' + esc(x.id) + '\')">#' + esc(x.id) + '　' + esc(x.title) + '</button>').join('') || '<span class="dm-mute">ありません</span>') + '</div><div class="r"><button onclick="DevManage.closeModal()">閉じる</button></div>');
         return;
       }
       const d = await api('devTodoGet', { todoId: String(todoId) }, '', { quiet: true });
-      const w = modal('<p><b>TODO #' + esc(d.id) + '</b>　' + esc(d.title) + '</p>' + field('出どころ', '<textarea id="dm-t-source" rows="2">' + esc(d.source) + '</textarea>')
+      const w = modal('<p><b>ToDo #' + esc(d.id) + '</b>　' + esc(d.title) + '</p>' + field('出どころ', '<textarea id="dm-t-source" rows="2">' + esc(d.source) + '</textarea>')
         + FIVE.map(([k, t]) => field(t, '<textarea id="dm-t-' + k + '" rows="2">' + esc(d.five[k]) + '</textarea>')).join('')
-        + '<p class="dm-mute">下書きは TODO の詳細に保存され、TODOと同じ人が読めます。開発に回すと、TODOは完了になります。</p><div class="r"><button onclick="DevManage.todoClose()">閉じる</button><button onclick="DevManage.todoPost(\'' + esc(d.id) + '\',false)">下書き保存</button><button class="p" onclick="DevManage.todoPost(\'' + esc(d.id) + '\',true)">開発へ回す</button></div>');
+        + '<p class="dm-mute">下書きは ToDo の詳細に保存され、ToDoと同じ人が読めます。開発に回すと、ToDoは完了になります。</p><div class="r"><button onclick="DevManage.todoClose()">閉じる</button><button onclick="DevManage.todoPost(\'' + esc(d.id) + '\',false)">下書き保存</button><button class="p" onclick="DevManage.todoPost(\'' + esc(d.id) + '\',true)">開発へ回す</button></div>');
       w.querySelector('.dm-mb').classList.add('wide');
       w.querySelectorAll('textarea').forEach((e) => { e.dataset.o = e.value; });
     } catch (e) { alert((e && e.message) || '読み込めませんでした'); }
