@@ -12,7 +12,7 @@
   HALO の kintone タブ（2026-12-23〜。No220）。タブレットから、HALO のログインで kintone の入力をする画面。
   正本はこのファイルと kintone.js（halo-github）。開発用の写しは schedule-dev の build-dev-pwa.js が作る。
   設計図は HALO UIイメージの「kintone」（説明 26）。項目名・工程の並びは、このリポジトリ（公開）には書かず、Worker（mfg.js）から受け取る。
-  今できること：製品を探す（QR・検索・絞り込み）、作業者を選ぶ、作業時間を計る。登録は No221・No222、備品出庫はそのあと。
+  今できること：製品を探す（QR・検索・絞り込み）、作業者を選ぶ、作業時間を計る、生産管理の登録（No221）。生産管理（装置）の登録は No222、備品出庫はそのあと。
 -->
 <style>
 :root{--bg:#F7F5F1;--ink:#25302D;--sub:#6E7773;--line:#E3DDD0;--pri:#3F5F55;--pri-d:#344945;--pri-l:#E3EEE4;--surf1:#F3F0E8;--red:#B75F47;--ok:#4e8a65}
@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #app{height:100%;display:flex;flex-direction:column}
 .hd{background:var(--pri);color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top));flex:none}
 .hd b{font-size:18px;flex:1}
-.hd button{border:1.5px solid rgba(255,255,255,.85);background:none;color:#fff;border-radius:999px;min-height:42px;padding:0 16px;font-weight:700}
+.hd button{border:1.5px solid rgba(255,255,255,.85);background:none;color:#fff;border-radius:999px;min-height:42px;padding:0 16px;font-weight:700;white-space:nowrap}
 .bd{flex:1;overflow:auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
 .bd>*{flex:none}
 .ft{flex:none;background:#fff;border-top:1px solid var(--line);padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
@@ -54,7 +54,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .inp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;min-height:46px;font-size:16px;max-width:100%}
 .ln .inp.g{flex:1;min-width:150px;width:auto}
 .ck{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri);flex:none}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(--pri);flex:none}
 .fl{font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 5px}
 .fb{display:flex;gap:7px;flex-wrap:wrap}
 .fb button{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:42px;padding:0 12px;font-weight:700}
@@ -103,11 +103,39 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri);flex:none}
 #busy div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 22px;font-weight:700}
 #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:#25302D;color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;max-width:90vw;opacity:0;pointer-events:none;transition:.2s;z-index:70}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+/* 登録（No221） */
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:10px}
+.cc{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:54px;background:#fff;cursor:pointer}
+.cc.on{border-color:var(--pri);background:var(--pri-l)}
+.bx.er{border:2px solid #a24d38}
+.en{color:#a24d38;font-weight:700;margin-top:6px}
+.wn{background:#f8efd9;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;color:#7a5a16;margin-top:10px}
+.bd>.wn{margin-top:0}
+.gp{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.pt{overflow-x:auto;margin-top:8px}
+.pt table{width:100%;border-collapse:collapse;font-size:14px}
+.pt th,.pt td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pt th{font-size:12px;color:var(--sub)}
+.pt b{font-size:18px}
+.sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.sc label{font-size:12px;font-weight:700;color:var(--sub);min-width:0}
+.sc .inp{width:100%;margin-top:3px;color:var(--ink)}
+.rr{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 12px;margin-top:10px}
+.kv span{color:var(--sub);font-size:13px;line-height:1.8}
+.kv b{overflow-wrap:anywhere}
+.md.w>div{max-width:640px}
+.nl{border:1px solid var(--line);border-radius:12px;max-height:32vh;overflow:auto;padding:0 12px;margin:4px 0 6px}
+.nl .ck{display:flex}
+.nb{display:block;width:100%;margin-top:8px}
+.hl{line-height:2;padding-left:1.4em;margin:0}
 @media(max-width:560px){
   .stp span:not(.on){flex:0 0 34px}.stp span:not(.on) em{display:none}
   .tmr{font-size:52px}.sgm button{font-size:13px}
   .btn.big{min-width:120px}
   .ln .inp.g{min-width:90px}.ln select.inp{max-width:112px;padding-left:10px}.ln .btn{padding:0 12px}
+  .hd{gap:8px}.hd span{display:none}.hd button{padding:0 12px;font-size:14px}
+  .ft{gap:6px}.ft .btn{padding:0 10px;font-size:14px}.ft .btn.p{min-width:96px !important}
 }
 </style>
 </head>
@@ -115,6 +143,6 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri);flex:none}
 <div id="app"></div>
 <div id="busy" role="status"><div id="busyT"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="kintone.js?v=1"></script>
+<script src="kintone.js?v=2"></script>
 </body>
 </html>
