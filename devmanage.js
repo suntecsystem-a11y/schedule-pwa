@@ -76,6 +76,9 @@
       '.dm-ov{position:fixed;inset:0;background:rgba(20,24,35,.4);z-index:3000}',
       '.dm-to{border:1px solid var(--dml,#ddd);border-radius:8px;margin:0 0 6px;padding:6px 8px;max-height:150px;overflow:auto}.dm-to legend{font-size:.85em}.dm-to label{display:inline-block;margin:2px 12px 2px 0;white-space:nowrap}',
       '.dm-rel{border:1px solid var(--dml,#ddd);border-radius:10px;padding:8px;margin:0 0 8px}',
+      '.dm-draft{border:1px solid #d9a200;background:rgba(217,162,0,.12);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:.9em}.dm-draft textarea{width:100%}',
+      '.dm-gw{font-weight:700;font-size:.9em;margin:12px 0 2px}.dm-gme{font-weight:700}.dm-gnone{font-size:.82em;padding:4px 0}',
+      '.dm-find{border:1px solid var(--dml,#ddd);border-radius:10px;padding:8px;margin:0 0 8px}',
       '.dm-rq{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;padding:9px 0;border-bottom:1px solid var(--dml,#ddd);counter-increment:dmr}.dm-rows{counter-reset:dmr}.dm-rows .dm-rno::before{content:counter(dmr)}.dm-rno{opacity:.6}.dm-rt{font-weight:600;line-height:1.5}.dm-rn{margin:3px 0 0;padding-left:18px;line-height:1.6}.dm-rc{margin-top:4px;line-height:1.6}.dm-rc .dm-tag{margin-right:6px}.dm-rl{display:block;font-size:.85em;margin-bottom:5px}.dm-rl input,.dm-rl textarea{display:block;width:100%;box-sizing:border-box;font-size:1.1em}.dm-rdel{border:0;background:none;color:inherit;opacity:.6;font-size:.8em;cursor:pointer;padding:0}',
       '#dm-ba{position:fixed;top:0;left:0;bottom:0;right:min(460px,100%);z-index:3002;background:var(--dms);color:var(--dmt);padding:14px;display:flex;flex-direction:column;overflow:auto}.dm-bah{display:flex;justify-content:space-between;gap:8px;align-items:center}.dm-bag{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;min-height:320px}.dm-bas{display:flex;flex-direction:column;min-height:0}.dm-bas iframe{flex:1;width:100%;border:1px solid var(--dml,#ddd);border-radius:8px;background:#fff}@media(max-width:900px){#dm-ba{right:0}.dm-bag{grid-template-columns:1fr;grid-auto-rows:minmax(360px,auto)}}',
       '.dm-dr{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--dms);color:var(--dmt);z-index:3001;overflow-y:auto;padding:16px 18px;box-shadow:-4px 0 18px rgba(0,0,0,.2)}.dm-dr h2{font-size:1.1em;margin:0 0 6px;line-height:1.4}.dm-dr .x{float:right;border:0;background:none;font-size:22px;cursor:pointer;color:var(--dmt2)}.dm-dr h4{font-size:.8em;color:var(--dmt2);margin:16px 0 6px}',
@@ -547,9 +550,50 @@
     const box = el.closest('.dm-rels'); if (!confirm('この部分リリースを削除しますか？')) return;
     el.closest('.dm-rel').remove(); relWrite(box);
   }
+  // レビューの指摘（1件ずつ）と、本番テストでの改善の確認
+  const jsonOr = (v, d) => { try { return JSON.parse(v) || d; } catch (e) { return d; } };
+  const findParse = (v) => { const a = jsonOr(v || '[]', []); return Array.isArray(a) ? a.map((r) => ({ id: String(r.id || ''), text: String(r.text || ''), by: String(r.by || ''), fix: String(r.fix || '') })) : []; };
+  const findSnap = (r) => r.text + '｜' + r.fix;
+  const findHead = (r, n) => '<div class="dm-v"><b>' + (n + 1) + '.</b> ' + esc(r.text) + '</div>' + (r.by ? '<div class="dm-mute">指摘した人：' + esc(r.by) + '</div>' : '') + '<div class="dm-v">対応：' + (r.fix ? esc(r.fix) : '<span class="dm-mute">未記入</span>') + '</div>';
+  const findView = (v) => { const a = findParse(v); return a.length ? a.map((r, n) => '<div class="dm-rel">' + findHead(r, n) + '</div>').join('') : '<div class="dm-v"><span class="dm-mute">指摘はありません</span></div>'; };
+  function findRow(r) {
+    return '<div class="dm-find" data-id="' + esc(r.id) + '"><label class="dm-rl">指摘の内容<textarea rows="2" data-fd="text" oninput="DevManage.findSync(this)">' + esc(r.text) + '</textarea></label>'
+      + '<label class="dm-rl">指摘した人<input type="text" data-fd="by" value="' + esc(r.by) + '" oninput="DevManage.findSync(this)"></label>'
+      + '<label class="dm-rl">対応した内容<textarea rows="2" data-fd="fix" oninput="DevManage.findSync(this)">' + esc(r.fix) + '</textarea></label>'
+      + '<button type="button" class="dm-rdel" onclick="DevManage.findDel(this)">この指摘を削除</button></div>';
+  }
+  const findEdit = (raw) => '<div class="dm-finds"><textarea hidden data-k="inputs.r_find" data-o="' + esc(raw || '') + '">' + esc(raw || '') + '</textarea><div class="dm-findrows">' + findParse(raw).map(findRow).join('') + '</div>'
+    + '<button type="button" class="dm-btn" onclick="DevManage.findAdd(this)">＋ 指摘を足す</button></div>';
+  function findWrite(box) {
+    const rows = [...box.querySelectorAll('.dm-find')].map((e) => { const g = (k) => e.querySelector('[data-fd="' + k + '"]').value; return { id: e.dataset.id, text: g('text'), by: g('by'), fix: g('fix') }; })
+      .filter((r) => r.text.trim() || r.by.trim() || r.fix.trim());
+    box.querySelector('textarea[hidden]').value = rows.length ? JSON.stringify(rows) : '';
+  }
+  const findSync = (el) => findWrite(el.closest('.dm-finds'));
+  function findAdd(el) { el.closest('.dm-finds').querySelector('.dm-findrows').insertAdjacentHTML('beforeend', findRow({ id: Math.random().toString(36).slice(2, 10), text: '', by: '', fix: '' })); }
+  function findDel(el) {
+    const box = el.closest('.dm-finds'); if (!confirm('この指摘を削除しますか？')) return;
+    el.closest('.dm-find').remove(); findWrite(box);
+  }
+  function findCheck(list, raw, locked) {
+    const a = findParse(list), o = jsonOr(raw || '{}', {});
+    if (!a.length) return '<div class="dm-v"><span class="dm-mute">レビューの指摘はありません</span></div>';
+    const rows = a.map((r, n) => { const x = o[r.id], cur = x && x.s === findSnap(r) ? x.r : '';
+      const opts = [['', '未確認'], ['ok', '改善した'], ['ng', '改善していない']];
+      return '<div class="dm-rel">' + findHead(r, n) + (locked ? '<b>' + (opts.find((y) => y[0] === cur) || opts[0])[1] + '</b>'
+        : '<select data-id="' + esc(r.id) + '" data-s="' + esc(findSnap(r)) + '" aria-label="指摘' + (n + 1) + 'の確認" onchange="DevManage.markSync(this)">' + opts.map((y) => '<option value="' + y[0] + '"' + (y[0] === cur ? ' selected' : '') + '>' + y[1] + '</option>').join('') + '</select>') + '</div>'; }).join('');
+    return '<div class="dm-marks">' + (locked ? '' : '<textarea hidden data-k="inputs.p_find" data-o="' + esc(raw || '') + '">' + esc(raw || '') + '</textarea>') + rows + '</div>';
+  }
+  function markSync(el) {
+    const box = el.closest('.dm-marks'), t = box.querySelector('textarea[hidden]'), o = jsonOr(t.value || '{}', {});
+    if (el.value) o[el.dataset.id] = { r: el.value, s: el.dataset.s }; else delete o[el.dataset.id];
+    t.value = Object.keys(o).length ? JSON.stringify(o) : '';
+  }
   function inputCtl(c, x, locked) {
     const v = c.inputs[x.k];
     if (x.k === 'd_req') return field(x.t, locked ? reqView(v) : reqEdit(v));
+    if (x.k === 'r_find') return '<div class="dm-f"><span>' + x.t + '</span>' + (locked ? findView(v) : findEdit(v)) + '</div>';
+    if (x.k === 'p_find') return '<div class="dm-f"><span>' + x.t + '</span>' + findCheck(c.inputs.r_find, v, locked) + '</div>';
     if (x.k === 'p_req') return field(x.t, passEdit(c.inputs.d_req, v, locked));
     if (locked) return field(x.t, x.k === 'rels' ? relView(v) : ro(v));
     if (x.k === 'rels') return '<div class="dm-f"><span>' + x.t + '</span>' + relEdit(v) + '</div>';
@@ -611,8 +655,10 @@
   function refBlock(i) {
     const c = i.card, v = (k) => c.inputs[k];
     const box = (t, rows) => '<h4>' + t + '</h4><div class="dm-bx">' + rows.map(([l, x]) => field(l, ro(x))).join('') + '</div>';
+    // 構築に戻って直すときも、レビューの指摘が読めるようにする
+    const found = c.stage === 'build' && findParse(v('r_find')).length ? '<h4>レビューの指摘</h4><div class="dm-bx">' + findView(v('r_find')) + '</div>' : '';
     // 構築とレビューは、設計の項目をそのまま読む（2026-12-24 永野さん）
-    if (['build', 'review'].includes(c.stage)) return '<h4>設計の内容</h4><div class="dm-bx">' + ((defStage('design') || {}).inputs || []).filter((x) => x.k !== 'd_screens').map((x) => field(x.t, x.k === 'd_req' ? reqView(v(x.k)) : ro(v(x.k)))).join('') + '</div>';
+    if (['build', 'review'].includes(c.stage)) return found + '<h4>設計の内容</h4><div class="dm-bx">' + ((defStage('design') || {}).inputs || []).filter((x) => x.k !== 'd_screens').map((x) => field(x.t, x.k === 'd_req' ? reqView(v(x.k)) : ro(v(x.k)))).join('') + '</div>';
     if (['prod', 'partial', 'all'].includes(c.stage) && v('rels')) return '<h4>部分リリース（期日設定で決めた内容）</h4><div class="dm-bx">' + relView(v('rels')) + '</div>';
     if (c.stage === 'settle') return box('定着の条件（設計の内容）', [['完了条件と定着の指標', v('d_done')], ['確認日', v('d_checkDate')]]);
     return '';
@@ -682,7 +728,7 @@
     el.querySelector('.dm-dr').dataset.card = String(isApp() ? i.cid : i.title);
     closeItem(); st.open = isApp() ? i.cid : i.title; document.body.appendChild(el);
     opened.forEach((f) => { const x = el.querySelector('details[data-f="' + f + '"]'); if (x) x.open = true; });
-    baDraw(); gpDraw();
+    draftRestore(i); baDraw(); gpDraw();
     el.querySelector('.dm-dr').scrollTop = top;
     loadTasks(i);
   }
@@ -708,6 +754,49 @@
     if (on) { if (!e.disabled) { e.disabled = true; e.dataset.lock = '1'; } } else if (e.dataset.lock) { e.disabled = false; delete e.dataset.lock; }
   });
   const typed = () => [...document.querySelectorAll('#dm-drw [data-k]')].filter((e) => e.value !== e.dataset.o).map((e) => [e.dataset.k, e.value]);
+  function putVal(k, v) {
+    const x = document.querySelector('#dm-drw [data-k="' + k + '"]'); if (!x) return false;
+    x.value = v;
+    const q = x.closest('.dm-req'); if (q) q.querySelector('.dm-rows').innerHTML = reqParse(v).map(reqRow).join('');
+    const rb = x.closest('.dm-rels'); if (rb) rb.querySelector('.dm-relrows').innerHTML = relParse(v).map(relRow).join('');
+    const fb = x.closest('.dm-finds'); if (fb) fb.querySelector('.dm-findrows').innerHTML = findParse(v).map(findRow).join('');
+    const mb = x.closest('.dm-marks'); if (mb) { const o = jsonOr(v || '{}', {}); mb.querySelectorAll('select[data-id]').forEach((e) => { const m = o[e.dataset.id]; e.value = m && m.s === e.dataset.s ? m.r : ''; }); }
+    const pb = x.closest('.dm-pass'); if (pb) { const lines = String(v).split('\n'); pb.querySelectorAll('select').forEach((e) => { const hit = lines.find((l) => l.split('｜').slice(1).join('｜') === e.dataset.t); e.value = hit ? hit.split('｜')[0] : '未実施'; }); }
+    return true;
+  }
+  // ---- 書きかけの控え（2026-12-24 永野さん）：閉じても、このブラウザに残す。保存するまで他の人には見えない ----
+  const draftKey = (cid) => 'dm-draft:' + ((st.data && st.data.me) || '') + ':' + cid;
+  function draftRead(cid) {
+    try { const o = JSON.parse(localStorage.getItem(draftKey(cid)) || '{}'); Object.keys(o).forEach((k) => { if (!(Date.now() - o[k].at < 14 * 86400000)) delete o[k]; }); return o; } catch (e) { return {}; }
+  }
+  function draftWrite(cid, o) { try { if (Object.keys(o).length) localStorage.setItem(draftKey(cid), JSON.stringify(o)); else localStorage.removeItem(draftKey(cid)); } catch (e) { console.warn('書きかけを控えられません', e && e.message); } }
+  function draftSave() {
+    const i = openCard(); if (!i || st.busy) return;
+    const els = document.querySelectorAll('#dm-drw [data-k]'); if (!els.length) return;
+    const o = draftRead(i.cid);
+    els.forEach((e) => { const k = e.dataset.k; if (e.value === e.dataset.o) delete o[k]; else o[k] = { v: e.value, o: e.dataset.o, at: Date.now() }; });
+    draftWrite(i.cid, o);
+  }
+  const draftDrop = (cid, keys) => { const o = draftRead(cid); keys.forEach((k) => delete o[k]); draftWrite(cid, o); };
+  ['input', 'change', 'click'].forEach((t) => document.addEventListener(t, (e) => { if (e.target && e.target.closest && e.target.closest('#dm-drw')) setTimeout(draftSave, 0); }, true));
+  function draftRestore(i) {
+    if (!isApp()) return;
+    const o = draftRead(i.cid), moved = []; let n = 0;
+    Object.keys(o).forEach((k) => {
+      const x = document.querySelector('#dm-drw [data-k="' + k + '"]'); if (!x) return;
+      if (o[k].v === x.dataset.o) { delete o[k]; return; }
+      if (o[k].o !== x.dataset.o) { moved.push(o[k].v); return; } // ほかで内容が変わった欄は、上書きしない
+      if (putVal(k, o[k].v)) n++;
+    });
+    draftWrite(i.cid, o);
+    if (!n && !moved.length) return;
+    const box = document.createElement('div'); box.className = 'dm-draft';
+    box.innerHTML = (n ? '<div><b>書きかけを戻しました。まだ保存していません。</b></div>' : '')
+      + (moved.length ? '<div>ほかで内容が変わった欄があるため、次の書きかけは戻していません。</div><textarea readonly rows="3">' + esc(moved.join('\n\n')) + '</textarea>' : '')
+      + '<button type="button" class="dm-rdel" onclick="DevManage.draftClear()">書きかけを捨てる</button>';
+    const h = document.querySelector('#dm-drw .dm-dr h2'); if (h) h.after(box);
+  }
+  function draftClear() { const i = openCard(); if (!i || !confirm('書きかけを捨てて、保存されている内容に戻しますか？')) return; draftWrite(i.cid, {}); closeItem(); openItem(i.id); }
   async function run(op) {
     if (st.busy) return; let i = openCard(); if (!i) return;
     st.busy = true;
@@ -715,12 +804,12 @@
     try {
       const patch = patchFromForm();
       lock(true);
-      if (patch) { await cardApi(i, { op: 'save', patch }); keep = []; await reload(); i = openCard(); lock(true); }
+      if (patch) { await cardApi(i, { op: 'save', patch }); draftDrop(i.cid, keep.map((x) => x[0])); keep = []; await reload(); i = openCard(); lock(true); }
       if (op && i) { await cardApi(i, op); await reload(); }
     } catch (e) {
       // 読み直して描き直し、打った内容は入れ直す（保存はしない。見直して、もう一度押してもらう）
       try { await reload(); } catch (e2) { lock(false); }
-      keep.forEach(([k, v]) => { const x = document.querySelector('#dm-drw [data-k="' + k + '"]'); if (!x) return; x.value = v; const box = x.closest('.dm-req'); if (box) box.querySelector('.dm-rows').innerHTML = reqParse(v).map(reqRow).join(''); const rb = x.closest('.dm-rels'); if (rb) rb.querySelector('.dm-relrows').innerHTML = relParse(v).map(relRow).join(''); });
+      keep.forEach(([k, v]) => putVal(k, v));
       alert(((e && e.message) || '失敗しました') + (keep.length ? '\n入力した内容は画面に残しています。' : ''));
     } finally { st.busy = false; lock(false); }
   }
@@ -783,8 +872,9 @@
     if (!r) return head + '<span class="dm-mute">読み込んでいます…</span></div>';
     const due = dueOf(i), today = todayJst();
     const tasks = (r.tasks || []).filter((x) => x.st !== '完了').sort((a, b) => (a.end || '9999').localeCompare(b.end || '9999'));
-    const all = i.who ? items().filter((x) => x.id !== i.id && x.who === i.who && x.stage !== 'done' && x.stage !== 'botsu') : [];
-    const others = all.filter((x) => dueOf(x)).sort((a, b) => dueOf(a).localeCompare(dueOf(b)));
+    // ガントは全体の予定を出す（2026-12-24 永野さん）。全部の案件を担当ごとに並べ、期限がないものは件名をまとめて出す
+    const all = items().filter((x) => x.stage !== 'done' && x.stage !== 'botsu' && x.stage !== 'todo');
+    const others = all.filter((x) => dueOf(x));
     const dates = [today, due].concat(...tasks.map((x) => [x.start, x.end]), others.map(dueOf)).filter(Boolean).sort();
     const min = dayNo(dates[0]), max = Math.max(dayNo(dates[dates.length - 1]) + 3, min + 28), pct = (d) => ((dayNo(d) - min) / (max - min) * 100).toFixed(2);
     const iso = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
@@ -799,14 +889,15 @@
     else h += tasks.map((x) => { const late = x.end && x.end < today ? ' late' : '';
       const inner = x.end ? bar(x.start && x.start <= x.end ? x.start : x.end, x.end, late) + line : '<span class="dm-mute dm-gn">日付なし</span>' + line;
       return row('<span title="' + esc(x.title) + '">' + esc(x.title) + '</span><small class="dm-mute">' + (x.end ? (x.start ? md(x.start) + '〜' : '期限 ') + md(x.end) : '') + '</small>', inner); }).join('');
-    h += '<div class="dm-mute dm-gh">同じ担当のほかの案件（期限まで）</div>';
-    if (!i.who) h += '<div class="dm-mute">担当が決まっていません</div>';
-    else {
-      h += others.map((x) => { const d = dueOf(x);
-        return row('<span title="' + esc(x.title) + '">' + esc(x.title) + '</span><small class="dm-mute">' + (x.due ? '' : '活動の終了日 ') + md(d) + '</small>', bar(d < today ? d : today, d < today ? today : d, d < today ? 'late' : 'other') + line); }).join('');
-      if (all.length > others.length) h += '<div class="dm-mute">ほかに期限なし ' + (all.length - others.length) + '件</div>';
-      if (!all.length) h += '<div class="dm-mute">ほかの案件はありません</div>';
-    }
+    h += '<div class="dm-mute dm-gh">全部の案件の予定（担当ごと・期限が早い順）</div>';
+    const whos = [...new Set(all.map((x) => x.who || ''))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || whoName(a).localeCompare(whoName(b), 'ja'));
+    whos.forEach((w) => {
+      const mine = all.filter((x) => (x.who || '') === w), dated = mine.filter((x) => dueOf(x)).sort((a, b) => dueOf(a).localeCompare(dueOf(b))), none = mine.filter((x) => !dueOf(x));
+      h += '<div class="dm-gw">' + (w ? esc(whoName(w)) : '担当が決まっていない') + '（' + mine.length + '件）</div>';
+      h += dated.map((x) => { const d = dueOf(x), late = d < today, me = x.id === i.id;
+        return row('<span title="' + esc(x.title) + '"' + (me ? ' class="dm-gme"' : '') + '>' + esc(x.title) + '</span><small class="dm-mute">' + (late ? '期限切れ ' : x.due ? '' : '活動の終了日 ') + md(d) + '</small>', bar(late ? d : today, d, late ? 'late' : me ? '' : 'other') + line); }).join('');
+      if (none.length) h += '<div class="dm-mute dm-gnone">期限なし ' + none.length + '件：' + none.map((x) => (x.id === i.id ? '<b>' + esc(x.title) + '</b>' : esc(x.title))).join('、') + '</div>';
+    });
     if (due) h += '<div class="dm-mute">赤い線は、この案件の期限（' + md(due) + '）です。</div>';
     return h + '</div>';
   }
@@ -875,7 +966,7 @@
     closeItem(); document.body.appendChild(el);
   }
   function closeItem(byUser) {
-    if (byUser === true && patchFromForm() && !confirm('保存していない入力があります。閉じますか？')) return;
+    if (byUser === true && patchFromForm()) { draftSave(); if (!confirm('保存していない入力があります。閉じますか？\n（書きかけはこのブラウザに残り、開き直すと戻ります）')) return; }
     const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null; if (byUser === true) { st.detail = null; st.ba = null; st.gp = null; if (document.querySelector('#dm-pop .dm-side')) closePop(); }
   }
 
@@ -1062,7 +1153,7 @@
   function fitBeside() { const d = document.querySelector('#dm-drw .dm-dr'); document.querySelectorAll('#dm-pop .dm-side, #dm-gp, #dm-ba').forEach((p) => { p.style.right = d && window.innerWidth > 900 ? (window.innerWidth - d.getBoundingClientRect().left) + 'px' : ''; }); }
   window.addEventListener('resize', fitBeside);
   function closePop() { const e = document.getElementById('dm-pop'); if (e) e.remove(); cmp.start = null; }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.getElementById('dm-pop')) closePop(); else closeItem(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.getElementById('dm-pop')) closePop(); else closeItem(true); } });
   function modeBar() { const e = document.getElementById('dm-mode'); if (e) e.innerHTML = '<div class="dm-chips"><button class="dm-chip ' + (cmp.mode === 'screen' ? 'on' : '') + '" onclick="DevManage.mode(\'screen\')">画面を並べる</button><button class="dm-chip ' + (cmp.mode === 'table' ? 'on' : '') + '" onclick="DevManage.mode(\'table\')">比較表（スペック比較）</button></div>'; }
   function renderCmp() {
     const b = document.getElementById('dm-body'); if (!b) return;
@@ -1167,7 +1258,7 @@
   }
 
   window.DevManage = {
-    render, detail: toggleDetail, ba: baToggle, baTab, gp: gpToggle, reqSync, reqAdd, reqDel, passSync, relSync, relAdd, relDel,
+    render, detail: toggleDetail, ba: baToggle, baTab, gp: gpToggle, draftClear, findSync, findAdd, findDel, markSync, reqSync, reqAdd, reqDel, passSync, relSync, relAdd, relDel,
     view: (v) => { st.view = v; st.doc = -1; draw(); },
     who: (w) => { st.who = w; draw(); },
     system: (a) => { st.sys = a; draw(); }, botsuToggle: () => { st.showBotsu = !st.showBotsu; draw(); },
