@@ -11493,7 +11493,112 @@ async function openTeamIssueChecks(date) {
     </div>`);
 }
 
-async function openDailyReport() {
+// ===== Kaizen Step 目標版（2026-12-24。永野さんだけ） =====
+// kintone「個人目標」の目標を読んで表示し、毎日「できた／できなかった／場面なし」を kintone に保存する（Worker の kzgoal.js）。
+// 目標・評価の文章は、このコードに書かない（公開される場所のため）。
+// 課題・良かったことは、下のボタンから今までの画面（openDailyReport(true)）で送る。
+const KZG_ALLOWED_IDS = ['81'];
+const KZG_RESULTS = [['done', 'できた'], ['not', 'できなかった'], ['none', '場面なし']];
+let _kzg = null, _kzgSaving = false;
+function kzgAllowed() { return !!(currentUser && !currentUser.isPartner && KZG_ALLOWED_IDS.includes(String(currentUser.id))); }
+async function openKzGoal(tab = 'd') {
+  try { _kzg = await api('getKzGoals', {}, t('common.loading')); }
+  catch (e) {
+    // 目標が読めない時も、今までの入力はできるようにする
+    showToast(e.message);
+    return openDailyReport(true);
+  }
+  kzgRender(tab);
+}
+function kzgRender(tab) {
+  const goals = _kzg.goals || [], today = _kzg.today, month = today.slice(0, 7);
+  const box = 'border:1.5px solid var(--border);border-radius:10px;padding:10px;margin-top:8px';
+  const btn = 'padding:8px 18px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:0.9em;cursor:pointer';
+  const close = `<button type="button" onclick="closeDrModal()" style="${btn}">閉じる</button>`;
+  const none = `<div style="${box};font-size:0.85em">kintoneの個人目標に、あなたの定性評価目標がありません。</div>`;
+  const tabs = [['d', '毎日の確認'], ['g', '目標'], ['m', '月の振り返り']].map(([k, n]) =>
+    `<button type="button" onclick="kzgTab('${k}')" data-kzg-tab="${k}" style="flex:1;padding:8px 4px;border-radius:10px;border:1.5px solid var(--primary);font-weight:700;font-size:0.82em;cursor:pointer">${n}</button>`).join('');
+  const daily = goals.map(g => {
+    const rec = g.log.find(l => l.date === today) || {};
+    return `
+    <div style="${box}">
+      <div style="font-size:0.92em;font-weight:700">${esc(g.goal)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${KZG_RESULTS.map(([v, n]) =>
+        `<button type="button" onclick="kzgPick(this)" data-kzg="${esc(g.id)}" data-v="${v}" aria-pressed="${rec.r === v}" style="padding:6px 12px;border-radius:20px;border:1.5px solid var(--border);font-size:0.85em;cursor:pointer">${n}</button>`).join('')}</div>
+      <textarea data-kzg-note="${esc(g.id)}" rows="1" maxlength="500" placeholder="一言（任意）" style="display:block;width:100%;margin-top:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:10px;font-size:0.88em;box-sizing:border-box;resize:vertical;background:var(--bg);font-family:inherit">${esc(rec.note || '')}</textarea>
+    </div>`;
+  }).join('');
+  const detail = goals.map(g => `
+    <div style="${box};font-size:0.82em">
+      <div style="font-weight:700;font-size:1.08em">${esc(g.goal)}</div>
+      <div style="white-space:pre-wrap;word-break:break-word;margin-top:6px">${esc(g.body)}</div>
+      <div style="margin-top:6px;color:var(--text2)">測り方：${esc(g.measure)}<br>期限：${esc(g.due)}</div>
+    </div>`).join('');
+  const rows = goals.map(g => `<tr><td style="padding:5px 7px;border:1px solid var(--border)">${esc(g.goal)}</td>${KZG_RESULTS.map(([v]) =>
+    `<td data-kzg-cnt="${esc(g.id)}-${v}" style="padding:5px 7px;border:1px solid var(--border);text-align:center">${g.log.filter(l => l.date.startsWith(month) && l.r === v).length}</td>`).join('')}</tr>`).join('');
+  openDrModal(`
+    <h3 style="margin:0 0 10px;font-size:1em;font-weight:700">📝 Kaizen Step</h3>
+    <div style="display:flex;gap:6px;margin-bottom:10px">${tabs}</div>
+    <div data-kzg-page="d">
+      <div style="font-size:0.82em;font-weight:700;color:var(--text2)">今日の目標はできましたか？（${esc(today)}）</div>
+      ${goals.length ? daily : none}
+      <div id="kzg-msg" role="status" style="min-height:1.4em;margin-top:8px;font-size:0.82em;font-weight:700"></div>
+      <button type="button" onclick="openDailyReport(true)" style="width:100%;padding:9px;border-radius:10px;border:1.5px dashed var(--primary);background:transparent;color:var(--primary);font-weight:700;font-size:0.82em;cursor:pointer">ほかに感じた課題・良かったことを送る（今までの画面）</button>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">${close}
+        ${goals.length ? `<button type="button" id="kzg-save" onclick="kzgSave()" style="padding:8px 18px;border-radius:10px;border:none;background:var(--primary);color:white;font-weight:700;font-size:0.9em;cursor:pointer">保存</button>` : ''}
+      </div>
+    </div>
+    <div data-kzg-page="g">${goals.length ? detail : none}<div style="text-align:right;margin-top:10px">${close}</div></div>
+    <div data-kzg-page="m">
+      <div style="font-size:0.82em;font-weight:700;color:var(--text2)">自分の記録（${esc(month)}）</div>
+      <table style="width:100%;border-collapse:collapse;font-size:0.8em;margin-top:6px"><tr>${['目標', ...KZG_RESULTS.map(r => r[1])].map(h => `<th style="padding:5px 4px;border:1px solid var(--border)">${h}</th>`).join('')}</tr>${rows}</table>
+      <div style="font-size:0.82em;font-weight:700;color:var(--text2);margin-top:12px">周りの見方（本人に残る要旨）</div>
+      <div style="${box};font-size:0.85em">今月分はまだありません。直近の評価は「目標」で確認できます。</div>
+      <div style="text-align:right;margin-top:10px">${close}</div>
+    </div>`, { lock: true });
+  kzgTab(tab);
+  document.querySelectorAll('[data-kzg]').forEach(kzgPaint);
+}
+function kzgPaint(b) {
+  const on = b.getAttribute('aria-pressed') === 'true';
+  b.style.background = on ? 'var(--primary)' : 'var(--surface)';
+  b.style.color = on ? 'white' : 'var(--text)';
+  b.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+}
+function kzgTab(k) {
+  document.querySelectorAll('[data-kzg-page]').forEach(p => { p.style.display = p.dataset.kzgPage === k ? '' : 'none'; });
+  document.querySelectorAll('[data-kzg-tab]').forEach(b => { const on = b.dataset.kzgTab === k; b.style.background = on ? 'var(--primary)' : 'var(--surface)'; b.style.color = on ? 'white' : 'var(--primary)'; });
+}
+function kzgPick(btn) {
+  const was = btn.getAttribute('aria-pressed') === 'true';
+  document.querySelectorAll(`[data-kzg="${btn.dataset.kzg}"]`).forEach(b => { b.setAttribute('aria-pressed', String(b === btn && !was)); kzgPaint(b); });
+  document.getElementById('kzg-msg').textContent = '';
+}
+async function kzgSave() {
+  if (_kzgSaving) return;
+  const msg = document.getElementById('kzg-msg');
+  const say = (text, ok) => { msg.textContent = text; msg.style.color = ok ? '#2e7d32' : '#c62828'; };
+  const items = [];
+  let changed = false;
+  for (const g of _kzg.goals) {
+    const r = document.querySelector(`[data-kzg="${g.id}"][aria-pressed="true"]`)?.dataset.v || '';
+    const note = document.querySelector(`[data-kzg-note="${g.id}"]`).value.trim();
+    if (!r && note) return say('一言を書いた目標は、結果も選んでください');
+    const before = g.log.some(l => l.date === _kzg.today);
+    if (r || before) { items.push({ id: g.id, r, note }); changed = true; }
+  }
+  if (!changed) return say('どれかを選んでから保存してください');
+  _kzgSaving = true;
+  try {
+    _kzg = await api('saveKzGoals', { items }, '保存中...');
+    kzgRender('d');
+    const m2 = document.getElementById('kzg-msg'); m2.textContent = 'kintoneに保存しました'; m2.style.color = '#2e7d32';
+  } catch (e) { say(e.message); }
+  finally { _kzgSaving = false; }
+}
+
+async function openDailyReport(legacy) {
+  if (!legacy && kzgAllowed()) return openKzGoal();
   try {
     _drInit = await api('getDailyReportInit', {}, t('common.loading'));
   } catch(e) { showToast(e.message); return; }
