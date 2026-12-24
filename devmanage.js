@@ -478,7 +478,6 @@
   function refBlock(i) {
     const c = i.card, v = (k) => c.inputs[k];
     const box = (t, rows) => '<h4>' + t + '</h4><div class="dm-bx">' + rows.map(([l, x]) => field(l, ro(x))).join('') + '</div>';
-    if (c.stage === 'design') return box('目的（状況調査の内容）', [['④ 理想', c.five.ideal], ['⑤ 必要なこと', c.five.need]]);
     if (['build', 'review', 'prod'].includes(c.stage)) return box('必要要件（設計の内容）', [['必要要件', v('d_req')]]);
     if (c.stage === 'settle') return box('定着の条件（設計の内容）', [['完了条件と定着の指標', v('d_done')], ['確認日', v('d_checkDate')]]);
     return '';
@@ -518,8 +517,9 @@
     if (i.pend) h += waitHtml(i);
     else h += rejectHtml(i);
     const stg = isApp() ? i.card.stage : '';
+    // ①〜⑤は判断の土台なので、どの段階でも出す（2026-12-24 永野さん）
     if (detail) h += detailBlock(i) + changedBlock(changed);
-    else if (!isApp() || stg === 'inbox' || stg === 'botsu') h += fiveBlock(i);
+    else h += fiveBlock(i);
     if (isApp()) {
       if (!detail) h += refBlock(i) + stageBlock(i);
       if (detail || stg === 'study') h += '<div id="dm-gantt">' + ganttBox(i) + '</div>';
