@@ -94,6 +94,7 @@
       '.dm-pop{position:fixed;inset:2vh 2vw;background:var(--bg,#f6f7f9);color:var(--dmt);border-radius:14px;z-index:3001;display:flex;flex-direction:column;padding:12px 14px;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.3)}.dm-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}',
       '.dm-cmp{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;align-items:start}.dm-mn{display:flex;flex-direction:column;gap:5px}.dm-mi{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:8px 10px;font-size:.85em;cursor:pointer;text-align:left;color:var(--dmt)}.dm-mi.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-mi i{font-style:normal;margin-left:6px;font-size:.7em;background:#fff3d6;color:#8a5200;border-radius:6px;padding:0 5px}',
       '.dm-pop.dm-side{inset:0 min(460px,100%) 0 0;border-radius:0;z-index:3002}.dm-side .dm-cmp{grid-template-columns:1fr 1fr}.dm-side .dm-mn{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}.dm-side .dm-cp iframe{height:calc(96vh - 250px)}@media(max-width:900px){.dm-pop.dm-side{inset:0}}',
+      '#dm-gp{position:fixed;top:0;left:0;bottom:0;right:min(460px,100%);z-index:3002;background:var(--bg,#f6f7f9);color:var(--dmt);overflow:auto;padding:14px 18px;box-shadow:0 8px 40px rgba(0,0,0,.2)}@media(max-width:900px){#dm-gp{right:0}}#dm-gp .dm-gr{grid-template-columns:minmax(0,38%) minmax(0,1fr);padding:8px 0}#dm-gp .dm-gl{font-size:.95em;align-items:center}#dm-gp .dm-gl>span{white-space:normal}#dm-gp .dm-gt,#dm-gp .dm-gs{height:24px}#dm-gp .dm-gb{top:6px;height:12px}#dm-gp .dm-gd{height:24px}',
       '.dm-cp{position:relative}.dm-cl{font-weight:700;font-size:.85em;border-left:4px solid var(--c);padding-left:8px;margin-bottom:4px}.dm-cp iframe{width:100%;height:calc(96vh - 215px);min-height:380px;border:1px solid var(--dmb);border-radius:10px;background:#fff}',
       '.dm-ovn{display:none;position:absolute;left:0;right:0;bottom:0;top:26px;background:#f1efe9;border:1px dashed #b9b4a6;border-radius:10px;align-items:center;justify-content:center;text-align:center;color:#6b7280;line-height:1.8}.dm-ovn.on{display:flex}',
       '.dm-spec{width:100%;border-collapse:separate;border-spacing:0;font-size:.85em;background:var(--dms);border:1px solid var(--dmb);border-radius:10px;overflow:hidden}.dm-spec th,.dm-spec td{padding:7px 10px;border-bottom:1px solid var(--dmb);vertical-align:top;text-align:left}.dm-spec thead th{background:rgba(127,127,127,.12);text-align:center}.dm-spec thead th.l{text-align:left}.dm-spec td.c{text-align:center}.dm-spec .gb{border-left:2px solid var(--dmb)}.dm-spec .y{color:#1f8a5b;font-weight:700}.dm-spec .n{color:#a0a6b0}.dm-spec .df{background:#fff3d6;color:#222}.dm-spec .nt{display:block;font-size:.78em;color:var(--dmt2);font-weight:400}.dm-spec tr.dim{opacity:.35}.dm-spec details summary{cursor:pointer}.dm-spec details>div{margin-top:4px;color:var(--dmt2);font-size:.9em}.dm-sph{font-weight:700;margin:16px 0 6px}.dm-spn{font-size:.82em;color:var(--dmt2);margin-bottom:6px}',
@@ -486,11 +487,20 @@
     el.innerHTML = '<div class="dm-bah"><b>' + esc(i.title) + '　ビフォー／アフター</b><button class="dm-btn" onclick="DevManage.ba()">閉じる</button></div>'
       + (list.length > 1 ? '<div class="dm-act">' + list.map((s, k) => '<button class="dm-btn' + (k === n ? ' p' : '') + '" onclick="DevManage.baTab(' + k + ')">' + esc(s.name || ('画面' + (k + 1))) + '</button>').join('') + '</div>' : '')
       + (x ? '<div class="dm-bag">' + side('ビフォー（今の画面）', x.before) + side('アフター（案）', x.after) + '</div>' : '<div class="dm-bx dm-mute">まだ画面の案がありません。話しながら作って、ここに入れます。</div>');
-    root.appendChild(el);
+    root.appendChild(el); fitBeside();
   }
-  function baToggle() { const i = openCard(); if (!i) return; closePop(); st.ba = st.ba === i.cid ? null : i.cid; st.baN = 0; baDraw(); }
-  function baCompare() { const i = openCard(); if (!i) return; st.ba = null; baDraw(); openCompare(i.id, true); }
+  function baToggle() { const i = openCard(); if (!i) return; closePop(); st.gp = null; gpDraw(); st.ba = st.ba === i.cid ? null : i.cid; st.baN = 0; baDraw(); }
+  function baCompare() { const i = openCard(); if (!i) return; st.ba = null; st.gp = null; baDraw(); gpDraw(); openCompare(i.id, true); }
   function baTab(n) { st.baN = n; baDraw(); }
+  // ガント（左に開く。右のカードはそのまま操作できる）
+  function gpDraw() {
+    const old = document.getElementById('dm-gp'); if (old) old.remove();
+    const i = openCard(), root = document.getElementById('dm-drw'); if (!i || !root || st.gp !== i.cid) return;
+    const el = document.createElement('div'); el.id = 'dm-gp'; el.className = 'dm';
+    el.innerHTML = '<div class="dm-bah"><b>' + esc(i.title) + '　ガント</b><button class="dm-btn" onclick="DevManage.gp()">閉じる</button></div><div id="dm-gantt">' + ganttBox(i) + '</div>';
+    root.appendChild(el); fitBeside();
+  }
+  function gpToggle() { const i = openCard(); if (!i) return; closePop(); st.ba = null; baDraw(); st.gp = st.gp === i.cid ? null : i.cid; gpDraw(); loadTasks(i); }
 
   function fiveBlock(i) {
     if (!isApp()) {
@@ -648,7 +658,8 @@
     if (isApp()) {
       h += baButton(i.card);
       if (!detail) h += refBlock(i) + stageBlock(i);
-      if (detail || stg === 'study') h += '<div id="dm-gantt">' + ganttBox(i) + '</div>';
+      // ガントはカードの中だと狭いので、左の広い場所に開く（2026-12-24 永野さん）
+      if (detail || stg === 'study') h += '<div class="dm-act"><button class="dm-btn" onclick="DevManage.gp()">ガントを見る</button></div>';
       if (!detail) h += checkBlock(i);
       const c = i.card;
       const acts = [];
@@ -671,7 +682,7 @@
     el.querySelector('.dm-dr').dataset.card = String(isApp() ? i.cid : i.title);
     closeItem(); st.open = isApp() ? i.cid : i.title; document.body.appendChild(el);
     opened.forEach((f) => { const x = el.querySelector('details[data-f="' + f + '"]'); if (x) x.open = true; });
-    baDraw();
+    baDraw(); gpDraw();
     el.querySelector('.dm-dr').scrollTop = top;
     loadTasks(i);
   }
@@ -865,7 +876,7 @@
   }
   function closeItem(byUser) {
     if (byUser === true && patchFromForm() && !confirm('保存していない入力があります。閉じますか？')) return;
-    const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null; if (byUser === true) { st.detail = null; st.ba = null; if (document.querySelector('#dm-pop .dm-side')) closePop(); }
+    const e = document.getElementById('dm-drw'); if (e) e.remove(); st.open = null; if (byUser === true) { st.detail = null; st.ba = null; st.gp = null; if (document.querySelector('#dm-pop .dm-side')) closePop(); }
   }
 
   // ===== 設計書 =====
@@ -1048,7 +1059,7 @@
     el.innerHTML = (beside ? '<div class="dm dm-pop dm-side">' : '<div class="dm-ov" onclick="DevManage.closePop()"></div><div class="dm dm-pop">') + '<div class="dm-ph"><b>◧ ビフォー／アフター' + (cmp.from ? '：' + esc(cmp.from) : '') + '</b><button class="dm-chip" onclick="DevManage.closePop()">閉じる ×</button></div><div id="dm-mode"></div><div id="dm-body"></div></div>';
     document.body.appendChild(el); fitBeside(); modeBar(); renderCmp();
   }
-  function fitBeside() { const p = document.querySelector('#dm-pop .dm-side'), d = document.querySelector('#dm-drw .dm-dr'); if (p && d && window.innerWidth > 900) p.style.right = (window.innerWidth - d.getBoundingClientRect().left) + 'px'; else if (p) p.style.right = ''; }
+  function fitBeside() { const d = document.querySelector('#dm-drw .dm-dr'); document.querySelectorAll('#dm-pop .dm-side, #dm-gp, #dm-ba').forEach((p) => { p.style.right = d && window.innerWidth > 900 ? (window.innerWidth - d.getBoundingClientRect().left) + 'px' : ''; }); }
   window.addEventListener('resize', fitBeside);
   function closePop() { const e = document.getElementById('dm-pop'); if (e) e.remove(); cmp.start = null; }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.getElementById('dm-pop')) closePop(); else closeItem(); } });
@@ -1156,7 +1167,7 @@
   }
 
   window.DevManage = {
-    render, detail: toggleDetail, ba: baToggle, baTab, reqSync, reqAdd, reqDel, passSync, relSync, relAdd, relDel,
+    render, detail: toggleDetail, ba: baToggle, baTab, gp: gpToggle, reqSync, reqAdd, reqDel, passSync, relSync, relAdd, relDel,
     view: (v) => { st.view = v; st.doc = -1; draw(); },
     who: (w) => { st.who = w; draw(); },
     system: (a) => { st.sys = a; draw(); }, botsuToggle: () => { st.showBotsu = !st.showBotsu; draw(); },
