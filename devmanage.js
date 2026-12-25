@@ -522,30 +522,44 @@
 
   // 部分リリース（段階ごとに行を足せる）。保存の形は [{date, dept:[], role:[], etc}] の JSON
   function relParse(v) {
-    try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.map((r) => ({ date: String(r.date || ''), dept: r.dept || [], role: r.role || [], etc: String(r.etc || '') })) : []; } catch (e) { return []; }
+    try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.map((r) => ({ date: String(r.date || ''), dept: r.dept || [], role: r.role || [], etc: String(r.etc || ''), ok: r.ok || [] })) : []; } catch (e) { return []; }
   }
   const relWho = (r) => r.dept.concat(r.role, r.etc ? [r.etc] : []).join('、');
   const relTag = (v) => { const a = relParse(v); if (!a.length) return ''; const r = a[0];
     return '<span class="dm-tag" style="background:#e8eefc;color:#1d3f8f">部分リリース ' + (r.date ? md(r.date) : '期日未定') + (relWho(r) ? '（' + esc(relWho(r)) + '）' : '') + (a.length > 1 ? ' ほか' + (a.length - 1) + '件' : '') + '</span>'; };
-  const relView = (v) => { const a = relParse(v); return a.length ? a.map((r, n) => '<div class="dm-v">' + (n + 1) + '回目　' + (r.date ? md(r.date) : '期日未定') + '　' + esc(relWho(r) || '対象未定') + '</div>').join('') : '<div class="dm-v"><span class="dm-mute">なし（最初から全体リリース）</span></div>'; };
-  function relRow(r) {
+  const relMarks = (r) => (r.dept.length ? '<div class="dm-mute">承認：' + r.dept.map((d) => (r.ok.includes(d) ? '✓ ' : '□ ') + esc(d)).join('　') + '</div>' : '');
+  const relView = (v, full) => { const a = relParse(v); return a.length ? a.map((r, n) => '<div class="dm-v">' + (full ? '' : (n + 1) + '回目　') + (r.date ? md(r.date) : '期日未定') + '　' + esc(relWho(r) || '対象未定') + relMarks(r) + '</div>').join('') : '<div class="dm-v"><span class="dm-mute">' + (full ? '未記入' : 'なし（最初から全体リリース）') + '</span></div>'; };
+  // 部門ごとの「承認を得た」
+  const okBox = (depts, ok) => depts.map((d) => '<label><input type="checkbox" data-to="ok" value="' + esc(d) + '"' + (ok.includes(d) ? ' checked' : '') + ' onchange="DevManage.relSync(this)"> ' + esc(d) + 'の承認を得た</label>').join('');
+  function relRow(r, full) {
     const org = (st.data && st.data.org) || { depts: [], roles: [] };
     const group = (kind, label, all, on) => { const list = all.concat(on.filter((x) => !all.includes(x)));
       return '<fieldset class="dm-to"><legend>' + label + '（複数選べます）</legend>' + (list.length ? list.map((x) => '<label><input type="checkbox" data-to="' + kind + '" value="' + esc(x) + '"' + (on.includes(x) ? ' checked' : '') + ' onchange="DevManage.relSync(this)"> ' + esc(x) + '</label>').join('') : '<span class="dm-mute">一覧を読めませんでした</span>') + '</fieldset>'; };
-    return '<div class="dm-rel"><label class="dm-rl">期日<input type="date" data-to="date" value="' + esc(r.date) + '" onchange="DevManage.relSync(this)"></label>' + group('dept', '部門', org.depts, r.dept) + group('role', '役職', org.roles, r.role)
-      + '<label class="dm-rl">そのほか（人の名前など）<input type="text" data-to="etc" value="' + esc(r.etc) + '" oninput="DevManage.relSync(this)"></label>'
-      + '<button type="button" class="dm-rdel" onclick="DevManage.relDel(this)">この部分リリースを削除</button></div>';
+    return '<div class="dm-rel"><label class="dm-rl">期日<input type="date" data-to="date" value="' + esc(r.date) + '" onchange="DevManage.relSync(this)"></label>' + group('dept', full ? '対象部門' : '部門', org.depts, r.dept)
+      + (full ? '' : group('role', '役職', org.roles, r.role) + '<label class="dm-rl">そのほか（人の名前など）<input type="text" data-to="etc" value="' + esc(r.etc) + '" oninput="DevManage.relSync(this)"></label>')
+      + '<div class="dm-to dm-okbox">' + okBox(r.dept, r.ok) + '</div>'
+      + (full ? '' : '<button type="button" class="dm-rdel" onclick="DevManage.relDel(this)">この部分リリースを削除</button>') + '</div>';
   }
-  const relEdit = (raw) => '<div class="dm-rels"><textarea hidden data-k="inputs.rels" data-o="' + esc(raw || '') + '">' + esc(raw || '') + '</textarea><div class="dm-relrows">' + relParse(raw).map(relRow).join('') + '</div>'
-    + '<button type="button" class="dm-btn" onclick="DevManage.relAdd(this)">＋ 部分リリースを足す</button></div>';
+  const relBlank = () => ({ date: '', dept: [], role: [], etc: '', ok: [] });
+  const relRowsHtml = (raw, full) => (full ? [relParse(raw)[0] || relBlank()] : relParse(raw)).map((r) => relRow(r, full)).join('');
+  const relEdit = (raw, k) => { const full = k === 'all_rel';
+    return '<div class="dm-rels"' + (full ? ' data-full="1"' : '') + '><textarea hidden data-k="inputs.' + k + '" data-o="' + esc(raw || '') + '">' + esc(raw || '') + '</textarea><div class="dm-relrows">' + relRowsHtml(raw, full) + '</div>'
+      + (full ? '' : '<button type="button" class="dm-btn" onclick="DevManage.relAdd(this)">＋ 部分リリースを足す</button>') + '</div>'; };
   function relWrite(box) {
     const rows = [...box.querySelectorAll('.dm-rel')].map((e) => { const on = (k) => [...e.querySelectorAll('input[data-to="' + k + '"]:checked')].map((x) => x.value);
-      return { date: e.querySelector('input[data-to="date"]').value, dept: on('dept'), role: on('role'), etc: e.querySelector('input[data-to="etc"]').value.trim() }; })
+      const etc = e.querySelector('input[data-to="etc"]'), dept = on('dept');
+      return { date: e.querySelector('input[data-to="date"]').value, dept, role: on('role'), etc: etc ? etc.value.trim() : '', ok: on('ok').filter((x) => dept.includes(x)) }; })
       .filter((r) => r.date || r.dept.length || r.role.length || r.etc);
     box.querySelector('textarea[hidden]').value = rows.length ? JSON.stringify(rows) : '';
   }
-  const relSync = (el) => relWrite(el.closest('.dm-rels'));
-  function relAdd(el) { el.closest('.dm-rels').querySelector('.dm-relrows').insertAdjacentHTML('beforeend', relRow({ date: '', dept: [], role: [], etc: '' })); }
+  function relSync(el) {
+    if (el.dataset.to === 'dept') { // 部門を選び直したら、承認の欄も合わせる（付けたチェックは残す）
+      const row = el.closest('.dm-rel'), on = (k) => [...row.querySelectorAll('input[data-to="' + k + '"]:checked')].map((x) => x.value);
+      row.querySelector('.dm-okbox').innerHTML = okBox(on('dept'), on('ok'));
+    }
+    relWrite(el.closest('.dm-rels'));
+  }
+  function relAdd(el) { el.closest('.dm-rels').querySelector('.dm-relrows').insertAdjacentHTML('beforeend', relRow(relBlank())); }
   function relDel(el) {
     const box = el.closest('.dm-rels'); if (!confirm('この部分リリースを削除しますか？')) return;
     el.closest('.dm-rel').remove(); relWrite(box);
@@ -595,8 +609,9 @@
     if (x.k === 'r_find') return '<div class="dm-f"><span>' + x.t + '</span>' + (locked ? findView(v) : findEdit(v)) + '</div>';
     if (x.k === 'p_find') return '<div class="dm-f"><span>' + x.t + '</span>' + findCheck(c.inputs.r_find, v, locked) + '</div>';
     if (x.k === 'p_req') return field(x.t, passEdit(c.inputs.d_req, v, locked));
-    if (locked) return field(x.t, x.k === 'rels' ? relView(v) : ro(v));
-    if (x.k === 'rels') return '<div class="dm-f"><span>' + x.t + '</span>' + relEdit(v) + '</div>';
+    const isRel = x.k === 'rels' || x.k === 'all_rel';
+    if (locked) return field(x.t, isRel ? relView(v, x.k === 'all_rel') : ro(v));
+    if (isRel) return '<div class="dm-f"><span>' + x.t + '</span>' + relEdit(v, x.k) + '</div>';
     return field(x.t, x.k === 'd_checkDate' ? dateIn('inputs.' + x.k, v, x.t) : ta('inputs.' + x.k, v, x.t));
   }
   function stageBlock(i) {
@@ -639,8 +654,9 @@
   function pastBlock(i) {
     const c = i.card, d = DEF(); if (!d) return '';
     const idx = c.stage === 'done' ? FLOW.length : c.stage === 'botsu' ? 1 : FLOW.indexOf(c.stage);
+    const seen = new Set();
     return d.stages.filter((s, n) => n < idx).map((s) => {
-      const rows = (s.k === 'inbox' ? field('出どころ', ro(c.source)) + field('判定', ro(c.judge)) : '') + s.inputs.map((x) => field(x.t, ro(c.inputs[x.k]))).join('');
+      const rows = (s.k === 'inbox' ? field('出どころ', ro(c.source)) + field('判定', ro(c.judge)) : '') + s.inputs.filter((x) => !seen.has(x.k) && seen.add(x.k)).map((x) => field(x.t, x.k === 'rels' || x.k === 'all_rel' ? relView(c.inputs[x.k], x.k === 'all_rel') : ro(c.inputs[x.k]))).join('');
       return rows ? fold(esc(s.t) + 'の内容', rows, s.k) : '';
     }).join('');
   }
@@ -660,13 +676,17 @@
     // 構築とレビューは、設計の項目をそのまま読む（2026-12-24 永野さん）
     if (['build', 'review'].includes(c.stage)) return found + '<h4>設計の内容</h4><div class="dm-bx">' + ((defStage('design') || {}).inputs || []).filter((x) => x.k !== 'd_screens').map((x) => field(x.t, x.k === 'd_req' ? reqView(v(x.k)) : ro(v(x.k)))).join('') + '</div>';
     // 部分リリースと全体リリースでも、定着確認の条件を見ながら進める（2026-12-24 永野さん）
-    const rel = ['prod', 'partial', 'all'].includes(c.stage) && v('rels') ? '<h4>部分リリース（期日設定で決めた内容）</h4><div class="dm-bx">' + relView(v('rels')) + '</div>' : '';
+    // 期日設定では、状況調査の簡易設計を読んで決める（2026-12-25 永野さん）
+    if (c.stage === 'study') return box('簡易設計（状況調査の内容）', [['作る機能と流れの案', v('k_flow')], ['影響範囲', v('k_area')], ['関係部署・導入先の予定', v('k_dept')]]);
+    const rel = ['prod', 'partial', 'all'].includes(c.stage) && (v('rels') || v('all_rel'))
+      ? '<h4>リリースの予定（期日設定で決めた内容）</h4><div class="dm-bx">' + field('部分リリース', relView(v('rels'))) + field('全体リリース', relView(v('all_rel'), true)) + '</div>' : '';
     if (['partial', 'all', 'settle'].includes(c.stage)) return rel + box('定着の条件（設計の内容）', [['完了条件と定着の指標', v('d_done')], ['確認日', v('d_checkDate')]]);
     if (rel) return rel;
     return '';
   }
   // 「詳細」：全項目を出して直せる（承認待ち・完了・没は読むだけ）
   function detailBlock(i) {
+    const seen = new Set();
     const c = i.card, d = DEF(), locked = !!c.pending || c.stage === 'done' || c.stage === 'botsu';
     const txt = (k, v, t) => field(t, locked ? ro(v) : ta(k, v, t));
     const names = [['', '選ぶ']].concat(Object.entries((st.data && st.data.names) || {}).concat(c.who && !((st.data && st.data.names) || {})[c.who] ? [[c.who, '社員番号' + c.who]] : []));
@@ -674,7 +694,7 @@
       + txt('source', c.source, '出どころ') + FIVE.map(([k, t]) => txt('five.' + k, c.five[k], t)).join('') + '</div>';
     h += '<h4>担当と期限</h4><div class="dm-bx">' + field('担当', locked ? ro(c.who ? whoName(c.who) : '') : sel('who', c.who, names, '担当')) + field('期限', locked ? ro(c.due) : dateIn('due', c.due, '期限')) + '</div>';
     h += d.stages.filter((s) => s.inputs.length).map((s) => '<h4>' + esc(s.t) + '</h4><div class="dm-bx">'
-      + s.inputs.map((x) => (x.k !== 'd_screens' ? inputCtl(c, x, locked) : locked ? '' : fold('画面の案のデータ（Claudeが入れる欄）', ta('inputs.d_screens', c.inputs.d_screens, x.t), 'scr'))).join('') + '</div>').join('');
+      + s.inputs.filter((x) => !seen.has(x.k) && seen.add(x.k)).map((x) => (x.k !== 'd_screens' ? inputCtl(c, x, locked) : locked ? '' : fold('画面の案のデータ（Claudeが入れる欄）', ta('inputs.d_screens', c.inputs.d_screens, x.t), 'scr'))).join('') + '</div>').join('');
     return h + (locked ? '' : '<div class="dm-act"><button class="dm-btn p" onclick="DevManage.save()">保存</button></div>');
   }
   function changedBlock(list) {
@@ -760,7 +780,7 @@
     const x = document.querySelector('#dm-drw [data-k="' + k + '"]'); if (!x) return false;
     x.value = v;
     const q = x.closest('.dm-req'); if (q) q.querySelector('.dm-rows').innerHTML = reqParse(v).map(reqRow).join('');
-    const rb = x.closest('.dm-rels'); if (rb) rb.querySelector('.dm-relrows').innerHTML = relParse(v).map(relRow).join('');
+    const rb = x.closest('.dm-rels'); if (rb) rb.querySelector('.dm-relrows').innerHTML = relRowsHtml(v, !!rb.dataset.full);
     const fb = x.closest('.dm-finds'); if (fb) fb.querySelector('.dm-findrows').innerHTML = findParse(v).map(findRow).join('');
     const mb = x.closest('.dm-marks'); if (mb) { const o = jsonOr(v || '{}', {}); mb.querySelectorAll('select[data-id]').forEach((e) => { const m = o[e.dataset.id]; e.value = m && m.s === e.dataset.s ? m.r : ''; }); }
     const pb = x.closest('.dm-pass'); if (pb) { const lines = String(v).split('\n'); pb.querySelectorAll('select').forEach((e) => { const hit = lines.find((l) => l.split('｜').slice(1).join('｜') === e.dataset.t); e.value = hit ? hit.split('｜')[0] : '未実施'; }); }
