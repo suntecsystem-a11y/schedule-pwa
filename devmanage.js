@@ -8,16 +8,14 @@
   'use strict';
   const WHO = { '81': '永野', '90': '畑村', '91': '出海', '100': '日野', '1002': '江波' };
   const whoName = (w) => WHO[w] || (w ? String(w) : '担当なし');
-  // 流れ（2026-11-26 永野さん・江波さんの整理。2026-12-15 永野さんが列の名前を動詞に直し、レビューを1列にまとめた）：受付 → 優先順位を決める → 機能とUIを設計する → 構築する → レビューを行う（機能・UI） → 本番テストを行う → 部分リリース → 全体リリース → 定着。
+  // 流れ（2026-11-26 永野さん・江波さんの整理。2026-12-15 永野さんが列の名前を動詞に直し、レビューを1列にまとめた）：受付 → 優先順位を決める → 機能とUIを設計する → 構築する → レビューを行う（機能・UI） → 最終確認を行う → 部分リリース → 全体リリース → 定着。
   // 段階は開発状況の各項目の stage で決める（無いときだけ、古い「状態」から仮に決める）。確認者・承認者は決まるまで画面に出さない。
   // 保留は印（hold）で表し、列にしない。mark は「作成中」「本番に出す前」などの一言の印。
   const STAGES = [
     { k: 'inbox', t: '状況調査', c: '#6b7280', bg: '#eceff3' },
     { k: 'study', t: '期日設定', c: '#a16207', bg: '#fef3c7' },
-    { k: 'design', t: '設計', c: '#2f6fed', bg: '#e8f0ff' },
-    { k: 'build', t: '構築', c: '#0e7490', bg: '#cffafe' },
-    { k: 'review', t: 'レビュー', c: '#7c4dcc', bg: '#efe8fb' },
-    { k: 'prod', t: '本番テスト', c: '#c2410c', bg: '#ffedd5' },
+    { k: 'design', t: '設計・構築・レビュー', c: '#2f6fed', bg: '#e8f0ff' },
+    { k: 'prod', t: '最終確認', c: '#c2410c', bg: '#ffedd5' },
     { k: 'partial', t: '部分リリース', c: '#0f8b8d', bg: '#dff4f4' },
     { k: 'all', t: '全体リリース', c: '#15803d', bg: '#dcfce7' },
     { k: 'settle', t: '定着確認', c: '#0369a1', bg: '#e0f2fe' },
@@ -28,10 +26,12 @@
   // システム名はタスク管理の施策と合わせる（worker の devflow-def.js の SYSTEMS と同じ並び）
   const SYSTEMS = ['HALO', 'kintone', 'Smile', 'Teams・M365', 'KING OF TIME', '社内環境'];
   const BOTSU = { k: 'botsu', t: '没', c: '#9a3b3b', bg: '#fde8e8' }; // 状況調査で不要になったもの（開発管理アプリのときだけ）
-  const stageDef = (k) => (k === 'done' ? DONE : k === 'botsu' ? BOTSU : STAGES.find((x) => x.k === k) || { k, t: String(k).replace(/[&<>"']/g, ''), c: '#6b7280', bg: '#eceff3' });
-  const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'review' : s === 'check' ? 'partial' : 'all');
+  // 履歴に残る前の段階名
+  const OLD_T = { build: '構築', review: 'レビュー' };
+  const stageDef = (k) => (OLD_T[k] ? { k, t: OLD_T[k], c: '#6b7280', bg: '#eceff3' } : k === 'done' ? DONE : k === 'botsu' ? BOTSU : STAGES.find((x) => x.k === k) || { k, t: String(k).replace(/[&<>"']/g, ''), c: '#6b7280', bg: '#eceff3' });
+  const oldStage = (s) => (s === 'dev' ? 'design' : (s === 'idea' || s === 'hold') ? 'inbox' : s === 'ready' ? 'design' : s === 'check' ? 'partial' : 'all');
   // 機能レビューとUIレビューは1つの列「レビューを行う（機能・UI）」にまとめた（2026-12-15 永野さん）。データの stage（frev／urev）は変えず、カードに「機能」「UI」の印を出す
-  const stageOf = (i) => (i.stage === 'done' || i.stage === 'botsu' ? i.stage : i.stage === 'frev' || i.stage === 'urev' ? 'review' : FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
+  const stageOf = (i) => (i.stage === 'done' || i.stage === 'botsu' ? i.stage : ['frev', 'urev', 'build', 'review'].includes(i.stage) ? 'design' : FLOW.includes(i.stage) ? i.stage : oldStage(i.state));
   // 各箱の「やること（動詞）・判断材料・次へ進む条件・承認する人」は、開発状況 JSON の flow が正本（2026-12-15 永野さん）
   const flowOf = (k) => { const f = st.data && st.data.status && st.data.status.flow; return (f && f.stages && f.stages[k]) || null; };
   const apLine = (k) => { if (isApp()) { const a = needOf(k); return a.length ? '承認：' + a.map(nm).join('・') : ''; } const f = flowOf(k); return f && (f.approver || []).length ? '承認：' + f.approver.map((x) => x.replace(/（.*$/, '')).join('・') : ''; };
@@ -57,7 +57,7 @@
       '.dm-yw{display:flex;gap:12px;align-items:flex-start}.dm-rail{display:flex;flex-direction:column;gap:6px;width:88px;flex:none}',
       '.dm-rb{border:1px solid var(--dmb);background:var(--dms);border-radius:10px;padding:9px 6px;cursor:pointer;color:var(--dmt);text-align:center}.dm-rb span{display:block;font-size:.78em;color:var(--dmt2)}.dm-rb.on{background:var(--dmt);border-color:var(--dmt);color:var(--dms)}.dm-rb.on span{opacity:.75}',
       '.dm-steps{display:flex;gap:4px;flex-wrap:wrap}.dm-st{flex:1;min-width:70px;text-align:center;font-size:11px;padding:5px 4px;border-radius:6px;background:#eceff3;color:#6b7280}.dm-st.on{background:var(--c);color:#fff;font-weight:700}.dm-st.past{background:#fff;color:var(--c);border:1px solid var(--c)}',
-      '.dm-cols{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:8px;align-items:stretch;overflow:auto;max-height:calc(100vh - 150px);padding-bottom:8px}',
+      '.dm-cols{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(110px,1fr);gap:8px;align-items:stretch;overflow:auto;max-height:calc(100vh - 150px);padding-bottom:8px}',
       '.dm-cols .dm-col{border-top:0;padding-top:0}.dm-cols .dm-col>.dm-ch{position:sticky;top:0;z-index:2;background:var(--dms);border-top:4px solid var(--c);border-radius:12px 12px 8px 8px;box-shadow:0 2px 4px rgba(0,0,0,.08);margin:0 -8px 6px;padding:8px 14px}', // 段階の見出しを固定（2026-12-25 永野さん）
       '.dm-done{margin-top:14px;padding:12px;border-radius:12px;background:rgba(127,127,127,.10)}.dm-done h3{margin:0 0 8px;font-size:1em}.dm-done small{margin-left:8px;color:var(--dmt2)}.dm-dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dm-chk{cursor:pointer}.dm-ap{font-size:.74em;color:var(--dmt2);margin:-2px 2px 6px}.dm-sf h4{margin:14px 0 4px}.dm-sf ul{margin:0;padding-left:1.2em}' +
       '.dm-col{background:rgba(127,127,127,.10);border-radius:12px;padding:8px;border-top:4px solid var(--c);min-height:100px}',
@@ -307,7 +307,7 @@
     + (i.chk ? '<span class="dm-tag" style="background:#fff3d6;color:#8a5200">確認待ち</span>' : '');
   // ===== ドラッグ＆ドロップで動かす（次の箱にだけ。承認つき。2026-12-15 永野さん）=====
   // 動かせる先。Worker の STAGE_NEXT と同じ（判定は Worker でもする）
-  const NEXT = { botsu: [], inbox: ['study'], study: ['design'], design: ['build'], build: ['review'], review: ['prod'], prod: ['partial', 'all'], partial: ['all'], all: ['settle'], settle: ['done'] };
+  const NEXT = { botsu: [], inbox: ['study'], study: ['design'], design: ['prod'], prod: ['partial', 'all'], partial: ['all'], all: ['settle'], settle: ['done'] };
   const me = () => String((st.data && st.data.me) || '');
   const nm = (id) => ((st.data && st.data.names) || {})[id] || ('社員番号' + id);
   const stName = (k) => (stageDef(k) || { t: k }).t;
@@ -458,7 +458,7 @@
   const reqSync = (el) => reqWrite(el.closest('.dm-req'));
   function reqAdd(btn) { const box = btn.closest('.dm-req'); box.querySelector('.dm-rows').insertAdjacentHTML('beforeend', reqRow({ t: '', note: '', ck: '' })); box.querySelector('.dm-rows .dm-rq:last-child input').focus(); }
   function reqDel(btn) { const box = btn.closest('.dm-req'); if (!confirm('この要件を削除しますか？（保存を押すまで反映されません）')) return; btn.closest('.dm-rq').remove(); reqWrite(box); }
-  // 本番テスト：同じ行に合否を付ける（保存の形は「合格｜要件」の行）
+  // 最終確認：同じ行に合否を付ける（保存の形は「合格｜要件」の行）
   const passMap = (v) => Object.fromEntries(String(v || '').split('\n').filter((l) => l.includes('｜')).map((l) => [l.slice(l.indexOf('｜') + 1), l.slice(0, l.indexOf('｜'))]));
   function passEdit(dreq, raw, locked) {
     const rows = reqParse(dreq), m = passMap(raw);
@@ -476,7 +476,7 @@
   const hasScreens = () => { const d = defStage('design'); return !!(d && d.inputs.some((x) => x.k === 'd_screens')); };
   const screens = (c) => { try { const a = JSON.parse((c.inputs || {}).d_screens || '[]'); return Array.isArray(a) ? a.filter((x) => x && (x.before || x.after)) : []; } catch (e) { return []; } };
   function baButton(c) {
-    if (!hasScreens() || (!['design', 'build', 'review'].includes(c.stage) && !screens(c).length)) return '';
+    if (!hasScreens() || (c.stage !== 'design' && !screens(c).length)) return '';
     // もともとの比較画面（設計図）を開く。このカードだけの画面の案があるときは、別のボタンで出す（2026-12-24）
     return '<div class="dm-act"><button class="dm-btn" onclick="DevManage.baCompare()">ビフォー／アフターを見る</button>' + (screens(c).length ? '<button class="dm-btn" onclick="DevManage.ba()">このカードの画面の案（' + screens(c).length + '）</button>' : '') + '</div>';
   }
@@ -565,7 +565,7 @@
     const box = el.closest('.dm-rels'); if (!confirm('この部分リリースを削除しますか？')) return;
     el.closest('.dm-rel').remove(); relWrite(box);
   }
-  // レビューの指摘（1件ずつ）と、本番テストでの改善の確認
+  // レビューの指摘（1件ずつ）と、最終確認での改善の確認
   const jsonOr = (v, d) => { try { return JSON.parse(v) || d; } catch (e) { return d; } };
   const findParse = (v) => { const a = jsonOr(v || '[]', []); return Array.isArray(a) ? a.map((r) => ({ id: String(r.id || ''), text: String(r.text || ''), by: String(r.by || ''), fix: String(r.fix || '') })) : []; };
   const findSnap = (r) => r.text + '｜' + r.fix;
@@ -672,15 +672,11 @@
   function refBlock(i) {
     const c = i.card, v = (k) => c.inputs[k];
     const box = (t, rows) => '<h4>' + t + '</h4><div class="dm-bx">' + rows.map(([l, x]) => field(l, ro(x))).join('') + '</div>';
-    // 構築に戻って直すときも、レビューの指摘が読めるようにする
-    const found = c.stage === 'build' && findParse(v('r_find')).length ? '<h4>レビューの指摘</h4><div class="dm-bx">' + findView(v('r_find')) + '</div>' : '';
-    // 構築とレビューは、設計の項目をそのまま読む（2026-12-24 永野さん）
-    if (['build', 'review'].includes(c.stage)) return found + '<h4>設計の内容</h4><div class="dm-bx">' + ((defStage('design') || {}).inputs || []).filter((x) => x.k !== 'd_screens').map((x) => field(x.t, x.k === 'd_req' ? reqView(v(x.k)) : ro(v(x.k)))).join('') + '</div>';
-    // 部分リリースと全体リリースでも、定着確認の条件を見ながら進める（2026-12-24 永野さん）
     // 期日設定では、状況調査の簡易設計を読んで決める（2026-12-25 永野さん）
     if (c.stage === 'study') return box('簡易設計（状況調査の内容）', [['作る機能と流れの案', v('k_flow')], ['影響範囲', v('k_area')], ['関係部署・導入先の予定', v('k_dept')]]);
     const rel = ['prod', 'partial', 'all'].includes(c.stage) && (v('rels') || v('all_rel'))
       ? '<h4>リリースの予定（期日設定で決めた内容）</h4><div class="dm-bx">' + field('部分リリース', relView(v('rels'))) + field('全体リリース', relView(v('all_rel'), true)) + '</div>' : '';
+    // 部分リリースと全体リリースでも、定着確認の条件を見ながら進める（2026-12-24 永野さん）
     if (['partial', 'all', 'settle'].includes(c.stage)) return rel + box('定着の条件（設計の内容）', [['完了条件と定着の指標', v('d_done')], ['確認日', v('d_checkDate')]]);
     if (rel) return rel;
     return '';
