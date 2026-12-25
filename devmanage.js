@@ -71,7 +71,7 @@
       '.dm-dz{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9999;padding:14px 28px;border:3px dashed #2e8b57;border-radius:14px;background:#e9f8ef;color:#1f6b41;font-weight:700}.dm-dz.ok{background:#c9efd8}',
       '.dm-mw{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}.dm-mb{background:var(--dms,#fff);color:var(--dmt,#222);border-radius:12px;padding:18px 20px;max-width:420px;width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.3)}.dm-mb p{margin:0 0 10px;line-height:1.6}.dm-mb textarea{width:100%;box-sizing:border-box;min-height:64px;margin-bottom:8px}.dm-mb .r{display:flex;gap:8px;justify-content:flex-end}.dm-mb button{border:1px solid var(--dmb);border-radius:8px;padding:6px 14px;cursor:pointer;background:var(--dms);color:inherit}.dm-mb button.p{background:#2563eb;border-color:#2563eb;color:#fff}',
       '.dm-nx{margin-top:6px;background:var(--bg2);border-radius:8px;padding:5px 9px;font-size:.82em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.dm-nx b{color:var(--c);margin-right:6px}',
-      '.dm-c2{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.8em;margin-top:5px}.dm-cbtn.s{margin-top:0;width:auto;padding:1px 8px;font-size:.78em;font-weight:700;flex:none}',
+      '.dm-c2{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.8em;margin-top:5px}',
       '.dm-cbtn{margin-top:8px;width:100%;border:1px solid var(--dmb);background:rgba(47,111,237,.08);color:var(--dmp);border-radius:8px;padding:5px 8px;font-size:.8em;cursor:pointer}',
       '.dm-more{font-size:.85em;color:var(--dmp);cursor:pointer;padding:2px 6px}.dm-empty{color:var(--dmt2);padding:14px;text-align:center;font-size:.85em}',
       '.dm-ov{position:fixed;inset:0;background:rgba(20,24,35,.4);z-index:3000}',
@@ -373,7 +373,7 @@
   function cancel(id) { const i = items()[id]; if (!i) return; modal('<p>「' + esc(i.title) + '」の承認依頼を取り下げますか？（元の箱のままです）</p><div class="r"><button onclick="DevManage.closeModal()">やめる</button><button class="p" onclick="DevManage.cancel2(' + id + ')">取り下げる</button></div>'); }
   function cancel2(id) { const i = items()[id]; if (!i) return; if (st.busy) return; st.busy = true; after(isApp() ? cardApi(i, { op: 'cancel' }) : api('cancelDevMove', { title: i.title }, '', { quiet: true })); }
 
-  // 一覧のカードの表面は簡易版：題名・担当・開始日→期日・B/A。そのほかは詳細に出す（2026-11-26 永野さん）
+  // 一覧のカードの表面は簡易版：題名・担当・開始日→期日。そのほかは詳細に出す（2026-12-25 永野さん：B/Aボタンは詳細の「ビフォー／アフターを見る」だけにする）
   // 開始日・期日は、連動した945の活動の「開始日」「終了日」（Worker の acts）。未連動・未入力は「—」
   function card(i, s) {
     const a = ((st.data && st.data.acts) || {})[i.act];
@@ -383,7 +383,7 @@
       + waitHtml(i)
       + (i.rev ? '<div class="dm-c2"><span class="dm-tag" style="background:#efe8fb;color:#5b2fa6">' + i.rev + 'レビュー中</span></div>' : '')
       + '<div class="dm-c2"><span></span><span>' + (i.who ? esc(whoName(i.who)) : '') + '</span></div>'
-      + '<div class="dm-c2"><span class="dm-mute">' + esc(dt) + '</span><button class="dm-cbtn s" title="ビフォー／アフターを比べる" onclick="event.stopPropagation();DevManage.compare(' + i.id + ')">B/A</button></div></div>';
+      + '<div class="dm-c2"><span class="dm-mute">' + esc(dt) + '</span></div></div>';
   }
   function flowHtml(i) {
     const idx = i.stage === 'done' ? FLOW.length : FLOW.indexOf(i.stage);
