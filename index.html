@@ -674,6 +674,22 @@ body[data-tab="chat"] .fab{display:none!important}
 .el-badge-pass{background:#e8f5e9;color:#2e7d32}
 .el-badge-fail{background:#fbe9e7;color:#c62828}
 .el-badge-new{background:#e3f2fd;color:#1565c0}
+.el-tags,.el-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.el-chips{margin:0 0 12px}
+.el-tag{font-size:0.72em;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--primary-light);color:var(--primary-dark)}
+.el-chip{font-size:0.8em;border:1px solid var(--border);border-radius:999px;padding:4px 12px;background:var(--surface-2);color:var(--text);cursor:pointer}
+.el-chip.on{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark);font-weight:700}
+.el-card.next{border:2px solid var(--primary)}
+.el-bar{height:6px;background:var(--surface-1);border-radius:4px;margin:8px 0 6px;overflow:hidden}
+.el-bar div{height:100%;background:var(--primary)}
+.el-steps{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:0.75em;color:var(--text2)}
+.el-step{border:1px solid var(--border);border-radius:999px;padding:1px 9px}
+.el-step.done{border-color:#4caf50;background:#e8f5e9;color:#2e7d32;font-weight:700}
+.el-link{background:none;border:none;color:var(--primary);font-size:0.85em;font-weight:700;cursor:pointer;padding:0;margin-bottom:12px}
+.el-sub{width:100%;padding:12px;margin-top:10px;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface-2);color:var(--text);font-size:0.9em;cursor:pointer;font-weight:700}
+.el-msg{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;margin-bottom:6px;font-size:0.85em;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.el-msg small{display:block;color:var(--text2);white-space:normal}
+.el-input{width:100%;box-sizing:border-box;min-height:72px;padding:10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2);color:var(--text);font:inherit;font-size:0.9em}
 .el-quiz-wrap{max-width:720px;margin:0 auto;padding:16px 12px}
 .el-quiz-progress{font-size:0.8em;color:var(--text2);margin-bottom:8px}
 .el-quiz-question{font-size:1em;font-weight:700;margin-bottom:16px;line-height:1.6}
@@ -2708,6 +2724,31 @@ ja:{
 'el.result.fail':'不合格',
 'el.result.detail':'{correct} / {total} 問正解（合格ライン: {threshold}%）',
 'el.retry':'もう一度受講する',
+'el.multi':'あてはまるものをすべて選んでください',
+'el.all':'すべて',
+'el.tag.join':'入社研修',
+'el.tag.yearly':'定期',
+'el.series.progress':'合格 {passed}／{total}',
+'el.series.next':'次は {title}',
+'el.series.done':'すべて合格しました',
+'el.step.doc':'資料',
+'el.step.test':'テスト',
+'el.step.pass':'合格',
+'el.doc.open':'資料を開く',
+'el.video.link':'動画を見る（任意）',
+'el.doc.first':'テストは、資料を開いた後に受けられます',
+'el.comment.title':'コメント・質問',
+'el.comment.note':'担当者への質問・感想です（社内のkintoneでは、他の社員も閲覧できます）',
+'el.comment.staff':'担当者',
+'el.comment.you':'あなた',
+'el.comment.ph':'質問や感想を入力',
+'el.comment.send':'送る',
+'el.comment.reply':'返信する',
+'el.comment.empty':'コメントを入力してください',
+'el.status':'受講状況',
+'el.status.count':'合格 {passed}／{total}名',
+'el.status.notyet':'未合格 {n}名',
+'el.status.waiting':'返信していないコメント {n}件',
 'el.back.list':'一覧に戻る',
 },
 vi:{
@@ -3106,6 +3147,31 @@ vi:{
 'el.result.fail':'Không đạt',
 'el.result.detail':'{correct} / {total} câu đúng (Điểm đạt: {threshold}%)',
 'el.retry':'Học lại',
+'el.multi':'Chọn tất cả đáp án đúng',
+'el.all':'Tất cả',
+'el.tag.join':'Đào tạo nhân viên mới',
+'el.tag.yearly':'Định kỳ',
+'el.series.progress':'Đạt {passed}／{total}',
+'el.series.next':'Tiếp theo: {title}',
+'el.series.done':'Đã đạt tất cả',
+'el.step.doc':'Tài liệu',
+'el.step.test':'Kiểm tra',
+'el.step.pass':'Đạt',
+'el.doc.open':'Mở tài liệu',
+'el.video.link':'Xem video (không bắt buộc)',
+'el.doc.first':'Hãy mở tài liệu trước khi làm bài kiểm tra',
+'el.comment.title':'Bình luận・Câu hỏi',
+'el.comment.note':'Câu hỏi, cảm nghĩ gửi người phụ trách (nhân viên khác trong công ty cũng xem được trên kintone)',
+'el.comment.staff':'Người phụ trách',
+'el.comment.you':'Bạn',
+'el.comment.ph':'Nhập câu hỏi hoặc cảm nghĩ',
+'el.comment.send':'Gửi',
+'el.comment.reply':'Trả lời',
+'el.comment.empty':'Vui lòng nhập bình luận',
+'el.status':'Tình hình học',
+'el.status.count':'Đạt {passed}／{total} người',
+'el.status.notyet':'Chưa đạt {n} người',
+'el.status.waiting':'Bình luận chưa trả lời: {n}',
 'el.back.list':'Quay lại danh sách',
 },
 ne:{
@@ -3504,6 +3570,31 @@ ne:{
 'el.result.fail':'अनुत्तीर्ण',
 'el.result.detail':'{correct} / {total} सही (उत्तीर्ण रेखा: {threshold}%)',
 'el.retry':'फेरि पढ्नुहोस्',
+'el.multi':'लागू हुने सबै छान्नुहोस्',
+'el.all':'सबै',
+'el.tag.join':'नयाँ कर्मचारी तालिम',
+'el.tag.yearly':'नियमित',
+'el.series.progress':'उत्तीर्ण {passed}／{total}',
+'el.series.next':'अर्को: {title}',
+'el.series.done':'सबै उत्तीर्ण',
+'el.step.doc':'सामग्री',
+'el.step.test':'परीक्षा',
+'el.step.pass':'उत्तीर्ण',
+'el.doc.open':'सामग्री खोल्नुहोस्',
+'el.video.link':'भिडियो हेर्नुहोस् (ऐच्छिक)',
+'el.doc.first':'परीक्षा दिनुअघि सामग्री खोल्नुहोस्',
+'el.comment.title':'टिप्पणी・प्रश्न',
+'el.comment.note':'जिम्मेवार व्यक्तिका लागि प्रश्न र प्रतिक्रिया (कम्पनीका अन्य कर्मचारीले पनि kintone मा हेर्न सक्छन्)',
+'el.comment.staff':'जिम्मेवार व्यक्ति',
+'el.comment.you':'तपाईं',
+'el.comment.ph':'प्रश्न वा प्रतिक्रिया लेख्नुहोस्',
+'el.comment.send':'पठाउनुहोस्',
+'el.comment.reply':'जवाफ दिनुहोस्',
+'el.comment.empty':'टिप्पणी लेख्नुहोस्',
+'el.status':'अध्ययन स्थिति',
+'el.status.count':'उत्तीर्ण {passed}／{total} जना',
+'el.status.notyet':'उत्तीर्ण नभएका {n} जना',
+'el.status.waiting':'जवाफ नदिइएका टिप्पणी: {n}',
 'el.back.list':'सूचीमा फर्कनुहोस्',
 }
 };
@@ -3591,7 +3682,7 @@ function _canSeeNavTab(tab){
   if(tab==='devstatus')return devStatusAllowed();
   if(tab==='kintone')return kintoneAllowed();
   if(tab==='keiei')return keieiTabVisible();
-  if(tab==='elearning')return !!(currentUser&&(currentUser.isAdmin||(currentUser.role&&currentUser.role!=='一般')));
+  if(tab==='elearning')return !!currentUser;
   return true;
 }
 function renderBottomNav(){
@@ -4237,7 +4328,7 @@ function showApp(opts){
   document.getElementById('keiei-sidebar-btn').style.display = keieiTabVisible() ? 'flex' : 'none'; // 経営タブ（永野と役員）
   document.getElementById('kintone-sidebar-btn').style.display = kintoneAllowed() ? 'flex' : 'none'; // kintone タブ
   document.getElementById('devstatus-sidebar-btn').style.display = devStatusAllowed() ? 'flex' : 'none'; // 開発管理タブ（81・90・100・1002だけ）
-  const canSeeElearning = isAdmin || (currentUser.role && currentUser.role !== '一般');
+  const canSeeElearning = true;
   document.getElementById('elearning-tab-btn').style.display = canSeeElearning ? 'block' : 'none';
   document.getElementById('elearning-sidebar-btn').style.display = canSeeElearning ? 'flex' : 'none';
   _applyNavLabels();
@@ -15473,6 +15564,10 @@ let _elCourses = [];
 let _elHistory = [];
 const ELEARNING_PASS_THRESHOLD = 80;
 
+let _elActivity = { logReady: false, staff: false, viewed: [], empId: '' };
+let _elSeries = '';   // 開いているシリーズ名（空＝一覧）
+let _elTag = '';      // 絞り込んでいるタグ
+
 async function loadElearningCourses() {
   const wrap = document.getElementById('elearning-content');
   if (!GAS_URL) {
@@ -15487,53 +15582,270 @@ async function loadElearningCourses() {
     return;
   }
   try {
-    const [courses, history] = await Promise.all([
+    const [courses, history, activity] = await Promise.all([
       api('getElearningCourses', {}, t('el.loading')),
       api('getElearningHistory', {}, ''),
+      // 取れなくても一覧は出す（Worker が古いあいだ・記録の準備中）
+      api('getElearningActivity', {}, '').catch(() => null),
     ]);
     _elCourses = Array.isArray(courses) ? courses : [];
     _elHistory = Array.isArray(history) ? history : [];
+    _elActivity = activity && Array.isArray(activity.viewed) ? activity : { logReady: false, staff: false, viewed: [], empId: '' };
     renderElearningList();
   } catch (e) {
     wrap.innerHTML = '<div class="el-wrap"><p style="color:var(--text2);font-size:0.85em">'+t('el.load.fail')+'</p></div>';
   }
 }
 
+// 今の表示の言語の教材だけ（言語が空の教材は、どの言語でも出す）。その言語の版が無い回は日本語を出す
+const _elLessonKey = (c) => (c.series && c.order ? c.series + '\u0000' + c.order : 'id:' + c.id);
+function _elShownCourses() {
+  const best = new Map();
+  const rank = (c) => (c.lang === currentLang ? 3 : !c.lang ? 2 : c.lang === 'ja' ? 1 : 0);
+  _elCourses.forEach(c => {
+    const k = _elLessonKey(c);
+    if (rank(c) && (!best.has(k) || rank(c) > rank(best.get(k)))) best.set(k, c);
+  });
+  return _elCourses.filter(c => best.get(_elLessonKey(c)) === c);
+}
+
+// 同じ回の別の言語の版で受けた記録も数える。「定期」は今の年度（4/1〜）の分だけを合格にする
+function _elState(c) {
+  const key = _elLessonKey(c);
+  const ids = new Set(_elCourses.filter(x => _elLessonKey(x) === key).map(x => String(x.id)));
+  const d = new Date(Date.now() + 9 * 3600000);
+  const start = (d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1) + '-04-01';
+  const yearly = (c.tags || []).includes('定期');
+  const hs = _elHistory.filter(h => ids.has(String(h.courseId)) && (!yearly || String(h.date) >= start))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const passed = hs.find(h => h.passed);
+  return {
+    passed: !!passed,
+    tested: hs.length > 0,
+    viewed: (_elActivity.viewed || []).some(id => ids.has(String(id))) || hs.length > 0,
+    last: passed || hs[0] || null,
+  };
+}
+
+function _elSteps(c, st) {
+  const step = (done, key) => `<span class="el-step${done ? ' done' : ''}">${done ? '✓ ' : ''}${t(key)}</span>`;
+  const parts = [];
+  if (c.materialUrl && _elActivity.logReady) parts.push(step(st.viewed, 'el.step.doc'));
+  parts.push(step(st.tested, 'el.step.test'));
+  parts.push(step(st.passed, 'el.step.pass'));
+  return `<div class="el-steps">${parts.join('<span>→</span>')}</div>`;
+}
+
+const _elTagsHtml = (tags) => (tags && tags.length
+  ? `<div class="el-tags">${tags.map(x => `<span class="el-tag">${_esc(_elTagName(x))}</span>`).join('')}</div>` : '');
+// よく使うタグは言語ごとの名前で出す。ほかは登録した文字のまま
+const _elTagName = (x) => (x === '入社研修' ? t('el.tag.join') : x === '定期' ? t('el.tag.yearly') : x);
+
+function _elCourseCard(c, next) {
+  const st = _elState(c);
+  const badge = st.passed
+    ? '<span class="el-badge el-badge-pass">'+t('el.pass',{score:_esc(st.last.score)})+'</span>'
+    : st.last ? '<span class="el-badge el-badge-fail">'+t('el.fail',{score:_esc(st.last.score)})+'</span>'
+    : '<span class="el-badge el-badge-new">'+t('el.new')+'</span>';
+  return `<div class="el-card${next ? ' next' : ''}" onclick="openElearningCourse(${_jsArg(c.id)})">
+    <div class="el-card-title">${_esc(c.title)}</div>
+    <div class="el-card-meta">
+      <span>${_esc(c.category || '')}</span>
+      <span>${t('el.questions',{n:c.questionCount})}</span>
+      ${badge}
+    </div>
+    ${_elSteps(c, st)}
+    ${c.series ? '' : _elTagsHtml(c.tags)}
+  </div>`;
+}
+
 function renderElearningList() {
   const wrap = document.getElementById('elearning-content');
-  const historyByCourse = {};
-  _elHistory.forEach(h => {
-    if (!historyByCourse[h.courseId] || new Date(h.date) > new Date(historyByCourse[h.courseId].date)) {
-      historyByCourse[h.courseId] = h;
-    }
+  const shown = _elShownCourses();
+  const seriesMap = new Map();
+  shown.filter(c => c.series).forEach(c => {
+    if (!seriesMap.has(c.series)) seriesMap.set(c.series, []);
+    seriesMap.get(c.series).push(c);
   });
+  seriesMap.forEach(l => l.sort((a, b) => (a.order || 999) - (b.order || 999)));
+  if (_elSeries && !seriesMap.has(_elSeries)) _elSeries = '';
 
-  let html = '<div class="el-wrap"><div class="el-header"><h2>'+t('el.title')+'</h2></div>';
-  if (!_elCourses.length) {
+  let html = '<div class="el-wrap"><div class="el-header"><h2>'+t('el.title')+'</h2>'
+    + (_elActivity.staff ? `<button class="el-chip" onclick="openElearningStatus()">${t('el.status')}</button>` : '') + '</div>';
+
+  if (_elSeries) {
+    const list = seriesMap.get(_elSeries);
+    const passed = list.filter(c => _elState(c).passed).length;
+    const next = list.find(c => !_elState(c).passed);
+    html += `<button class="el-link" onclick="closeElearningSeries()">${t('el.back')}</button>
+      <div style="font-weight:700;margin-bottom:4px">${_esc(_elSeries)}</div>
+      <div class="el-card-meta" style="margin-bottom:12px">${t('el.series.progress',{passed:passed,total:list.length})}</div>`;
+    html += list.map(c => _elCourseCard(c, c === next)).join('');
+  } else if (!shown.length) {
     html += '<p style="color:var(--text2);font-size:0.85em">'+t('el.empty')+'</p>';
   } else {
-    _elCourses.forEach(c => {
-      const h = historyByCourse[c.id];
-      let badge = '';
-      if (h) {
-        badge = h.passed
-          ? '<span class="el-badge el-badge-pass">'+t('el.pass',{score:h.score})+'</span>'
-          : '<span class="el-badge el-badge-fail">'+t('el.fail',{score:h.score})+'</span>';
-      } else {
-        badge = '<span class="el-badge el-badge-new">'+t('el.new')+'</span>';
-      }
-      html += `<div class="el-card" onclick="openElearningCourse('${c.id}')">
-        <div class="el-card-title">${_esc(c.title)}</div>
-        <div class="el-card-meta">
-          <span>${_esc(c.category || '')}</span>
-          <span>${t('el.questions',{n:c.questionCount})}</span>
-          ${badge}
-        </div>
+    const tags = [...new Set(shown.flatMap(c => c.tags || []))];
+    if (_elTag && !tags.includes(_elTag)) _elTag = '';
+    if (tags.length) {
+      html += '<div class="el-chips">' + ['', ...tags].map(x =>
+        `<button class="el-chip${x === _elTag ? ' on' : ''}" onclick="setElearningTag(${_jsArg(x)})">${x ? _esc(_elTagName(x)) : t('el.all')}</button>`).join('') + '</div>';
+    }
+    const has = (list) => !_elTag || list.some(c => (c.tags || []).includes(_elTag));
+    seriesMap.forEach((list, name) => {
+      if (!has(list)) return;
+      const passed = list.filter(c => _elState(c).passed).length;
+      const next = list.find(c => !_elState(c).passed);
+      html += `<div class="el-card" onclick="openElearningSeries(${_jsArg(name)})">
+        <div class="el-card-title">📚 ${_esc(name)}</div>
+        <div class="el-card-meta">${t('el.series.progress',{passed:passed,total:list.length})}</div>
+        <div class="el-bar"><div style="width:${Math.round(passed / list.length * 100)}%"></div></div>
+        <div class="el-card-meta">${next ? t('el.series.next',{title:_esc(next.title)}) : t('el.series.done')}</div>
+        ${_elTagsHtml([...new Set(list.flatMap(c => c.tags || []))])}
       </div>`;
     });
+    shown.filter(c => !c.series && has([c])).forEach(c => { html += _elCourseCard(c, false); });
   }
-  html += '</div>';
-  wrap.innerHTML = html;
+  wrap.innerHTML = html + '</div>';
+}
+function openElearningSeries(name) { _elSeries = name; renderElearningList(); }
+function closeElearningSeries() { _elSeries = ''; renderElearningList(); }
+function setElearningTag(x) { _elTag = x; renderElearningList(); }
+
+// ---- 資料を開く ----
+const _elIsWebUrl = (u) => /^https:\/\//i.test(u || '');
+async function openElearningMaterial() {
+  const c = window._elPendingCourse;
+  if (!c || !_elIsWebUrl(c.materialUrl) || window._elOpening) return;
+  window._elOpening = true;
+  // 押した直後に開いておく（あとから開くとブラウザに止められる）
+  const win = window.open('', '_blank');
+  if (win) win.opener = null;
+  try {
+    let url = c.materialUrl;
+    if (_elIsSpUrl(url)) { try { url = await _elGetTempUrl(url); } catch (e) { /* 元のリンクを開く */ } }
+    if (win) win.location.href = url; else window.open(url, '_blank', 'noopener');
+    if (_elActivity.logReady) {
+      try {
+        const r = await api('logElearningMaterial', { courseId: c.id }, t('el.saving'));
+        if (r && r.saved && !_elActivity.viewed.includes(String(c.id))) _elActivity.viewed.push(String(c.id));
+      } catch (e) { showToast(t('el.save.fail')); }
+    }
+  } finally {
+    window._elOpening = false;
+    if (window._elPendingCourse === c && document.getElementById('el-intro')) renderElearningIntro();
+  }
+}
+
+function renderElearningIntro() {
+  const c = window._elPendingCourse;
+  const wrap = document.getElementById('elearning-content');
+  if (!c || !wrap) return;
+  const draft = document.getElementById('el-comment')?.value || '';
+  const st = _elState(c);
+  const locked = !!(c.materialUrl && _elActivity.logReady && !st.viewed);
+  wrap.innerHTML = `<div class="el-intro-wrap" id="el-intro">
+    <button class="el-link" onclick="loadElearningCourses()">${t('el.back')}</button>
+    <h2 style="font-size:1.1em;font-weight:700;margin-bottom:4px">${_esc(c.title)}</h2>
+    <p style="font-size:0.82em;color:var(--text2);margin-bottom:4px">${_esc(c.category || '')} ｜ ${t('el.meta',{n:c.questions.length,threshold:ELEARNING_PASS_THRESHOLD})}</p>
+    ${_elSteps(c, st)}
+    ${c.description ? `<div style="font-size:0.88em;line-height:1.7;margin:12px 0 16px;white-space:pre-wrap">${_esc(c.description)}</div>` : ''}
+    ${_elMediaHtml(c.introVideoUrl, c.introImageUrl, '360px')}
+    ${_elIsWebUrl(c.materialUrl) ? `<button class="el-sub" onclick="openElearningMaterial()">📄 ${t('el.doc.open')}</button>` : ''}
+    ${_elIsWebUrl(c.videoLink) ? `<button class="el-sub" onclick="window.open(${_jsArg(c.videoLink)},'_blank','noopener')">▶ ${t('el.video.link')}</button>` : ''}
+    ${locked ? `<p style="font-size:0.8em;color:var(--text2);margin-top:12px">${t('el.doc.first')}</p>` : ''}
+    <button class="btn-primary" style="width:100%;margin-top:${locked ? '6' : '16'}px${locked ? ';opacity:.5' : ''}" onclick="startElearningFromIntro()">${t('el.start')}</button>
+    <div id="el-thread"></div>
+  </div>`;
+  renderElearningThread(draft);
+}
+function startElearningFromIntro() {
+  const c = window._elPendingCourse;
+  if (!c) return;
+  if (c.materialUrl && _elActivity.logReady && !_elState(c).viewed) { showToast(t('el.doc.first')); return; }
+  startElearningQuiz(c);
+}
+
+// ---- コメント（本人と担当者だけ）----
+async function loadElearningThread(courseId) {
+  window._elThread = null;
+  if (!GAS_URL || !_elActivity.logReady) return;
+  try {
+    const r = await api('getElearningThread', { courseId }, '', { quiet: true });
+    if (String(window._elPendingCourse?.id) !== String(courseId)) return; // 別の教材に移っていた
+    window._elThread = r;
+    renderElearningThread(document.getElementById('el-comment')?.value || '');
+  } catch (e) { /* コメント欄を出さないだけ */ }
+}
+const _elDate = (v) => { const d = new Date(v); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+function renderElearningThread(draft) {
+  const box = document.getElementById('el-thread');
+  const th = window._elThread;
+  if (!box || !th || !th.ready) return;
+  box.innerHTML = `<div style="font-weight:700;margin:24px 0 4px">${t('el.comment.title')}</div>
+    <div style="font-size:0.78em;color:var(--text2);margin-bottom:8px">${t('el.comment.note')}</div>
+    ${th.comments.map(m => `<div class="el-msg"><small>${m.reply ? t('el.comment.staff') : t('el.comment.you')}　${_elDate(m.at)}</small>${_esc(m.text)}</div>`).join('')}
+    <textarea class="el-input" id="el-comment" maxlength="1000" placeholder="${_esc(t('el.comment.ph'))}"></textarea>
+    <button class="el-sub" onclick="sendElearningComment()">${t('el.comment.send')}</button>`;
+  document.getElementById('el-comment').value = draft || '';
+}
+async function sendElearningComment() {
+  const c = window._elPendingCourse;
+  const input = document.getElementById('el-comment');
+  if (!c || !input || window._elSending) return;
+  const text = input.value.trim();
+  if (!text) { showToast(t('el.comment.empty')); return; }
+  window._elSending = true;
+  try {
+    await api('postElearningComment', { courseId: c.id, text }, t('el.saving'));
+    input.value = '';
+    await loadElearningThread(c.id);
+  } catch (e) {
+    showToast(t('el.save.fail'));
+  } finally { window._elSending = false; }
+}
+
+// ---- 受講状況（担当者だけ。Worker でも担当者かを確かめる）----
+async function openElearningStatus() {
+  const wrap = document.getElementById('elearning-content');
+  let data;
+  try { data = await api('getElearningStatus', {}, t('el.loading')); }
+  catch (e) { showToast(t('el.load.fail')); return; }
+  window._elStatus = data;
+  const lessons = data.lessons.map(l => `<div class="el-card" style="cursor:default">
+      <div class="el-card-title">${_esc(l.title)}</div>
+      <div class="el-card-meta">${_esc(l.series || '')}<span>${t('el.status.count',{passed:l.passed,total:l.total})}</span></div>
+      <div class="el-bar"><div style="width:${l.total ? Math.round(l.passed / l.total * 100) : 0}%"></div></div>
+      ${l.notPassed.length ? `<details><summary style="font-size:0.82em;cursor:pointer">${t('el.status.notyet',{n:l.notPassed.length})}</summary>
+        <div style="font-size:0.82em;line-height:1.9">${l.notPassed.map(n => `<span style="white-space:nowrap;margin-right:12px">${_esc(n)}</span>`).join(' ')}</div></details>` : ''}
+    </div>`).join('');
+  const waiting = data.waiting.map((w, i) => `<div class="el-card" style="cursor:default">
+      <div class="el-card-title">${_esc(w.name)}</div>
+      <div class="el-card-meta">${_esc(w.title)}　${_elDate(w.at)}</div>
+      <div class="el-msg">${_esc(w.text)}</div>
+      <textarea class="el-input" id="el-reply-${i}" maxlength="1000"></textarea>
+      <button class="el-sub" onclick="sendElearningReply(${i})">${t('el.comment.reply')}</button>
+    </div>`).join('');
+  wrap.innerHTML = `<div class="el-wrap">
+    <button class="el-link" onclick="loadElearningCourses()">${t('el.back.list')}</button>
+    <div style="font-weight:700;margin-bottom:8px">${t('el.status.waiting',{n:data.waiting.length})}</div>
+    ${waiting}
+    <div style="font-weight:700;margin:16px 0 8px">${t('el.status')}</div>
+    ${lessons || '<p style="color:var(--text2);font-size:0.85em">'+t('el.empty')+'</p>'}
+  </div>`;
+}
+async function sendElearningReply(i) {
+  const w = window._elStatus?.waiting?.[i];
+  const input = document.getElementById('el-reply-' + i);
+  if (!w || !input || window._elSending) return;
+  const text = input.value.trim();
+  if (!text) { showToast(t('el.comment.empty')); return; }
+  window._elSending = true;
+  try {
+    await api('postElearningComment', { courseId: w.courseId, text, targetEmpId: w.empId }, t('el.saving'));
+    await openElearningStatus();
+  } catch (e) {
+    showToast(t('el.save.fail'));
+  } finally { window._elSending = false; }
 }
 
 // ---- eラーニングの画像・動画の一時 URL（SharePoint）----
@@ -15692,14 +16004,9 @@ async function openElearningCourse(courseId) {
   window._elPendingCourse = course;
   if (GAS_URL) setTimeout(() => _elPrefetchMedia(course), 0); // 紹介の画像・動画を出してから、残りを先読み
 
-  wrap.innerHTML = `<div class="el-intro-wrap">
-    <button onclick="loadElearningCourses()" style="background:none;border:none;color:var(--primary);font-size:0.85em;font-weight:700;cursor:pointer;padding:0;margin-bottom:12px">${t('el.back')}</button>
-    <h2 style="font-size:1.1em;font-weight:700;margin-bottom:4px">${_esc(course.title)}</h2>
-    <p style="font-size:0.82em;color:var(--text2);margin-bottom:12px">${_esc(course.category || '')} ｜ ${t('el.meta',{n:course.questions.length,threshold:ELEARNING_PASS_THRESHOLD})}</p>
-    ${course.description ? `<div style="font-size:0.88em;line-height:1.7;margin-bottom:16px">${_esc(course.description)}</div>` : ''}
-    ${_elMediaHtml(course.introVideoUrl, course.introImageUrl, '360px')}
-    <button class="btn-primary" style="width:100%;margin-top:16px" onclick="startElearningQuiz(window._elPendingCourse)">${t('el.start')}</button>
-  </div>`;
+  window._elThread = null;
+  renderElearningIntro();
+  loadElearningThread(course.id);
 }
 
 function startElearningQuiz(course) {
@@ -15722,7 +16029,10 @@ function renderElearningQuiz() {
 
   const media = _elMediaHtml(q.videoUrl, q.imageUrl, '300px');
 
-  const selected = s.answers[s.current];
+  const selected = s.answers[s.current] || '';
+  const picked = selected ? selected.split(',') : [];
+  const right = String(q.answer || '').split(',');
+  const multi = right.length > 1;
   const answered = s.answered;
 
   const choices = Array.isArray(q.choices) ? q.choices : [];
@@ -15731,18 +16041,18 @@ function renderElearningQuiz() {
     const idx = String(i + 1);
     let cls = 'el-quiz-choice';
     if (answered) {
-      if (idx === q.answer) cls += ' correct';
-      else if (idx === selected) cls += ' wrong';
-    } else if (idx === selected) {
+      if (right.includes(idx)) cls += ' correct';
+      else if (picked.includes(idx)) cls += ' wrong';
+    } else if (picked.includes(idx)) {
       cls += ' selected';
     }
     const disabled = answered ? 'disabled' : '';
-    return `<button class="${cls}" ${disabled} onclick="selectElearningChoice('${idx}')">${_esc(c)}</button>`;
+    return `<button class="${cls}" ${disabled} onclick="selectElearningChoice('${idx}')">${multi ? (picked.includes(idx) ? '☑ ' : '☐ ') : ''}${_esc(c)}</button>`;
   }).join('');
 
   let explanation = '';
   if (answered && q.explanation) {
-    const isCorrect = selected === q.answer;
+    const isCorrect = selected === right.join(',');
     explanation = `<div class="el-quiz-explanation">
       <div style="font-weight:700;margin-bottom:4px;color:${isCorrect ? '#2e7d32' : '#c62828'}">${isCorrect ? t('el.correct') : t('el.wrong')}</div>
       ${_esc(q.explanation)}
@@ -15769,6 +16079,7 @@ function renderElearningQuiz() {
     <div class="el-quiz-progress">${t('el.progress',{num:num,total:total})}</div>
     ${progressBar}
     <div class="el-quiz-question">${_esc(q.question)}</div>
+    ${multi ? `<div style="font-size:0.8em;color:var(--text2);margin:-8px 0 12px">${t('el.multi')}</div>` : ''}
     ${media}
     ${choicesHtml}
     ${explanation}
@@ -15779,7 +16090,14 @@ function renderElearningQuiz() {
 function selectElearningChoice(idx) {
   const s = window._elQuizState;
   if (!s || s.answered) return;
-  s.answers[s.current] = idx;
+  const q = s.questions[s.current];
+  if (String(q.answer || '').includes(',')) {
+    const set = new Set((s.answers[s.current] || '').split(',').filter(Boolean));
+    if (set.has(idx)) set.delete(idx); else set.add(idx);
+    s.answers[s.current] = [...set].sort().join(',');
+  } else {
+    s.answers[s.current] = idx;
+  }
   renderElearningQuiz();
 }
 
